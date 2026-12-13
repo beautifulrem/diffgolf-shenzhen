@@ -604,7 +604,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         7.5,
-        "官方 Bittensor 本地链端到端结算验证（两组共 60 笔链上交易全通过）",
+        "官方 Bittensor 本地链端到端结算验证",
         fontsize=7.25,
         fontweight=W_BOLD,
         color="#38C19A",
@@ -614,7 +614,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         96.8,
         7.5,
-        r"理论与链上对账误差 $\leq 10^{-8}$ pp",
+        r"实收与预期相符（误差 $\leq 10^{-8}$ pp）",
         fontsize=6.7,
         fontweight=W_BOLD,
         color="#F2F0EA",
@@ -625,7 +625,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         3.8,
-        "● 实验① 同赛道结算（AI 权重）：有序整数方案 96.4% · 异或方案 3.6% · 篡改 1 比特与 Owner 均为 0",
+        "● 单赛道验证（AI 权重）：有序整数方案 96.4% · 异或方案 3.6% · 篡改 1 比特与 Owner 均为 0",
         fontsize=6.15,
         color="#D6D3CB",
         va="center",
@@ -634,7 +634,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         0.5,
-        "● 实验② 双赛道并行（软件包 90% + AI 权重 10%）：跨轨道实收汇总 90.36% / 9.64%，与配额完全吻合",
+        "● 双赛道并行（软件包 90% + AI 10%）：矿工跨轨实收汇总 90.36% / 9.64%，篡改者与 Owner 仍为 0",
         fontsize=6.05,
         color="#F2F0EA",
         va="center",

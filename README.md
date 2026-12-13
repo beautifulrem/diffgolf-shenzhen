@@ -11,7 +11,7 @@
 
 > **在线体验与核心交付物**  
 > - **交互式原型（MVP）**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/>  
-> - **9 页完整白皮书（PDF）**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/proposal.pdf>  
+> - **8 页完整白皮书（PDF）**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/proposal.pdf>  
 > - **9 页路演演示稿（Deck）**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/deck.pdf>  
 > - **66 秒产品与链上演示视频**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/demo.mp4>
 
@@ -20,7 +20,7 @@
 | **真实压缩实测** | `SmolLM2-135M`（269.1 MB BF16）上，公开有序浮点差分较工业基线 BitX 少传 **8.10%（12.4 MB）**，单核解码约 `290 MB/s`，自带独立解码器仅占约 `0.15%` |
 | **防作弊与方向控制** | 篡改 1 bit 得分即刻归 `0%`；破纪录获单科 `45.52%` 建议份额、照抄旧代码新增 `0%`；`70%` 通用底座锁定 + `≤30%` TAO 专项调节，拆 100 钱包结果严格不变 |
 | **官方本地链实测** | 在官方 Bittensor 本地链跑通两组共 `60` 笔链上交易：① 模型单赛道结算 `ULP 96.4% / BitX 3.6%`；② 双通道并行（软件包 `90%` + 模型 `10%`）矿工实收汇总 **`90.36% / 9.64%`**（实收与预期相符），篡改者两次实收均为 `0` |
-| **一键离线复现** | 交互式 Web 原型（`./run_demo.sh`）、**98 项离线回归测试**、**9 页图解白皮书 PDF**（3 幅插画 + 4 幅矢量图）、4 段 1080p 动画 + 9 页路演 Deck + 66 秒演示视频 |
+| **一键离线复现** | 交互式 Web 原型（`./run_demo.sh`）、**98 项离线回归测试**、**8 页图解白皮书 PDF**（3 幅插画 + 4 幅矢量图）、4 段 1080p 动画 + 9 页路演 Deck + 66 秒演示视频 |
 
 ---
 
@@ -75,7 +75,7 @@ print("All 8 fixture SHA-256 hashes verified OK!")'
 
 1. **赛前 N2 冻结基线（2026-12-13 赛前完成）**：1,641 对 `wheel`/`deb` 真实软件更新实测、`S7 + M12 + M3` 激励规范、51 项既有研究测试、公开工具 80.39% 基线与反例分析（原件冻结于外部研究归档，未改动）。
 2. **赛前强化调研（2026-12-13 上午）**：主网块 `9,711,091` 只读 RPC 审计、`SmolLM2-135M` 与 `pythia` 全文件 Apache-2.0 无损实测、激励红队 E3/E4 消融分析。
-3. **本次深圳现场新增交付（2026-12-13）**：本独立开源工程仓库全部代码与交付物，包括 [core/](core/) 核心引擎、[subnet/](subnet/) Bittensor 本地链与测试网脚手架、[demo/](demo/) 交互式 Web MVP、[data/](data/) 合法微样例与归属声明、[tests/](tests/) 98 项离线回归测试、[docs/Diffgolf_Proposal_Shenzhen.pdf](docs/Diffgolf_Proposal_Shenzhen.pdf) 9 页图解白皮书、[docs/PROPOSAL.md](docs/PROPOSAL.md)、[presentation/](presentation/) 9 页路演 Deck 与 [media/](media/) 66 秒演示视频。
+3. **本次深圳现场新增交付（2026-12-13）**：本独立开源工程仓库全部代码与交付物，包括 [core/](core/) 核心引擎、[subnet/](subnet/) Bittensor 本地链与测试网脚手架、[demo/](demo/) 交互式 Web MVP、[data/](data/) 合法微样例与归属声明、[tests/](tests/) 98 项离线回归测试、[docs/Diffgolf_Proposal_Shenzhen.pdf](docs/Diffgolf_Proposal_Shenzhen.pdf) 8 页图解白皮书、[docs/PROPOSAL.md](docs/PROPOSAL.md)、[presentation/](presentation/) 9 页路演 Deck 与 [media/](media/) 66 秒演示视频。
 
 ---
 
@@ -110,7 +110,7 @@ print("All 8 fixture SHA-256 hashes verified OK!")'
 ├── docs/                       # 出版级白皮书、统一事实表、演讲与 Q&A 套件
 │   ├── whitepaper.typ          # Typst 白皮书源码（Precision Paper & Caliper 统一设计系统）
 │   ├── build_whitepaper_figures.py  # 出版级矢量 SVG + PNG 配图生成脚本
-│   ├── Diffgolf_Proposal_Shenzhen.pdf  # 9 页中文图解白皮书 PDF（3 幅插画 + 4 幅矢量图 + 10 参考文献）
+│   ├── Diffgolf_Proposal_Shenzhen.pdf  # 8 页中文图解白皮书 PDF（3 幅插画 + 4 幅矢量图 + 10 参考文献）
 │   ├── PROPOSAL.md             # 官方六模块中文提案 + 第 7 节研究边界（Markdown 版）
 │   ├── FACTS.md                # 全项目唯一数值与证据等级基准
 │   └── PITCH_AND_QA.md         # 3 分钟人话口播稿、90s/30s 版、操作卡与 14 题 Q&A

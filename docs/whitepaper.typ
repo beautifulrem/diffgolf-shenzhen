@@ -36,7 +36,7 @@
 
 #set page(
   paper: "a4",
-  margin: (top: 1.72cm, bottom: 1.72cm, left: 1.9cm, right: 1.9cm),
+  margin: (top: 1.56cm, bottom: 1.56cm, left: 1.85cm, right: 1.85cm),
   header: context {
     if counter(page).get().first() > 1 [
       #set text(size: 7.7pt, fill: ink_muted, font: ("PingFang SC", "New Computer Modern"))
@@ -63,12 +63,12 @@
 
 #set text(
   font: ("PingFang SC", "New Computer Modern", "Songti SC"),
-  size: 9.25pt,
+  size: 9.05pt,
   fill: ink,
   lang: "zh",
 )
-#set par(justify: true, leading: 0.62em, spacing: 0.58em)
-#set figure(gap: 4.5pt)
+#set par(justify: true, leading: 0.58em, spacing: 0.50em)
+#set figure(gap: 4.0pt)
 #set heading(numbering: "1.1")
 #set math.equation(numbering: "(1)", number-align: right + horizon)
 #show math.equation: set text(font: ("New Computer Modern Math", "New Computer Modern", "Songti SC"), size: 9.45pt)
@@ -240,28 +240,19 @@
 #figure(
   illus_plate(
     "figures/illus_silos_hero.jpg",
-    width: 83%,
+    width: 89%,
     legend: grid(
       columns: (1fr, 1fr, 1fr),
       gutter: 8pt,
-      [
-        #text(size: 7.9pt, weight: "bold", fill: ink)[① 车载远程升级（OTA）与物联网] \
-        #text(size: 7.35pt, fill: ink_sec)[蜂窝流量按体积计费且存在弱网中断风险，更小的无损补丁直接降低单车升级成本与失败率。]
-      ],
-      [
-        #text(size: 7.9pt, weight: "bold", fill: ink)[② 开源模型托管与分发平台] \
-        #text(size: 7.35pt, fill: ink_sec)[单个模型文件常达数十至数百 GB，无损增量压缩能同时降低全球出网流量与集群硬盘占用。]
-      ],
-      [
-        #text(size: 7.9pt, weight: "bold", fill: brand)[③ 闭源大模型基模与微调检查点] \
-        #text(size: 7.35pt, fill: ink_sec)[大型模型从同一基模衍生出大量监督微调与强化学习版本，应用无损差分可显著减少内部存储与同步开销。]
-      ],
+      align(center)[#text(size: 7.7pt, weight: "bold", fill: ink)[① 车载 OTA 与物联网] \ #text(size: 7.2pt, fill: ink_sec)[降低边缘蜂窝流量支出]],
+      align(center)[#text(size: 7.7pt, weight: "bold", fill: ink)[② 开源模型托管平台] \ #text(size: 7.2pt, fill: ink_sec)[同降出网带宽与 PB 存储]],
+      align(center)[#text(size: 7.7pt, weight: "bold", fill: brand)[③ 闭源大模型后训练] \ #text(size: 7.2pt, fill: ink_sec)[加速基模与微调检查点同步]],
     ),
   ),
-  caption: [三类高频文件更新场景的共同需求：从各自维护窄工具转向跨领域通用的无损增量压缩元方法。],
+  caption: [三类高频文件更新场景：从各自维护窄工具转向跨领域通用的无损增量压缩元方法。],
 )
 
-#v(4pt)
+#v(5pt)
 
 // Plain-Chinese Progress Summary Box (Replaces cryptic 3 KPI cards!)
 #block(
@@ -269,16 +260,16 @@
   fill: white,
   stroke: 0.6pt + rule_strong,
   radius: 2.5pt,
-  inset: (x: 10pt, y: 6pt),
+  inset: (x: 10pt, y: 7pt),
   breakable: false,
 )[
-  #text(size: 8.6pt, weight: "bold", fill: ink)[当前原型与实验验证进度]
-  #v(2.5pt)
-  #set text(size: 8.2pt, fill: ink_sec)
-  #set par(leading: 0.56em, spacing: 0.32em)
+  #text(size: 8.7pt, weight: "bold", fill: ink)[当前原型与实验验证进度]
+  #v(3pt)
+  #set text(size: 8.3pt, fill: ink_sec)
+  #set par(leading: 0.60em, spacing: 0.36em)
   - *真实开源模型实测*：在 269 MB 开源模型更新测试中，现有公开有序差分方案将补丁从 153.1 MB 缩减至 *140.7 MB*（少传 12.4 MB，再省 8.1%），还原文件与原件逐字节一致；该结果直接作为后续盲测的公共基准。
   - *通用底座与方向上限*：协议将至少 *70%* 测试预算固定用于跨行业通用探索，外部质押最多调节其余 *30%* 专项比例，且已证明拆分多个钱包刷票无法改变预算结果。
-  - *本地测试链结算*：已在官方 Bittensor 本地链完成双机制端到端结算验证（共 *60 笔*链上交易全通过），篡改 1 比特的提交奖励归零；实际跨行业泛化与商业付费待后续公测检验。
+  - *本地测试链结算*：已在官方 Bittensor 本地链跑通双机制端到端结算，篡改 1 比特的提交奖励严格归零；实际跨行业泛化与商业付费待后续公测检验。
 ]
 
 // =========================================================================
@@ -311,11 +302,11 @@
   caption: [跨领域增量压缩的四级通用操作流程，以及车载/物联网、软件包、开源模型与闭源后训练检查点对各操作的适用情况。],
 )
 
-真实开源模型实测显示，在现有工业差分基线之上仍有可观压缩空间。以开源 `SmolLM2-135M`（BF16 基模到微调版，全文件 `269 MB`）为例（图 3）：通用压缩 `zstd` 输出 `210.4 MB`，单文件字节平面转置（ZipNN 类）输出 `192.2 MB`，工业逐张量异或差分输出 `153.1 MB`；采用与公开论文 *ULPack* [8] 同谱系的有序浮点 ZigZag 差分后，补丁进一步降至 *`140.7 MB`*，相比异或差分再省 *`8.1%`（少传 12.4 MB）*，单核编码约 `320 MB/s`、解码约 `290 MB/s`。即使冷端未预装解码器，随包附带独立解码器（估算 `+200 KiB`）也仅占总交付体积约 `0.15%`。在 3 对 `Pythia` F16 检查点上，该方法同样较异或差分多省 `2.8%–4.3%`。Diffgolf 将这类已知公开方法直接纳入公共起跑线，激励后续提交在更高基线上取得净改进。
+真实开源模型实测显示，在现有工业差分基线之上仍有可观压缩空间。以开源 `SmolLM2-135M`（BF16 基模到微调版，全文件 `269 MB`）为例（图 3）：通用压缩 `zstd` 输出 `210.4 MB`，单文件字节平面转置（ZipNN 类）输出 `192.2 MB`，工业逐张量异或差分输出 `153.1 MB`；采用与公开论文 *ULPack* [8] 同谱系的有序浮点 ZigZag 差分后，补丁进一步降至 *`140.7 MB`*，相比异或差分再省 *`8.1%`（少传 12.4 MB）*，单核编码约 `320 MB/s`、解码约 `290 MB/s`。即使接收端未预装解码器，随包附带独立解码器（估算 `+200 KiB`）也仅占总交付体积约 `0.15%`。在 3 对 `Pythia` F16 检查点上，该方法同样较异或差分多省 `2.8%–4.3%`。Diffgolf 将这类已知公开方法直接纳入公共起跑线，激励后续提交在更高基线上取得净改进。
 
 #figure(
   placement: auto,
-  image("figures/fig1_smollm2_bars.svg", width: 84%),
+  image("figures/fig1_smollm2_bars.svg", width: 80%),
   caption: [开源 `SmolLM2-135M`（269 MB 全文件，Apache-2.0）逐字节无损增量实测。有序浮点差分源自 *ULPack* [8] 先例，并直接纳入后续评测的公共基准 $A$。],
 )
 
@@ -330,45 +321,33 @@ Diffgolf 运行在 Bittensor 子网上，将“提出行业需求、提交压缩
   placement: auto,
   illus_plate(
     "figures/illus_roles_ecosystem.jpg",
-    width: 84%,
+    width: 78%,
     legend: grid(
       columns: (1fr, 1fr),
       gutter: 8pt,
-      row-gutter: 4.5pt,
-      [
-        #text(size: 7.8pt, weight: "bold", fill: ochre)[① 行业需求方（车企 / 模型平台 / AI 实验室）] \
-        #text(size: 7.25pt, fill: ink_sec)[通过质押网络代币 TAO 表达对特定文件类型的研发需求，在规则上限内提高下一轮该领域考题的预算占比。]
-      ],
-      [
-        #text(size: 7.8pt, weight: "bold", fill: ink)[② 矿工（人类工程师与 AI 智能体）] \
-        #text(size: 7.25pt, fill: ink_sec)[离线提交开源压缩与解压代码包，无需运维 24 小时在线服务器；算法越省体积、解码越快、泛化越稳，权重越高。]
-      ],
-      [
-        #text(size: 7.8pt, weight: "bold", fill: brand)[③ 验证者（独立评测节点）] \
-        #text(size: 7.25pt, fill: ink_sec)[在代码提交截止后，按链上确认块哈希抽取新发布的真实数据在隔离沙盒中解码，用 SHA-256 核验逐字节一致性。]
-      ],
-      [
-        #text(size: 7.8pt, weight: "bold", fill: brand)[④ Bittensor 结算层（Yuma3 共识）] \
-        #text(size: 7.25pt, fill: ink_sec)[汇总各验证者提交的权重，按协议规则向打破历史体积纪录的提交分配子网代币 Alpha 奖励，无净改进则无新增份额。]
-      ],
+      row-gutter: 3.5pt,
+      [#text(size: 7.6pt, weight: "bold", fill: ochre)[① 行业需求方：]#text(size: 7.3pt, fill: ink_sec)[质押 TAO 提高目标领域下届考题预算占比。]],
+      [#text(size: 7.6pt, weight: "bold", fill: ink)[② 矿工（人 / AI）：]#text(size: 7.3pt, fill: ink_sec)[离线提交开源编解码代码，免运维在线服务。]],
+      [#text(size: 7.6pt, weight: "bold", fill: brand)[③ 验证者：]#text(size: 7.3pt, fill: ink_sec)[按未来块哈希盲测，沙盒解码核验 SHA-256。]],
+      [#text(size: 7.6pt, weight: "bold", fill: brand)[④ 结算层（Yuma3）：]#text(size: 7.3pt, fill: ink_sec)[汇总验证者权重，仅对净破纪录者分配 Alpha。]],
     ),
   ),
-  caption: [Diffgolf 四类参与者的职责与闭环交互：需求拉动出题、矿工离线交码、验证者未来盲测、链上共识按净改进结算。],
+  caption: [Diffgolf 四类参与者的闭环协作关系。],
 )
 
 == 三项核心评测约束
 
 开放算法评测常见三类失真：针对历史数据集过拟合、偷减精度破坏无损性、复制已有高分代码搭便车。Diffgolf 依据密码学确定性校验原则 [1] 与离线代码评测实践 [6]，设置三项前置约束：
 
-+ *先封存代码，后抽取未来数据*：矿工在截止时刻锁定开源代码摘要；验证者在随后的四个有效 10 日窗口内（最多等待六个窗口）收集新发布的真实软件与模型更新，依据链上已最终确认区块的哈希公开抽题（每科抽取 24 个独立开源上游项目，其中 8 个为历史题库未见过的首见项目）。提交时测试样本尚未发布，无法提前背题。
-+ *逐字节无损硬门与解码速度门槛*：验证者在断网沙盒中独立运行解码器，比对还原文件与目标新文件的长度及 `SHA-256` 摘要。只要有 1 个比特偏差，该科得分即归零（`0.00%`）。同时规定最低解码吞吐门槛（演示原型为 `≥ 80 MB/s`，生产目标 `≥ 500 MB/s–1 GB/s`），避免仅靠极慢编码换取微小压缩率。
-+ *连续两轮达标与增量归因*：新提交须在相邻两轮完全独立的未来盲测面板上均稳定改善（取两轮较低值），且相对当前纪录有净缩减才获得新增权重。仅复现原冠军代码的净进步为 0，新增建议权重为 `0`。针对多提交试探等对抗攻击的防御演进见第 4.2 节。
++ *先封存代码，后抽取未来数据*：矿工在截止时刻锁定开源代码摘要；验证者在随后的四个有效 10 日窗口内收集新发布的真实软件与模型更新，依据链上最终确认区块哈希公开抽题（每科 24 个独立开源项目，含 8 个历史未见的首见项目）。提交时测试样本尚未发布，无法提前背题。
++ *逐字节无损硬门与解码速度门槛*：验证者在断网沙盒中独立运行解码器，比对还原文件与目标新文件的长度及 `SHA-256` 摘要，只要有 1 比特偏差该科得分即归零。同时设定最低解码吞吐门槛（演示原型 `≥ 80 MB/s`，生产目标 `≥ 500 MB/s–1 GB/s`），避免仅靠极慢编码换取微小压缩率。
++ *连续两轮达标与增量归因*：新提交须在相邻两轮独立盲测面板上均稳定改善（取两轮较低值），且相对当前纪录有净缩减才获得新增权重；仅复现原冠军代码的新增建议权重为 `0`。
 
 == 交付成本、准入条件与评分公式
 
-协议评分分为三层递进规则：*准入门槛*、*两轮稳健评分*与*跨届边际归因*（完整形式化证明见赛前研究归档 [10]）：
+评分规则由*准入门槛*、*两轮稳健评分*与*跨届边际归因*三层构成 [10]：
 
-- *完整交付成本*：设接收端已持有旧版本，对测试题 $i$，总交付字节数 $C_i$ 包含 `137 B` 固定协议路由头 $H_"route"$、补丁载荷 $|P_i|$、相对预装基线的新增解码器开销 $|D_i^"extra"|$（预装模式为 0，冷端自含模式计入完整估算）及额外依赖 $|E_i|$：
+- *完整交付成本*：设接收端已持有旧版本，对测试题 $i$，总交付字节数 $C_i$ 包含 `137 B` 固定协议路由头 $H_"route"$、补丁载荷 $|P_i|$、相对预装基线的新增解码器开销 $|D_i^"extra"|$（预装模式为 0，自含解码器模式计入完整估算）及额外依赖 $|E_i|$：
 $ C_i = H_"route" + |P_i| + |D_i^"extra"| + |E_i| . $ <eq-cost>
 - *准入门槛与两轮取小*：候选程序须在 24 题上 100% 精确还原，且至少 `21/24` 个项目相对外部强基线 $A$ 各省 `≥ 0.5%`（每 6 题窗至少 4/6 达标、8 个首见项目至少 6/8 达标）。对每个 6 题窗去掉最有利 1 题后求带符号平均节省率 $overline(s)_w^"trim"$，单轮得分 $S_t(p)$ 取最弱窗均值与全科总字节净省率的较小值（下界 0），两轮综合得分 $D(p)$ 取相邻两轮较小值：
 $ S_t (p) = max(0, thin min(min_(w=1..4) overline(s)_w^"trim", thin 1 - frac(sum_(i=1)^24 C_i, sum_(i=1)^24 A_i))), quad D(p) = min(S_(t-1) (p), thin S_t (p)) . $ <eq-m12>
@@ -390,12 +369,9 @@ $ V(b) = min(1, thin frac(1 - b, 0.05)), quad r = (frac(b', b))^64, quad Delta w
   placement: auto,
   illus_plate(
     "figures/illus_adaptive_steering.jpg",
-    width: 78%,
-    legend: [
-      #text(size: 7.45pt, fill: ink_sec)[*图解*：左侧行业需求方质押 TAO 转动带限位销的调节旋钮；中央齿轮永久锁定至少 *70%* 基础探索区，仅将最多 *30%* 绿色专项区按质押比例倾斜；右侧流出更多对应行业的考题卡片，引导开发者与 AI 智能体将通用方法向该方向优化。]
-    ],
+    width: 76%,
   ),
-  caption: [TAO 质押驱动的自适应出题偏向：70% 通用基础锁定与 ≤30% 专项倾斜并存。],
+  caption: [TAO 质押驱动的自适应出题调节：永久锁定至少 70% 通用探索盘，最多将 30% 专项池按行业需求倾斜。],
 )
 
 == 预算上限、变化速率与钱包拆分不变性
@@ -410,12 +386,12 @@ $ a_d = cases(r_d \, & "若 " sum_j r_j <= c_"tot", c_"tot" dot frac(r_d, sum_j 
 - *稀缺延后原则*：任一活跃评分赛道必须满足 24 个独立新家族；若某领域新题不足，协议延后该域开考并将未用专项额度退回通用探索池，不复制旧题凑数。
 
 #callout_box("命题 1", "钱包拆分不变性（Split-Wallet Invariance）", brand, brand_bg, brand_border)[
-  假设账户总有效质押 $E_u$ 与偏好向量 $alpha_(u,d)$ 保持不变，将该质押任意拆分为 $m$ 个子钱包。由于 @eq-demand-agg 在非线性饱和变换之前完成精确有理数线性求和，拆分前后各领域预算 $p_d$ 与探索名额严格一致（偏差恒为 `0`，已在 $m = 9$ 与 $m = 100$ 下通过自动化回归验证）。*适用前提*：本性质消除同等质押下的拆分套利，不限制大户在规则上限内将单域专项推向 `+20 pp` 封顶。
+  假设账户总有效质押 $E_u$ 与偏好向量 $alpha_(u,d)$ 保持不变，将该质押任意拆分为 $m$ 个子钱包。由于 @eq-demand-agg 在非线性饱和变换之前完成精确有理数线性求和，拆分前后各领域预算 $p_d$ 与探索名额严格一致（偏差恒为 `0`）。*适用前提*：本性质消除同等质押下的拆分套利，不限制大户在规则上限内将单域专项推向 `+20 pp` 封顶。
 ]
 
 #figure(
   placement: auto,
-  image("figures/fig2_mechanism_curves.svg", width: 90%),
+  image("figures/fig2_mechanism_curves.svg", width: 86%),
   caption: [核心机制量化曲线。（a）AI 领域限速前目标占比随质押量变化及拆钱包零偏差点；（b）跨届边际归因曲线（$gamma = 64$）与数值示例。],
 )
 
@@ -424,7 +400,7 @@ $ a_d = cases(r_d \, & "若 " sum_j r_j <= c_"tot", c_"tot" dot frac(r_d, sum_j 
 在 Bittensor 动态激励机制（dTAO）下，若某轮无赢家时验证者将剩余权重投向子网创建者（Owner）热钥，链上会将其计入矿工销毁比例（`MinerBurned`）[4]，进而触发动态 TAO 入池的三次方衰减门控：
 $ g(s) = frac(s, 1 + (theta / s)^3), quad theta approx 0.5619% . $ <eq-hill>
 
-主网链上口径对照清楚印证了两条路径的会计差异 [4]：高 Owner 销毁路径的 *SN1*（`MinerBurned` 52.2%）与 *SN13*（70.9%）当日折算入池分别为 `0.72` 与 `0.02 TAO/日`；而采用固定 19% `burn` 槽的 *SN114 (SOMA)* 不计入 `MinerBurned`（0%），同期入池为 `32.9 TAO/日`（单时点口径对照，源码证实两类销毁适用不同会计路径）。
+主网链上快照印证了两类销毁路径的会计差异 [4]：高 Owner 销毁路径的 *SN1*（`MinerBurned` 52.2%）与 *SN13*（70.9%）当日折算入池分别为 `0.72` 与 `0.02 TAO/日`；而采用固定 19% `burn` 槽的 *SN114 (SOMA)* 不计入 `MinerBurned`（0%），同期入池 `32.9 TAO/日`（单时点对照）。
 
 为此，Diffgolf 采用 Bittensor 原生*双机制并行轨道*：基础轨道（机制 0）承载 `≥70%` 通用探索盘，专项轨道（机制 1）承载 `≤30%` 行业倾斜盘，每届通过链上配额切分接口更新比例（双机制节点上限 128，链上调参限频约 1 天）#footnote[链上原生约束见 [4]：`max_allowed_uids × 2 ≤ 256`；通过 7,200 块限频的 `sudo_set_mechanism_emission_split` 下发总和为 `65,535` 的 `u16` 切分向量；固定五槽规则限制 `burn + recycle ≤ 33%`。]。当专项赛道无赢家或新题不足 24 家时，事前将专项配额回拨至基础轨道；若全网空缺，则启用固定销毁与回收槽（上限 33%），彻底避开 Owner 销毁惩罚。
 
@@ -468,7 +444,7 @@ Diffgolf 不要求矿工租用服务器维持 24/7 在线 HTTP 推理接口。�
 // =========================================================================
 = 方案比较、成本测算与分阶段计划
 
-表 2 从任务目标、无损约束与激励周期三个维度，对比 Diffgolf 与现有代表性 Bittensor 子网及传统研发组织形式（企业自研及单次托管费约 `$100k` 的公开竞赛）[4][5][6][7]。
+与现有 Bittensor 代表子网及传统研发组织（企业自研、单次托管约 `$100k` 的公开竞赛）相比，Diffgolf 的核心差异在于面向未来真实版本增量的逐字节无损盲测与跨届激励（表 2）[4][5][6][7]。
 
 #figure(
   kind: table,
@@ -505,30 +481,30 @@ Diffgolf 不要求矿工租用服务器维持 24/7 在线 HTTP 推理接口。�
 // =========================================================================
 = 系统架构与本地链结算实验
 
-本方案已完成完全离线的可执行原型，并在官方 Bittensor 本地测试链上完成了两组端到端出块与结算实验。图 7 展示了链下统一规则、链上原生权限边界与本地链实验汇总。
+Diffgolf 已完成离线可执行原型与官方本地链双机制结算验证，端到端流程与链上/链下权限边界见图 7。
 
 #figure(
   placement: auto,
-  image("figures/fig3_architecture_whitepaper.svg", width: 93%),
+  image("figures/fig3_architecture_whitepaper.svg", width: 88%),
   caption: [Diffgolf 八步端到端系统架构（标明链下约定与链上权限边界）及官方本地链结算验证结果。],
 )
 
 == 本地测试链实验设计与结算结果
 
-我们已在官方 Bittensor 本地链完成两组端到端出块与结算实验（共 60 笔链上交易全量上链确认），并只读连通公开测试网验证区块锚定流程；整套协议配套 98 项自动化测试，全部离线通过（表 3）#footnote[实验环境与条件：基于 `bittensor 11.3.11` 与官方 `Subtensor Localnet`（`v502`，commit `91ecc5cc1ee`，本地 `NetUID 2`），脚本见 `subnet/e2e_localnet.py`。每机制使用 1 组固定微样例并锚定最终确认块；为在单周期快速观测结算结果，本地链关闭了加密提交延迟（CRv4）与权重限频（生产网保持开启）。另只读实连公开测试网锚定最终块 `8,649,763`（创建费 `1.0 tTAO`）。]。
+我们在官方 Bittensor 本地链完成了单赛道与双赛道并行两组端到端出块结算验证，并只读连通公开测试网核验区块锚定流程；整套协议配套 98 项自动化测试，全部离线通过（表 3）#footnote[实验环境与条件：基于 `bittensor 11.3.11` 与官方 `Subtensor Localnet`（`v502`，commit `91ecc5cc1ee`，本地 `NetUID 2`，两组各 30 笔交易，`u16` 切分向量 `[58981, 6554]`），脚本见 `subnet/e2e_localnet.py`。每机制使用 1 组固定微样例并锚定最终确认块；为在单周期快速观测结算结果，本地链关闭了加密提交延迟（CRv4）与权重限频（生产网保持开启）。另只读实连公开测试网锚定最终块 `8,649,763`（创建费 `1.0 tTAO`）。]。
 
 #figure(
   kind: table,
-  caption: [Bittensor 链上约束与官方本地测试链端到端结算实测（两组共 60 笔链上交易）。],
+  caption: [Bittensor 链上约束与官方本地测试链端到端结算实测。],
   academic_table(
     (1.12fr, 1.98fr, 2.6fr),
     (left, left, left),
     ([验证维度], [Bittensor 链上约束], [官方本地链端到端实测结果]),
     (
-      ([身份与双机制配置], [动态注册锁仓（主网约 `150 TAO`，测试网 `1 TAO`）；双机制节点上限 128], [完成子网创建、双机制开启及 `90% / 10%` 预算切分配置，经链上命令行工具原样读回（底层 `u16` 向量 `[58981, 6554]`）。]),
-      ([离线链上承诺], [无服务器链上承诺通道（单字段 `≤ 128 B`）], [矿工离线将补丁校验摘要写入双机制通道并经链上原样读回（实验②在两条机制均写入完整 256-bit `SHA-256`，实验①采用 16 位十六进制前缀格式）。]),
-      ([实验① 同赛道结算], [Yuma3 独立结算 + Owner 零矿工权重规避 `MinerBurned`], [30 笔交易全通过：有序整数方案（`UID 3`）获 *`96.4%`* 矿工奖励，异或方案（`UID 2`）获 `3.6%`；篡改 1 比特者（`UID 4`）与 Owner 均为 `0`（原始 Alpha 明细见证据 JSON）。]),
-      ([实验② 双赛道并行], [两条机制并发跑不同赛道并按约 `90% / 10%` 汇总发放 Alpha], [30 笔交易全通过：轨道 0（`.whl` 90%）判 `UID 2` 得 `100%`，轨道 1（`BF16` 10%）判 `UID 3` 得 `96.4%`、`UID 2` 得 `3.6%`；链上实收份额汇总为 *`90.36% / 9.64%`*（对账误差 `≤ 10⁻⁸` 个百分点），篡改者与 Owner 仍为 `0`。]),
+      ([身份与双机制配置], [动态注册锁仓（主网约 `150 TAO`，测试网 `1 TAO`）；双机制节点上限 128], [完成子网创建、双机制开启及 `90% / 10%` 预算切分配置，经链上命令行工具原样读回。]),
+      ([离线链上承诺], [无服务器链上承诺通道（单字段 `≤ 128 B`）], [矿工离线将补丁校验摘要写入双机制链上通道并原样读回（完整 256-bit `SHA-256`；首轮单赛道验证采用 16 位前缀格式）。]),
+      ([单赛道结算（AI 权重）], [Yuma3 独立结算 + Owner 零矿工权重规避 `MinerBurned`], [有序整数方案获 *`96.4%`* 矿工激励，异或方案获 `3.6%`；篡改 1 比特者与 Owner 均为 `0`（原始 Alpha 明细见证据 JSON）。]),
+      ([双赛道并行（90% / 10%）], [两条机制并发跑不同赛道并按约 `90% / 10%` 汇总发放 Alpha], [软件包赛道（90%）由基础方案胜出，AI 赛道（10%）由有序整数方案胜出；链上实收份额汇总为 *`90.36% / 9.64%`*（实收与预期相符，最大误差 `≤ 10⁻⁸ pp`），篡改者与 Owner 仍为 `0`。]),
     ),
   ),
 )
@@ -551,7 +527,7 @@ Diffgolf 不要求矿工租用服务器维持 24/7 在线 HTTP 推理接口。�
   uv run --offline pytest -q tests/ \
   #text(fill: rgb("#9AA1AC"))[\# 2. 启动离线交互式双验证者原型（浏览器打开 http://127.0.0.1:8765）] \
   PORT=8765 ./run_demo.sh \
-  #text(fill: rgb("#9AA1AC"))[\# 3. 查阅两组共 60 笔官方本地链原始结算证据（JSON）] \
+  #text(fill: rgb("#9AA1AC"))[\# 3. 查阅官方本地链双机制结算原始证据（JSON）] \
   docs/localnet_e2e_evidence.json　|　docs/localnet_dual_mech_evidence.json
 ]
 
@@ -560,7 +536,7 @@ Diffgolf 不要求矿工租用服务器维持 24/7 在线 HTTP 推理接口。�
 // =========================================================================
 = 研究范围、已有工作与局限性
 
-表 4 区分了赛前冻结研究底座与本次深圳现场新增交付，并明确已有先例归属与现阶段边界。
+为便于核查工作边界，表 4 列明赛前研究底座与本次深圳现场新增交付的区分。
 
 #figure(
   kind: table,
@@ -572,13 +548,13 @@ Diffgolf 不要求矿工租用服务器维持 24/7 在线 HTTP 推理接口。�
     (
       ([1. 赛前冻结研究基线], [1,641 对真实软件更新实测（968 `wheel` + 673 `deb`）、准入/评分/归因数学规范、51 项既有研究测试与公开工具对照], [307 份冻结归档文件 `SHA-256` 校验全通过 [10]]),
       ([2. 赛前强化调研], [赛历重算、主网对标子网只读链上审计（SN1/13/56/114）[4]、4 对开源模型全文件无损实测与红队消融], [离线全文件实测日志与主网只读快照]),
-      ([3. 深圳现场新增交付], [有上限多领域需求引擎、离线微样例编解码与 1-bit 篡改拦截、双验证者交互原型、Bittensor 本地链 60 笔结算实验、98 项自动化测试与本方案], [本开源仓库代码、锁文件与本地链证据 JSON]),
+      ([3. 深圳现场新增交付], [有上限多领域需求引擎、离线微样例编解码与 1-bit 篡改拦截、双验证者交互原型、Bittensor 本地链双机制结算验证、98 项自动化测试与本方案], [本开源仓库代码、锁文件与本地链证据 JSON]),
     ),
   ),
 )
 
 #callout_box("研究边界与停止条件", "先例归属、部署范围与结算口径", ochre, ochre_bg, ochre_border)[
-  + *公开工具与已有论文归属*：历史软件更新实测中 `80.4%` 的体积降幅（`190.2 MB → 37.3 MB`）归功于现有开源专用工具（Archive Patcher、debdelta 等；注：`debdelta` 部分补丁含耗时元数据，尚不具备确定性校验 [10]）；AI 权重有序整数差分亦源自公开论文 *ULPack* [8]。上述已知方案均直接纳入公共起跑线 $A$，不计作本项目原创或矿工新增收益。
+  + *公开工具与已有论文归属*：历史软件更新实测中 `80.4%` 的体积降幅（`190.2 MB → 37.3 MB`）归功于现有开源专用工具（Archive Patcher、debdelta 等 [10]）；AI 权重有序整数差分源自公开论文 *ULPack* [8]。上述已知方案均直接纳入公共起跑线 $A$，不计作本项目原创或矿工新增收益。
   + *部署范围与商业假设*：端到端链上结算目前仅在官方本地测试链完成，公开测试网仅作只读连通验证，主网与公开测试网尚未注册子网；文中各行业成本节省均为情景测算，当前无已签约付费客户。
   + *建议权重与实收排放口径*：评分公式输出的为验证者协议层建议权重，矿工实收 Alpha 另受链上 Yuma3 共识裁剪与流动性池动态影响。链上质押不自带治理投票权，方向调节由验证者基于最终确认块质押快照共同执行（对应链上状态存储字段见 [4]）。
   + *治理停止条件*：Phase 1 开源公测期间，若在包含异或与有序整数差分的强基线之上，连续两季未出现满足解码吞吐门槛的可复用净改进，项目应退回按需公开悬赏，不启动或维持常驻主网。
@@ -590,26 +566,26 @@ Diffgolf 不要求矿工租用服务器维持 24/7 在线 HTTP 推理接口。�
 #v(4pt)
 #heading(level: 1, numbering: none)[参考文献与技术溯源（References & Technical Pointers）]
 
-#set text(size: 7.9pt, fill: ink)
-#set par(leading: 0.54em, spacing: 0.24em, justify: false)
+#set text(size: 7.5pt, fill: ink)
+#set par(leading: 0.48em, spacing: 0.20em, justify: false)
 
 #enum(
   numbering: "[1]",
   tight: true,
-  spacing: 0.32em,
-  [S. Nakamoto. *Bitcoin: A Peer-to-Peer Electronic Cash System*. 2008. `bitcoin.org/bitcoin.pdf`],
-  [V. Buterin. *Ethereum: A Next-Generation Smart Contract and Decentralized Application Platform*. 2014. `ethereum.org/en/whitepaper`],
-  [Y. Rao, J. Steeves, A. Shaabana, D. Attevelt. *Bittensor: A Peer-to-Peer Intelligence Market*; A. Yakovenko. *Solana: A New Architecture for a High Performance Blockchain*. `bittensor.com/whitepaper` · `solana.com/solana-whitepaper.pdf`],
-  [Opentensor / RaoFoundation. *Subtensor v502 Source & Chain Snapshot* (Commit `91ecc5cc1ee9`; `mechanism.rs`, `emission_weights.rs`, `subnet_emissions.rs`, `stake_utils.rs`; storage maps `AlphaV2` / `TotalHotkeySharesV2` / `TotalHotkeyAlpha`; extrinsic `sudo_set_mechanism_emission_split`, capacity `max_allowed_uids × mechanisms ≤ 256`). Mainnet Block `9,711,091` (`SN1` / `SN13` / `SN114`, lock cost `~150 TAO`) & Testnet Block `8,649,763` (`0xb020207c...`, `1.0 tTAO`), `2026-12-13`.],
-  [Macrocosmos. *Apex Wiki Compression Competition* (`spec.yaml`, `referee/scoring.py`, Pinned `221795da1c91`); Gradients AI. *G.O.D Miner Compression & Deduplication* (`dedup_check.py`, Pinned `aa1d06259af6`).],
-  [Affine Foundation. *SN120 Affine v2 Protocol: Axon-less Submission, Intake Burn & Paired SPRT `is-better` Test*. `github.com/AffineFoundation/affine`, Dec 2026.],
-  [SubConnect & FalconX Research. *State of Bittensor Taoflow Mechanics & Subnet Revenue Index (SN64 Chutes, SN19 BlockMachine, SN114 SOMA)*. 2026.],
-  [*ULPack*: Ordered Floating-Point Integer Mapping & ZigZag Lossless Model Delta Compression. `arXiv:2610.14184`, Oct 2026.],
-  [*ZipLLM*: Systematic Analysis of 3,048 Full-Parameter Fine-Tuned Open Models and Weight Compression. NSDI ’26.],
-  [Diffgolf Pre-Event Frozen Research Archive (`N2`). *1,641 Real Software Update Pairs (`wheel`/`deb`), S7+M12+M3 Formal Specification, Public-Tool Baseline (190.17 MB → 37.30 MB; incl. `debdelta` timing-metadata non-determinism note on 367/673 pairs) & 51 Verification Tests*. 307 files SHA-256 verified untouched.],
+  spacing: 0.24em,
+  [S. Nakamoto. _Bitcoin: A Peer-to-Peer Electronic Cash System_. 2008. `bitcoin.org/bitcoin.pdf`],
+  [V. Buterin. _Ethereum: A Next-Generation Smart Contract and Decentralized Application Platform_. 2014. `ethereum.org/en/whitepaper`],
+  [Y. Rao, J. Steeves, A. Shaabana, D. Attevelt. _Bittensor: A Peer-to-Peer Intelligence Market_; A. Yakovenko. _Solana: A New Architecture for a High Performance Blockchain_. `bittensor.com/whitepaper` · `solana.com/solana-whitepaper.pdf`],
+  [Opentensor / RaoFoundation. _Subtensor v502 Source & Chain Snapshot_ (Commit `91ecc5cc1ee9`; `mechanism.rs`, `emission_weights.rs`, `subnet_emissions.rs`, `stake_utils.rs`; storage maps `AlphaV2` / `TotalHotkeySharesV2` / `TotalHotkeyAlpha`; extrinsic `sudo_set_mechanism_emission_split`, capacity `max_allowed_uids × mechanisms ≤ 256`). Mainnet Block `9,711,091` (`SN1` / `SN13` / `SN114`, lock cost `~150 TAO`) & Testnet Block `8,649,763` (`0xb020207c...`, `1.0 tTAO`), `2026-12-13`.],
+  [Macrocosmos. _Apex Wiki Compression Competition_ (`spec.yaml`, `referee/scoring.py`, Pinned `221795da1c91`); Gradients AI. _G.O.D Miner Compression & Deduplication_ (`dedup_check.py`, Pinned `aa1d06259af6`).],
+  [Affine Foundation. _SN120 Affine v2 Protocol: Axon-less Submission, Intake Burn & Paired SPRT `is-better` Test_. `github.com/AffineFoundation/affine`, Dec 2026.],
+  [SubConnect & FalconX Research. _State of Bittensor Taoflow Mechanics & Subnet Revenue Index (SN64 Chutes, SN19 BlockMachine, SN114 SOMA)_. 2026.],
+  [_ULPack_: Ordered Floating-Point Integer Mapping & ZigZag Lossless Model Delta Compression. `arXiv:2610.14184`, Oct 2026.],
+  [_ZipLLM_: Systematic Analysis of 3,048 Full-Parameter Fine-Tuned Open Models and Weight Compression. NSDI ’26.],
+  [Diffgolf Pre-Event Frozen Research Archive (`N2`). _1,641 Real Software Update Pairs (`wheel`/`deb`), S7+M12+M3 Formal Specification, Public-Tool Baseline (190.17 MB → 37.30 MB; incl. `debdelta` timing-metadata non-determinism note on 367/673 pairs) & 51 Verification Tests_. 307 files SHA-256 verified untouched.],
 )
 
-#v(8pt)
+#v(5pt)
 #block(
   width: 100%,
   fill: paper,
