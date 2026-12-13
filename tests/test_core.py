@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import math
+import os
+import subprocess
+from dataclasses import replace
+from fractions import Fraction as Q
+from itertools import permutations
 from pathlib import Path
 
 import pytest
 
+from core import strategy_search
 from core.codecs import (
     HEADER_BYTES,
     demonstrate_corrupted_patch_rejection,
@@ -26,6 +32,7 @@ from core.incentives import (
     preset_scenarios,
 )
 from core.strategy_search import run_controlled_strategy_search
+from subnet import validator
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -260,3 +267,180 @@ def test_scarcity_zeroes_slots_reallocates_mech0_and_rejects_nan_inf() -> None:
         allocate_demand_budgets({"ai_weights": 1000.0}, domain_steer_cap=-0.5)
     with pytest.raises(ValueError):
         merge_tracks_to_chain_row({"deb": 1.1, "wheel": -0.1}, {"deb": None, "wheel": None})
+
+
+def test_duplicate_program_id_cannot_redirect_share() -> None:
+    old = ProgramBatchInput(3, "old", 1, "wheel", Q(1, 10), Q(1, 10), active=False, program_id="A")
+    for changed in ({"uid": 9, "cohort": 2, "name": "new"}, {"active": True}, {"name": "impostor"}):
+        invalid = replace(old, exact_all_24=False, **changed)
+        for order in permutations([old, invalid]):
+            with pytest.raises(ValueError, match="duplicate program_id"):
+                compute_track_m3(list(order))
+    assert compute_track_m3([old])["withheld_O_exact"] == 1
+
+
+def test_program_order_permutation_invariance() -> None:
+    base = ProgramBatchInput(3, "A", 1, "wheel", Q(1, 10), Q(1, 10), program_id="a")
+    programs = [
+        replace(base, name="B", program_id="b"),
+        base,
+        replace(base, name="other", program_id=None, cohort=2, uid=5),
+        replace(base, name="invalid", program_id=None, cohort=2, uid=6, exact_all_24=False),
+    ]
+    reference = compute_track_m3(programs)
+    assert reference["steps"][0]["winner_program_id"] == "a"
+    for order in permutations(programs):
+        assert compute_track_m3(list(order)) == reference
+
+
+def test_fraction_preserves_single_byte_improvement() -> None:
+    high = compute_batch_score_from_items([10_000_000] * 24, [8_999_999] * 24)
+    assert high["batch_score"] == 0.1
+    better = Q(high["batch_score_fraction"])
+    incumbent = ProgramBatchInput(1, "old", 1, "track", 0.1, 0.1)
+    challenger = ProgramBatchInput(2, "new", 2, "track", better, better)
+    result = compute_track_m3([incumbent, challenger])
+    assert result["track_shares_exact"][1] == ((1 - better) / Q(9, 10)) ** 64
+    assert result["track_shares_exact"][2] > 0
+
+
+@pytest.mark.parametrize("invalid", [{"hits_24": 25}, {"min_window_hits": math.nan}, {"first_seen_min_win": 3}])
+def test_invalid_s7_counts_do_not_qualify(invalid) -> None:
+    p = ProgramBatchInput(7, "test", 1, "wheel", 0.1, 0.1, **invalid)
+    assert compute_track_m3([p])["track_shares_exact"] == {}
+
+
+def test_missing_track_requires_explicit_none_and_bad_shares_are_rejected() -> None:
+    track = compute_track_m3([ProgramBatchInput(1, "a", 1, "wheel", 0.15, 0.15)])
+    with pytest.raises(ValueError, match="Missing track"):
+        merge_tracks_to_chain_row({"wheel": 1, "deb": 1}, {"wheel": track})
+    ok = merge_tracks_to_chain_row({"wheel": Q(1, 2), "deb": Q(1, 2)}, {"wheel": track, "deb": None})
+    assert ok["miner_burned_ratio_pct"] == 50
+    for share, withheld in ((0, 0), (-1, 2), (2, -1), (2, 0), (0.1, 0.1), (math.nan, 0)):
+        invalid = {**track, "track_shares_exact": {1: share}, "withheld_O_exact": withheld}
+        with pytest.raises(ValueError):
+            merge_tracks_to_chain_row({"wheel": 1}, {"wheel": invalid})
+
+
+@pytest.mark.parametrize("d0,theta", [(1e-110, 0.01), (0.01, 1e150), (0.01, 1e308), (5e-324, 1e308), (0.99, 0)])
+def test_hill_gate_extremes(d0, theta) -> None:
+    track = compute_track_m3([ProgramBatchInput(1, "a", 1, "wheel", 0.1, 0.1)])
+    retention = []
+    for active in (0, 1, 2):
+        merged = merge_tracks_to_chain_row(
+            {"wheel": active, "deb": 2 - active}, {"wheel": track, "deb": None}, assumed_d0=d0, theta_mainnet=theta
+        )
+        retention.append(merged["dtao_hill_gate_tao_retention_at_d0_1pct"])
+    assert retention[0] == 0 < retention[1] < retention[2] == 100
+
+
+def test_split_u16_never_exceeds_30_percent() -> None:
+    for support in (0, 1, 9_999, 10_000, 10_001, 1e20):
+        budgets = allocate_demand_budgets(dict.fromkeys(("ai_weights", "pkg_wheel", "pkg_deb"), support))
+        split = budgets["dual_mechanism_split"]
+        assert 0 <= split["mech1_u16"] <= 19660
+        assert split["mech0_u16"] == 65535 - split["mech1_u16"] >= 45875
+        if support >= 10_000:
+            assert split["mech1_u16"] == 19660
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"mode": "unknown"},
+        {"domain_support": {"ai_weights": math.nan}, "mode": "n2_baseline"},
+        {"domain_support": {"ai_weights": -1}},
+        {"domain_support": {"bad": 1}},
+        {"half_saturation_k": math.inf},
+        {"max_step": -0.01},
+        {"max_step": math.nan},
+        {"prev_steered": {"ai_weights": math.inf}, "max_step": None},
+        {"prev_steered": {"ai_weights": 0.2, "pkg_deb": 0.2}},
+        {"available_families": {"ai_weights": -1}},
+        {"available_families": {"pkg_deb": 23.5}},
+        {"research_slots_total": 1.5},
+        {"research_slots_total": True},
+    ],
+)
+def test_invalid_demand_inputs(params) -> None:
+    args: dict = {"domain_support": {}, **params}
+    with pytest.raises(ValueError):
+        allocate_demand_budgets(**args)
+
+
+def test_negative_transfer_verdict_and_no_feasible_strategy(monkeypatch) -> None:
+    monkeypatch.setattr(strategy_search, "SEARCH_GRID", [("zstd_full", "zlib-1")])
+    report = run_controlled_strategy_search(DATA_DIR, min_decode_mb_s=0)
+    for item in report["heldout_verification"][:2]:
+        assert item["gain_over_bitx_pct"] < 0
+        assert "负迁移" in item["verdict"] and "正向" not in item["verdict"]
+    assert run_controlled_strategy_search(DATA_DIR, min_decode_mb_s=1e20)["status"] == "no_feasible_strategy"
+
+
+@pytest.mark.parametrize("cost,exact,base_exact", [(100, True, True), (90, False, True), (90, True, False)])
+def test_invalid_or_zero_gain_never_reports_success(cost, exact, base_exact) -> None:
+    item = strategy_search._comparison(
+        "heldout",
+        {"total_bytes": cost, "exact": exact, "decode_mb_s": 100},
+        {"total_bytes": 100, "exact": base_exact},
+        "正向泛化成功",
+    )
+    assert item["gain_over_bitx_pct"] == 0 and "正向" not in item["verdict"]
+    assert item["exact"] == (exact and base_exact)
+
+
+def test_validator_requires_live_hotkey_uid_binding_and_precise_weights(monkeypatch) -> None:
+    def no_network(*args, **kwargs):
+        pytest.fail("Simulated UIDs must be rejected before any chain access")
+
+    monkeypatch.setattr(validator, "fetch_testnet_chain_anchor", no_network)
+    for network in ("offline", "local", "test", "finney"):
+        with pytest.raises(ValueError, match="simulated UIDs"):
+            validator.run_validator_cycle(network=network, netuid=2, submit_weights=True)
+    report = validator.run_validator_cycle(network="offline", netuid=2)
+    cmd = report["btcli_weights_command"].split()
+    floats = [float(s) for s in cmd[cmd.index("--weights") + 1].split(",")]
+    assert floats == [2436 / 65535, 1.0]
+    assert report["submission_status"] == "dry_run_not_submitted"
+    with pytest.raises(RuntimeError, match="rc=17"):
+        validator.read_btcli_json(["bash", "-c", "exit 17"])
+
+
+def test_deploy_existing_netuid_never_creates_subnet() -> None:
+    deploy = ROOT / "subnet/deploy_testnet.sh"
+    for script in (deploy, ROOT / "subnet/run_localnet_e2e.sh"):
+        subprocess.run(["bash", "-n", str(script)], check=True)
+    source = deploy.read_text()
+    assert source.index('if [[ -z "${NETUID:-}" ]]') < source.index("subnets create ")
+    assert "--subnet-name" not in source and "--submit" not in source
+    # Only the shell function can run here, even on a developer workstation with real wallets.
+    fake = """
+    fake_cli() {
+      echo "$*" >&2
+      if [[ "$1 $2" == "subnets show" ]]; then
+        printf '{"netuid":2,"neurons":%s,"max_neurons":256,"state":"registered"}' "$NEURONS"
+      fi
+    }
+    source "$1"
+    """
+    for netuid, confirm, count, ok in (
+        ("", "", 1, True),
+        ("2", "", 1, False),
+        ("2", "2", 129, False),
+        ("2", "2", 1, True),
+    ):
+        env = {
+            "PATH": os.environ["PATH"],
+            "NETUID": netuid,
+            "BTCLI": "fake_cli",
+            "NEURONS": str(count),
+            "CONFIRM_TRIM_NETUID": confirm,
+        }
+        result = subprocess.run(
+            ["bash", "-c", fake, "deploy", str(deploy)], env=env, capture_output=True, text=True, check=False
+        )
+        assert (result.returncode == 0) == ok, result.stderr
+        assert result.stderr.count("subnets create ") == int(not netuid)
+        assert ("hparams trim " in result.stderr) == bool(netuid and ok)
+        if netuid and ok:
+            assert "--name Diffgolf" in result.stderr

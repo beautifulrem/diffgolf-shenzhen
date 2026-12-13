@@ -17,6 +17,7 @@ Verified invariants:
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction as Q
 
@@ -44,9 +45,16 @@ DOMAIN_LABELS: dict[str, str] = {
 def _fin_q(val: float | Q, name: str) -> Q:
     if isinstance(val, Q):
         return val
-    if not isinstance(val, (int, float)) or not math.isfinite(val):
+    if type(val) is int:
+        return Q(val)
+    if not isinstance(val, float) or not math.isfinite(val):
         raise ValueError(f"{name} must be finite, got {val!r}")
     return Q(str(val))
+
+
+def _validate_count(value: int, name: str) -> None:
+    if type(value) is not int or value < 0:
+        raise ValueError(f"{name} must be a non-negative integer.")
 
 
 @dataclass(frozen=True)
@@ -82,8 +90,6 @@ def aggregate_time_averaged_support(
 
         for entry in dedup.values():
             stake = max(Q(0), _fin_q(entry.effective_stake_tao, "effective_stake_tao"))
-            if stake == 0:
-                continue
             cleaned = {d: max(Q(0), _fin_q(entry.preferences.get(d, 0.0), f"pref[{d}]")) for d in domains}
             pref_sum = sum(cleaned.values(), Q(0))
             scale = Q(1) / pref_sum if pref_sum > 1 else Q(1)
@@ -94,10 +100,9 @@ def aggregate_time_averaged_support(
     return {d: totals[d] / n_snaps for d in domains}
 
 
-def hamilton_round(weights: dict[str, float | Q], total_slots: int) -> dict[str, int]:
+def hamilton_round(weights: Mapping[str, float | Q], total_slots: int) -> dict[str, int]:
     """Exact Fraction Largest-Remainder (Hamilton) rounding with alphabetical tie-break."""
-    if total_slots < 0:
-        raise ValueError("total_slots must be non-negative.")
+    _validate_count(total_slots, "total_slots")
     w_q = {k: max(Q(0), _fin_q(v, f"weights[{k}]")) for k, v in weights.items()}
     w_sum = sum(w_q.values(), Q(0))
     if total_slots == 0 or w_sum <= 0:
@@ -113,10 +118,10 @@ def hamilton_round(weights: dict[str, float | Q], total_slots: int) -> dict[str,
 
 
 def allocate_demand_budgets(
-    domain_support: dict[str, float | Q],
+    domain_support: Mapping[str, float | Q],
     mode: str = "shenzhen_steered",
-    prev_steered: dict[str, float | Q] | None = None,
-    available_families: dict[str, int] | None = None,
+    prev_steered: Mapping[str, float | Q] | None = None,
+    available_families: Mapping[str, int] | None = None,
     half_saturation_k: float | Q = DEFAULT_HALF_SATURATION_K,
     domain_steer_cap: float | Q = DEFAULT_DOMAIN_STEER_CAP,
     total_steer_cap: float | Q = TOTAL_STEERED_CAP,
@@ -125,10 +130,41 @@ def allocate_demand_budgets(
 ) -> dict:
     """Compute exact next-cohort frozen research track budgets and panel eligibility."""
     domains = list(SHENZHEN_BASE_FLOORS.keys())
+    if mode not in ("shenzhen_steered", "n2_baseline"):
+        raise ValueError(f"Unknown mode: {mode!r}")
+    _validate_count(research_slots_total, "research_slots_total")
+    for values in (domain_support, prev_steered, available_families):
+        if values is not None and (not isinstance(values, Mapping) or values.keys() - domains):
+            raise ValueError("Expected a mapping with known domain names.")
+    if domain_support is None:
+        raise ValueError("domain_support is required.")
+    for d, available in (available_families or {}).items():
+        _validate_count(available, f"available_families[{d}]")
+
+    k_q = _fin_q(half_saturation_k, "half_saturation_k")
+    c_dom = _fin_q(domain_steer_cap, "domain_steer_cap")
+    c_tot = _fin_q(total_steer_cap, "total_steer_cap")
+    if k_q <= 0:
+        raise ValueError("half_saturation_k must be > 0.")
+    if not 0 <= c_dom <= c_tot <= TOTAL_STEERED_CAP:
+        raise ValueError("Require 0 <= domain_steer_cap <= total_steer_cap <= 0.30.")
+    step_q = _fin_q(max_step, "max_step") if max_step is not None else None
+    if step_q is not None and not 0 <= step_q <= 1:
+        raise ValueError("max_step must be in [0, 1].")
+    cleaned_s = {d: _fin_q(domain_support.get(d, 0), f"support[{d}]") for d in domains}
+    if any(s < 0 for s in cleaned_s.values()):
+        raise ValueError("Support must be non-negative.")
+    prev_q = {d: _fin_q((prev_steered or {}).get(d, 0), f"prev[{d}]") for d in domains}
+    if any(not 0 <= s <= c_dom for s in prev_q.values()) or sum(prev_q.values()) > c_tot or prev_q["general_transfer"]:
+        raise ValueError("Invalid previous steered allocation.")
 
     if mode == "n2_baseline":
         n2_budgets = {"pkg_deb": Q(1, 2), "pkg_wheel": Q(1, 2), "ai_weights": Q(0), "general_transfer": Q(0)}
-        avail = available_families if available_families is not None else {"pkg_deb": 24, "pkg_wheel": 24, "ai_weights": 0, "general_transfer": 0}
+        avail = (
+            available_families
+            if available_families is not None
+            else {"pkg_deb": 24, "pkg_wheel": 24, "ai_weights": 0, "general_transfer": 0}
+        )
         return {
             "mode": "n2_baseline",
             "frozen_for": "N2 Reference Baseline (deb 50% / wheel 50%, zero demand steering)",
@@ -164,26 +200,10 @@ def allocate_demand_budgets(
             },
         }
 
-    k_q = _fin_q(half_saturation_k, "half_saturation_k")
-    c_dom = _fin_q(domain_steer_cap, "domain_steer_cap")
-    c_tot = _fin_q(total_steer_cap, "total_steer_cap")
-    if k_q <= 0:
-        raise ValueError("half_saturation_k must be > 0.")
-    if c_dom < 0 or c_tot < 0:
-        raise ValueError("Caps must be non-negative.")
-    if c_tot > Q(1) - BASE_FLOOR_TOTAL:
-        raise ValueError("total_steer_cap cannot exceed 1 - BASE_FLOOR_TOTAL (0.30).")
-    if c_dom > c_tot:
-        raise ValueError("domain_steer_cap cannot exceed total_steer_cap.")
-
     steerable = ("pkg_deb", "pkg_wheel", "ai_weights")
-    cleaned_s = {d: max(Q(0), _fin_q(domain_support.get(d, 0.0), f"support[{d}]")) for d in domains}
 
     # Step 1: Saturating per-domain raw claim r_d = c_dom * S_d / (K + S_d)
-    raw_claims = {
-        d: (c_dom * cleaned_s[d] / (k_q + cleaned_s[d]) if d in steerable else Q(0))
-        for d in domains
-    }
+    raw_claims = {d: (c_dom * cleaned_s[d] / (k_q + cleaned_s[d]) if d in steerable else Q(0)) for d in domains}
     raw_sum = sum(raw_claims.values(), Q(0))
 
     # Step 2: Proportional compression if sum exceeds c_tot
@@ -193,15 +213,7 @@ def allocate_demand_budgets(
         target_steered = dict(raw_claims)
 
     # Step 3: Exact step-limit enforcement (compress ONLY positive increments if sum > c_tot!)
-    if prev_steered is not None and max_step is not None:
-        step_q = _fin_q(max_step, "max_step")
-        if step_q < 0:
-            raise ValueError("max_step must be non-negative.")
-        prev_q = {d: max(Q(0), min(c_dom, _fin_q(prev_steered.get(d, 0.0), f"prev[{d}]"))) for d in domains}
-        prev_sum = sum(prev_q.values(), Q(0))
-        if prev_sum > c_tot and prev_sum > 0:
-            prev_q = {d: prev_q[d] * c_tot / prev_sum for d in domains}
-
+    if prev_steered is not None and step_q is not None:
         clamped = {}
         for d in domains:
             delta = target_steered[d] - prev_q[d]
@@ -247,7 +259,8 @@ def allocate_demand_budgets(
     scarce_steered_reverted_q = sum((final_steered[d] for d in domains if not is_active[d]), Q(0))
     mech1_q = active_steered_q
     mech0_q = Q(1) - mech1_q
-    mech1_u16 = int(mech1_q * 65535 + Q(1, 2))
+    max_specialty_u16 = (65535 * 3) // 10
+    mech1_u16 = min(int(mech1_q * 65535 + Q(1, 2)), max_specialty_u16, int(c_tot * 65535))
     mech0_u16 = 65535 - mech1_u16
     all_vacant = not any(is_active.values())
 
@@ -274,7 +287,7 @@ def allocate_demand_budgets(
         "frozen_for": "Next Cohort T+1 (pre-frozen from finalized historical snapshot; cannot alter active cohort)",
         "half_saturation_k": float(k_q),
         "base_floor_total_pct": round(float((BASE_FLOOR_TOTAL + unused_reverted) * 100), 4),
-        "active_steered_total_pct": round(float(used_steered * 100), 4),
+        "active_steered_total_pct": round(float(active_steered_q * 100), 4),
         "unused_reverted_to_general_pct": round(float(unused_reverted * 100), 4),
         "scarce_deferred_budget_pct": scarce_budget_pct,
         "dual_mechanism_split": {

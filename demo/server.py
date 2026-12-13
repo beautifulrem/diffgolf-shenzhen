@@ -8,13 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import math
 import time
 from fractions import Fraction as Q
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from core.codecs import (
     ESTIMATED_DECODER_P1_BYTES,
@@ -24,6 +28,7 @@ from core.codecs import (
     demonstrate_corrupted_patch_rejection,
     encode_safetensors,
     encode_wheel_package,
+    load_verified_pair,
     run_challenge_suite,
     sha256_hex,
 )
@@ -44,15 +49,27 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
+logger = logging.getLogger(__name__)
 app = FastAPI(title="Diffgolf Shenzhen Track 1 Demo", version="1.0.0")
 
 
-class ChallengeRequest(BaseModel):
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Pydantic echoes invalid inputs. JSONResponse cannot encode raw NaN or Infinity.
+    errors = jsonable_encoder(exc.errors(), custom_encoder={float: lambda x: x if math.isfinite(x) else str(x)})
+    return JSONResponse({"detail": errors}, status_code=422)
+
+
+class DemoRequest(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False, strict=True)
+
+
+class ChallengeRequest(DemoRequest):
     dataset: str = Field(default="ai_bf16_train", pattern="^(ai_bf16_train|ai_bf16_holdout|ai_f16_transfer|pkg_wheel)$")
     include_p1_decoder: bool = False
 
 
-class IncentiveSimRequest(BaseModel):
+class IncentiveSimRequest(DemoRequest):
     preset: str | None = None
     incumbent_saving_pct: float = Field(default=10.0, ge=0.0, le=90.0)
     challenger_b1_pct: float = Field(default=10.85, ge=-20.0, le=95.0)
@@ -63,7 +80,7 @@ class IncentiveSimRequest(BaseModel):
     challenger_both_tracks: bool = False
 
 
-class DemandSimRequest(BaseModel):
+class DemandSimRequest(DemoRequest):
     mode: str = Field(default="shenzhen_steered", pattern="^(shenzhen_steered|n2_baseline)$")
     ai_support_tao: float = Field(default=10_000.0, ge=0.0, le=500_000.0)
     deb_support_tao: float = Field(default=0.0, ge=0.0, le=500_000.0)
@@ -75,21 +92,11 @@ class DemandSimRequest(BaseModel):
 
 
 def _load_pair(dataset: str) -> tuple[bytes, bytes, str, dict]:
-    manifest = json.loads((DATA_DIR / "manifest.json").read_text())
-    meta = manifest[dataset]
-    if dataset == "pkg_wheel":
-        return (
-            (DATA_DIR / "pkg_wheel_old.whl").read_bytes(),
-            (DATA_DIR / "pkg_wheel_new.whl").read_bytes(),
-            "pkg_wheel",
-            meta,
-        )
-    return (
-        (DATA_DIR / f"{dataset}_old.safetensors").read_bytes(),
-        (DATA_DIR / f"{dataset}_new.safetensors").read_bytes(),
-        "ai_weights",
-        meta,
-    )
+    try:
+        old, new, meta = load_verified_pair(DATA_DIR, dataset)
+    except (OSError, KeyError, ValueError) as exc:
+        raise HTTPException(503, "Dataset integrity verification failed") from exc
+    return old, new, "pkg_wheel" if dataset == "pkg_wheel" else "ai_weights", meta
 
 
 @app.get("/")
@@ -128,24 +135,31 @@ def _run_independent_validator(
         patch = sub["patch_bytes"]
         exact = False
         restored_sha = "DECODE_ERROR"
+        error = None
         try:
             if domain == "ai_weights":
                 restored = decode_safetensors(old_b, patch, codec, "zstd-3")
             else:
                 restored = decode_wheel_package(old_b, patch, codec)
             restored_sha = sha256_hex(restored)
-            exact = len(restored) == len(new_b) and restored == new_b and restored_sha == expected_sha
-        except (ValueError, KeyError, RuntimeError, OSError, UnicodeDecodeError, OverflowError, Exception) as _err:  # noqa: BLE001
-            exact = False
+            exact = restored == new_b and restored_sha == expected_sha and sub.get("suite_ok", True)
+        except Exception as exc:
+            # Every demo submission, including the one-bit tamper, is a valid stream.
+            logger.exception("Decoder failed for %s on UID %s", validator_label, sub["uid"])
+            error = type(exc).__name__
 
         dec_est = ESTIMATED_DECODER_P1_BYTES.get(codec, 0) if include_p1_decoder else 0
         total_cost = len(patch) + HEADER_BYTES + dec_est
-        saving = max(0.0, 1.0 - total_cost / raw_cost_bytes) if exact else 0.0
+        saving = Q(max(0, raw_cost_bytes - total_cost), raw_cost_bytes) if exact else Q(0)
 
         verdicts.append(
             {
                 "uid": sub["uid"],
                 "name": sub["name"],
+                "codec": codec,
+                "patch_sha256": sha256_hex(patch),
+                "restored_sha256": restored_sha,
+                "execution_error": error,
                 "exact_match": exact,
                 "restored_sha256_prefix": restored_sha[:16],
                 "total_cost_bytes": total_cost,
@@ -167,16 +181,23 @@ def _run_independent_validator(
     m3_res = compute_track_m3(progs)
     merged = merge_tracks_to_chain_row({domain: 1.0}, {domain: m3_res})
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
-    digest = hashlib.sha256(json.dumps(merged["rows"], sort_keys=True).encode()).hexdigest()[:16]
+    execution_ok = all(v["execution_error"] is None for v in verdicts)
+    cheater_rejected = verdicts[-1]["execution_error"] is None and not verdicts[-1]["exact_match"]
+    verification_ok = cheater_rejected and any(v["exact_match"] for v in verdicts[:-1])
+    decision = {"verdicts": verdicts, "rows": merged["rows"], "expected_sha256": expected_sha}
+    digest = hashlib.sha256(json.dumps(decision, sort_keys=True).encode()).hexdigest()
     return {
         "validator": validator_label,
         "elapsed_ms": elapsed_ms,
         "miners_passed": sum(1 for v in verdicts if v["exact_match"]),
         "miners_rejected": sum(1 for v in verdicts if not v["exact_match"]),
-        "cheater_rejected": not verdicts[-1]["exact_match"],
-        "sha256_verified": all(v["exact_match"] for v in verdicts[:-1]) and not verdicts[-1]["exact_match"],
+        "execution_ok": execution_ok,
+        "verification_ok": verification_ok,
+        "cheater_rejected": cheater_rejected,
+        "sha256_verified": all(v["exact_match"] for v in verdicts[:-1]) and cheater_rejected,
         "verdicts": verdicts,
-        "weight_row_digest": digest,
+        "weight_row_digest": digest[:16],
+        "decision_sha256": digest,
         "m3_res": m3_res,
         "merged": merged,
     }
@@ -203,23 +224,71 @@ def api_challenge(req: ChallengeRequest) -> JSONResponse:
         c1, c2 = "zstd_raw_delta", "zip_aligned_delta"
         p1 = encode_wheel_package(old_b, new_b, c1)
         p2 = encode_wheel_package(old_b, new_b, c2)
-        p3_raw = bytearray(p2)
-        p3_raw[min(len(p3_raw) - 1, len(p3_raw) // 2)] ^= 0xFF
-        p3 = bytes(p3_raw)
-        c3 = c2
+        tampered_new = bytearray(new_b)
+        tampered_new[len(new_b) // 2] ^= 0x01
+        c3 = "zstd_raw_delta"
+        p3 = encode_wheel_package(old_b, bytes(tampered_new), c3)
 
-    # If a codec in the benchmark suite itself failed verification (e.g. fault-injection test),
-    # propagate that failure cleanly into the submission bytes so NO invalid candidate can win weight!
+    # Keep the original bytes for independent verification. A failed benchmark
+    # disqualifies only that submission, without manufacturing a decoder error.
     miner_subs = [
-        {"uid": 3, "name": f"Miner 1 · {c1} (既有强基线)", "cohort": 1, "codec": c1, "patch_bytes": p1 if by_codec[c1]["exact_match"] else b"CORRUPTED"},
-        {"uid": 4, "name": f"Miner 2 · {c2} (新挑战者)", "cohort": 2, "codec": c2, "patch_bytes": p2 if by_codec[c2]["exact_match"] else b"CORRUPTED"},
+        {
+            "uid": 3,
+            "name": f"Miner 1 · {c1} (既有强基线)",
+            "cohort": 1,
+            "codec": c1,
+            "patch_bytes": p1,
+            "suite_ok": by_codec[c1]["exact_match"],
+        },
+        {
+            "uid": 4,
+            "name": f"Miner 2 · {c2} (新挑战者)",
+            "cohort": 2,
+            "codec": c2,
+            "patch_bytes": p2,
+            "suite_ok": by_codec[c2]["exact_match"],
+        },
         {"uid": 9, "name": "Miner 3 · 1-bit 静默篡改作弊", "cohort": 2, "codec": c3, "patch_bytes": p3},
     ]
 
     # Run TWO genuinely independent validator verification passes from raw patch bytes!
-    val_a = _run_independent_validator("Validator A (独立复算节点 #1)", old_b, new_b, domain, miner_subs, raw_cost, req.include_p1_decoder)
-    val_b = _run_independent_validator("Validator B (独立复算节点 #2)", old_b, new_b, domain, miner_subs, raw_cost, req.include_p1_decoder)
-    consensus_ok = val_a["weight_row_digest"] == val_b["weight_row_digest"]
+    def validate(label: str) -> dict:
+        try:
+            return _run_independent_validator(label, old_b, new_b, domain, miner_subs, raw_cost, req.include_p1_decoder)
+        except Exception as exc:
+            logger.exception("Adjudication failed for %s", label)
+            return {
+                "validator": label,
+                "elapsed_ms": 0.0,
+                "miners_passed": 0,
+                "miners_rejected": 0,
+                "execution_ok": False,
+                "verification_ok": False,
+                "sha256_verified": False,
+                "cheater_rejected": False,
+                "weight_row_digest": "ERROR",
+                "runtime_error": type(exc).__name__,
+            }
+
+    val_a = validate("Validator A (独立复算节点 #1)")
+    val_b = validate("Validator B (独立复算节点 #2)")
+    execution_ok = val_a["execution_ok"] and val_b["execution_ok"]
+    verification_ok = val_a["verification_ok"] and val_b["verification_ok"]
+
+    # Compare every deterministic result, including the full hash and exact
+    # rational scores. Local timing and validator labels necessarily differ.
+    def decision(result: dict) -> dict:
+        return {k: v for k, v in result.items() if k not in ("validator", "elapsed_ms")}
+
+    consensus_ok = execution_ok and decision(val_a) == decision(val_b)
+    if not execution_ok:
+        status = "VALIDATOR_RUNTIME_ERROR"
+    elif not consensus_ok:
+        status = "CONSENSUS_DIVERGENCE"
+    elif not verification_ok:
+        status = "NO_VALID_CANDIDATE" if val_a["cheater_rejected"] else "REJECTED_INVALID_PATCH"
+    else:
+        status = "VERIFIED"
 
     validators = [
         {
@@ -230,6 +299,10 @@ def api_challenge(req: ChallengeRequest) -> JSONResponse:
             "sha256_verified": v["sha256_verified"],
             "cheater_rejected": v["cheater_rejected"],
             "weight_row_digest": v["weight_row_digest"],
+            "execution_ok": v["execution_ok"],
+            "verification_ok": v["verification_ok"],
+            "runtime_error": v.get("runtime_error"),
+            "verdicts": v.get("verdicts", []),
             "consensus_match": consensus_ok,
         }
         for v in (val_a, val_b)
@@ -245,9 +318,12 @@ def api_challenge(req: ChallengeRequest) -> JSONResponse:
             "codecs": suite,
             "corruption_test": corrupt,
             "arena_adjudication": {
-                "note": "本区由 Validator A 与 Validator B 分别独立执行两次真实解码、SHA-256 核验与 S7+M12+M3 权重计算后比对摘要（单对样例离线本地演示，非完整 24 家族全届考试）。",
-                "m3_steps": val_a["m3_res"]["steps"],
-                "weight_rows": val_a["merged"]["rows"],
+                "note": "双验证者独立解码、核验 SHA-256 并计算权重。仅在验真通过且裁决一致时返回奖励行。本地演示每科仅用一对样例，未执行完整 24 家族考试。",
+                "execution_ok": execution_ok,
+                "verification_ok": verification_ok,
+                "adjudication_status": status,
+                "m3_steps": val_a["m3_res"]["steps"] if status == "VERIFIED" else [],
+                "weight_rows": val_a["merged"]["rows"] if status == "VERIFIED" else [],
                 "validators": validators,
                 "consensus_match": consensus_ok,
             },
@@ -283,11 +359,15 @@ def api_incentives_simulate(req: IncentiveSimRequest) -> JSONResponse:
                 }
             )
 
-    s_inc = req.incumbent_saving_pct / 100.0
-    s_b1 = req.challenger_b1_pct / 100.0
-    s_b2 = req.challenger_b2_pct / 100.0
-    inc_deb = ProgramBatchInput(uid=3, name="Incumbent (UID 3)", cohort=1, track="deb", batch1_saving=s_inc, batch2_saving=s_inc)
-    inc_whl = ProgramBatchInput(uid=3, name="Incumbent (UID 3)", cohort=1, track="wheel", batch1_saving=s_inc, batch2_saving=s_inc)
+    s_inc = Q(str(req.incumbent_saving_pct)) / 100
+    s_b1 = Q(str(req.challenger_b1_pct)) / 100
+    s_b2 = Q(str(req.challenger_b2_pct)) / 100
+    inc_deb = ProgramBatchInput(
+        uid=3, name="Incumbent (UID 3)", cohort=1, track="deb", batch1_saving=s_inc, batch2_saving=s_inc
+    )
+    inc_whl = ProgramBatchInput(
+        uid=3, name="Incumbent (UID 3)", cohort=1, track="wheel", batch1_saving=s_inc, batch2_saving=s_inc
+    )
     chal_whl = ProgramBatchInput(
         uid=4,
         name="Challenger (UID 4)",
@@ -359,7 +439,7 @@ def api_demand_simulate(req: DemandSimRequest) -> JSONResponse:
     agg_single = aggregate_time_averaged_support(single_snap)
     agg_split = aggregate_time_averaged_support(split_snap)
 
-    prev = {"ai_weights": req.prev_ai_steered_pct / 100.0, "pkg_deb": 0.0, "pkg_wheel": 0.0, "general_transfer": 0.0} if req.apply_step_limit else None
+    prev = {"ai_weights": Q(str(req.prev_ai_steered_pct)) / 100} if req.apply_step_limit else None
     avail = {"pkg_deb": 24, "pkg_wheel": 24, "ai_weights": req.ai_available_families, "general_transfer": 24}
 
     res_single = allocate_demand_budgets(

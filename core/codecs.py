@@ -67,6 +67,20 @@ def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def load_verified_pair(data_dir: Path, dataset: str) -> tuple[bytes, bytes, dict]:
+    """Check the two fixture files against the pinned lengths and hashes before scoring."""
+    meta = json.loads((data_dir / "manifest.json").read_text())[dataset]
+    extension = "whl" if dataset == "pkg_wheel" else "safetensors"
+
+    def load(role: str) -> bytes:
+        data = (data_dir / f"{dataset}_{role}.{extension}").read_bytes()
+        if len(data) != meta[f"{role}_bytes"] or sha256_hex(data) != meta[f"{role}_sha256"]:
+            raise ValueError(f"Dataset manifest mismatch: {dataset}/{role}")
+        return data
+
+    return load("old"), load("new"), meta
+
+
 def _zstd_compress(data: bytes, level: int = 3, patch_from: bytes | None = None) -> bytes:
     with tempfile.TemporaryDirectory() as td:
         tdp = Path(td)
@@ -169,8 +183,8 @@ def encode_safetensors(old_data: bytes, new_data: bytes, codec: str, backend: st
             buf.write(bytes(new_body[cur:s0]))
         nb = np.frombuffer(new_body[s0:s1], dtype=np.uint8)
         dtype = info["dtype"]
-        oinfo = old_hdr.get(name)
-        matched = codec != "bp_full" and oinfo is not None and oinfo.get("dtype") == dtype and oinfo.get("shape") == info.get("shape")
+        oinfo = old_hdr.get(name, {})
+        matched = oinfo.get("dtype") == dtype and oinfo.get("shape") == info.get("shape")
         if dtype in ("F16", "BF16") and (codec == "bp_full" or matched):
             u_new = nb.view(np.uint16)
             if codec == "bp_full":
@@ -243,8 +257,8 @@ def decode_safetensors(old_data: bytes, payload: bytes, codec: str, backend: str
         chunk = dec[dpos : dpos + nbytes]
         dpos += nbytes
         dtype = info["dtype"]
-        oinfo = old_hdr.get(name)
-        matched = codec != "bp_full" and oinfo is not None and oinfo.get("dtype") == dtype and oinfo.get("shape") == info.get("shape")
+        oinfo = old_hdr.get(name, {})
+        matched = oinfo.get("dtype") == dtype and oinfo.get("shape") == info.get("shape")
         if dtype in ("F16", "BF16") and (codec == "bp_full" or matched):
             res_u16 = _bp_unsplit(chunk, nbytes // 2, 2).view(np.uint16)
             if codec == "bp_full":
@@ -426,11 +440,12 @@ def run_challenge_suite(old_data: bytes, new_data: bytes, domain: str) -> list[d
                     saving_vs_raw_p0_pct=round(save_p0, 2),
                     encode_ms=round(enc_ms, 2),
                     decode_ms=round(dec_ms, 2),
-                    decode_mb_s=round((raw_len / 1e6) / max(1e-6, dec_ms / 1000.0), 1),
+                    # Raw returns the input object. Keep a numeric value for the chart.
+                    decode_mb_s=0.0 if codec == "raw" else round((raw_len / 1e6) / max(1e-6, dec_ms / 1000.0), 1),
                     expected_sha256=expected_sha,
                     restored_sha256=restored_sha,
                     exact_match=exact,
-                    note=note,
+                    note=note + "（零拷贝，不计解码吞吐）" if codec == "raw" else note,
                 )
             )
         )
@@ -452,7 +467,12 @@ def demonstrate_corrupted_patch_rejection(old_data: bytes, new_data: bytes, doma
         valid_stream = encode_safetensors(old_data, bytes(tampered_new), codec)
         restored = decode_safetensors(old_data, valid_stream, codec)
         restored_sha = sha256_hex(restored)
-        diff_bytes = sum(1 for a, b in zip(new_data, restored, strict=True) if a != b)
+        common = min(len(new_data), len(restored))
+        diff_bytes = abs(len(new_data) - len(restored)) + int(
+            np.count_nonzero(
+                np.frombuffer(new_data, np.uint8, count=common) != np.frombuffer(restored, np.uint8, count=common)
+            )
+        )
         exact = restored == new_data and restored_sha == expected_sha
         return {
             "codec": codec,

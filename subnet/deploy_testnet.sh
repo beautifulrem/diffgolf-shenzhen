@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Diffgolf Bittensor v11 Testnet / Localnet Deployment Script
-# Verified against Bittensor SDK v11.3.11 + btcli v11 (`spec_version=502`).
-# On Testnet: requires >= 1.5 tTAO in owner coldkey (live create_cost verified at 1.0 tTAO on Testnet).
+# Diffgolf Bittensor v11 Testnet / Localnet deployment. Validator UIDs are simulated.
 set -euo pipefail
 
 NETWORK="${NETWORK:-test}"
@@ -9,48 +7,57 @@ OWNER_WALLET="${OWNER_WALLET:-diffgolf_owner}"
 VAL_WALLET="${VAL_WALLET:-diffgolf_validator}"
 MINER_WALLET="${MINER_WALLET:-diffgolf_miner}"
 HOTKEY="${HOTKEY:-default}"
-BTCLI="${BTCLI:-uv run --no-project --with bittensor btcli}"
+read -r -a cli <<< "${BTCLI:-uv run --no-project --with bittensor==11.3.11 btcli}"
 
-echo "=== [1/5] Checking live Bittensor ${NETWORK} subnet create-cost ==="
-# shellcheck disable=SC2086
-$BTCLI subnets create-cost --network "$NETWORK"
-
-echo "=== [2/5] Creating Diffgolf subnet on ${NETWORK} ==="
-# shellcheck disable=SC2086
-$BTCLI subnets create \
-  --network "$NETWORK" \
-  --wallet "$OWNER_WALLET" \
-  --wallet-hotkey "$HOTKEY" \
-  --yes
+if [[ "$NETWORK" != test && "$NETWORK" != local ]]; then
+  echo "Only test and local networks are supported." >&2
+  exit 1
+fi
 
 if [[ -z "${NETUID:-}" ]]; then
-  echo "Subnet created! Re-run steps 3-5 with NETUID=<assigned_netuid> to configure dual-mechanism, register Validator/Miner, and submit weights."
+  echo "Checking creation cost and creating a subnet on $NETWORK"
+  "${cli[@]}" subnets create-cost --network "$NETWORK"
+  "${cli[@]}" subnets create --network "$NETWORK" --wallet "$OWNER_WALLET" --wallet-hotkey "$HOTKEY" --yes
+  echo "Re-run with NETUID=<assigned_netuid> to configure the subnet."
   exit 0
 fi
 
-echo "=== [3/5] Publishing identity, trimming max_n=128 (max_uids*mechanisms<=256), enabling 2 mechanisms, and starting NetUID ${NETUID} ==="
-# shellcheck disable=SC2086
-$BTCLI hparams set-identity \
-  --netuid "$NETUID" \
-  --network "$NETWORK" \
-  --wallet "$OWNER_WALLET" \
-  --subnet-name "Diffgolf" \
+if [[ ! "$NETUID" =~ ^[1-9][0-9]{0,4}$ ]] || (( NETUID > 65535 )); then
+  echo "Invalid NETUID" >&2
+  exit 1
+fi
+info=$("${cli[@]}" subnets show "$NETUID" --network "$NETWORK" --json)
+if ! jq -e --argjson id "$NETUID" '
+    .netuid == $id and (.neurons | type == "number") and (.max_neurons | type == "number")
+    and .neurons >= 0 and .neurons <= 128 and .max_neurons >= .neurons
+  ' <<< "$info" >/dev/null; then
+  echo "Refusing to trim. Check the subnet identity and capacity. More than 128 neurons could cause deregistrations." >&2
+  exit 1
+fi
+max_n=$(jq -r '.max_neurons' <<< "$info")
+owner_args=(--netuid "$NETUID" --network "$NETWORK" --wallet "$OWNER_WALLET" --yes)
+if (( max_n > 128 )); then
+  echo "WARNING — trimming $NETWORK subnet $NETUID from $max_n slots to 128 can deregister neurons." >&2
+  if [[ "${CONFIRM_TRIM_NETUID:-}" != "$NETUID" ]]; then
+    echo "Verify ownership and capacity first. Set CONFIRM_TRIM_NETUID=$NETUID to allow this trim." >&2
+    exit 1
+  fi
+  "${cli[@]}" hparams trim "${owner_args[@]}" --max-n 128
+fi
+
+echo "Publishing identity and enabling two mechanisms on NetUID $NETUID"
+"${cli[@]}" hparams set-identity "${owner_args[@]}" \
+  --name "Diffgolf" \
   --github-repo "https://github.com/beautifulrem/diffgolf-shenzhen" \
-  --description "Lossless delta compression algorithm discovery subnet with capped adaptive demand steering" \
-  --yes
-# shellcheck disable=SC2086
-$BTCLI hparams trim --netuid "$NETUID" --max-n 128 --network "$NETWORK" --wallet "$OWNER_WALLET" --yes
-# shellcheck disable=SC2086
-$BTCLI tx set-mechanism-count --netuid "$NETUID" --mechanism-count 2 --network "$NETWORK" --wallet "$OWNER_WALLET" --yes
-# shellcheck disable=SC2086
-$BTCLI hparams start --netuid "$NETUID" --network "$NETWORK" --wallet "$OWNER_WALLET" --yes
+  --description "Lossless delta compression algorithm discovery subnet with capped adaptive demand steering"
+"${cli[@]}" tx set-mechanism-count "${owner_args[@]}" --mechanism-count 2
+if [[ $(jq -r '.state' <<< "$info") != started ]]; then
+  "${cli[@]}" hparams start "${owner_args[@]}"
+fi
 
-echo "=== [4/5] Registering Validator & Miner hotkeys on NetUID ${NETUID} ==="
-# shellcheck disable=SC2086
-$BTCLI subnets register --netuid "$NETUID" --network "$NETWORK" --wallet "$VAL_WALLET" --wallet-hotkey "$HOTKEY" --yes
-# shellcheck disable=SC2086
-$BTCLI subnets register --netuid "$NETUID" --network "$NETWORK" --wallet "$MINER_WALLET" --wallet-hotkey "$HOTKEY" --yes
+echo "Registering validator and miner on NetUID $NETUID"
+for wallet in "$VAL_WALLET" "$MINER_WALLET"; do
+  "${cli[@]}" subnets register --netuid "$NETUID" --network "$NETWORK" --wallet "$wallet" --wallet-hotkey "$HOTKEY" --yes
+done
 
-echo "=== [5/5] Running Diffgolf Validator & submitting S7+M12+M3 weights ==="
-uv run --no-project --with bittensor --with numpy python subnet/validator.py \
-  --network "$NETWORK" --netuid "$NETUID" --wallet-name "$VAL_WALLET" --hotkey "$HOTKEY" --submit
+echo "Registration complete. Weight submission is disabled for simulated UIDs."

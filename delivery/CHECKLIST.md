@@ -27,8 +27,8 @@
 | 合法可分发离线样例与合规声明（`data/`） | **已验证** | 4 对真实/原创样例共 `2.67 MiB (2.80 MB)`；8/8 文件与 `data/manifest.json` SHA-256 逐一匹配；附 `data/NOTICE.md`（上游 URL、哈希、修改声明）与完整 `data/LICENSE-APACHE-2.0.txt` |
 | 瑞士精密浅色离线 Web MVP（`demo/`） | **已验证** | `demo/server.py`（真实双独立验证者二次解码复算）+ `demo/static/index.html`（零 CDN、零钱包、3 张实时 SVG 数学曲线：M3 衰减曲线 / 70-30 饱和曲线 / 2D Pareto 散点图）；已在 `1920×1080` 浏览器逐按钮实测通过，0 Console 报错、0 失败请求 |
 | 一键离线启动与锁文件 | **已验证** | `run_demo.sh`（通过 `shellcheck`，含系统 `zstd` 与临时目录检查）、`pyproject.toml` + `uv.lock`；经干净隔离副本实测安装、测试与离线启动 |
-| 新增工程、红队与实链证据测试（`tests/`） | **已验证** | `uv run --offline pytest -q tests/`：**25/25 全部通过**，覆盖故障注入验真清零、双验证者一致、`k=9` 与 `k=100` 拆钱包零误差、UID 复用防护、双机制 `u16` 和恒为 65,535 与 Localnet 30 笔链上交易证据不变量；`ruff check` 0 警告 |
-| Bittensor SDK v11 + `btcli` Localnet 全闭环 | **已验证（30 笔真实链上交易）** | 在官方 Rao Foundation `Subtensor Localnet`（`4.0.0-dev-91ecc5cc1ee`, `spec_version=502`）上运行 `./subnet/run_localnet_e2e.sh` 85.25s 全通：注册并启动 **`NetUID 2` (`Diffgolf`)**、`TrimSubnet(128)` + `SetMechanismCount(2)` + `split=[58981, 6554]`（`btcli` 读回一致）、3 矿工 `SetChannelCommitment` 上链与 `btcli commitments show` 核验、双机制 `SetWeights` 与真实 Yuma 结算：`ULP 96.416% (3.953 α)` > `BitX 3.583% (0.147 α)`，**1-bit 篡改与 Owner 均 `0.000 α`**（见 `docs/localnet_e2e_evidence.json`） |
+| 新增工程、红队与实链证据测试（`tests/`） | **已验证** | `uv run --offline pytest -q tests/`：**98/98 全部通过**，覆盖重复 `program_id` 防护、排列不变性、双验证者异常与分歧拦截、`u16` 30% 硬上限 `19660`、HTTP 非有限数 `422` 与两套 Localnet 30 笔链上证据交叉校验；`ruff` / `shellcheck` / `ty` 均通过 |
+| Bittensor SDK v11 + `btcli` Localnet 全闭环 | **已验证（两套 30 笔实链证明）** | ① 同轨 BF16（`docs/localnet_e2e_evidence.json`）：`ULP 96.416% (3.953 α)` > `BitX 3.583% (0.147 α)`；② 升级版**异轨双机制对账**（`docs/localnet_dual_mech_evidence.json`）：`Mech 0 (.whl 90%)` 与 `Mech 1 (BF16 10%)` 提交独立 256-bit 承诺与差异化权重，真实 Yuma Alpha 精确对账 **`UID 2 90.36% (3.705 α)` / `UID 3 9.64% (0.395 α)`**，两场 1-bit 篡改与 Owner 均 **`0.000 α`** |
 | Bittensor v11 公开测试网脚手架（`subnet/`） | **已验证（实连测试网锚定）** | `subnet/miner.py` 预检通过（摘要 `9a585b41...`）；`subnet/validator.py --network test` 使用 `bittensor 11.3.11` 实连 `wss://test.finney.opentensor.ai:443` 锚定最终块 **`8,649,763`**，生成 `btcli v11 tx set-weights` 指令，实测公开测试网 `create_cost = 1.0 tTAO`；`subnet/deploy_testnet.sh` 与 `subnet/run_localnet_e2e.sh` 均通过 `shellcheck` |
 | 公开测试网 NetUID 链上注册 | **受阻（待公开水龙头入账）** | 公开测试网 PoW 水龙头已关闭（官方指引需 Discord `#faucet` 或导师转入）。本地同版 Subtensor Localnet 已 100% 跑通全部 30 笔上链流程；公开测试网专用钱包已备于仓外 `~/.bittensor/wallets/`（Owner Coldkey `5DFwbqZ2Z8dXSCHVDdXoAF5z3WV52khR4KBqPGfzcLSVxpN9`），入账 ~2 tTAO 后运行 `./subnet/deploy_testnet.sh` 即可 10 秒上公开测试网 |
 
@@ -38,9 +38,9 @@
 
 | 交付项 | 状态 | 核验证据 / 路径 / 说明 |
 |---|---|---|
-| 可编辑中文 16:9 PPTX + PDF Deck | **已验证** | `presentation/Diffgolf_Shenzhen_Deck.pptx`（570 KB）+ `presentation/Diffgolf_Shenzhen_Deck.pdf`（946 KB）：6 页主讲 + 3 页备用共 9 页，Slide 1 已填实名团队，Slide 5 已嵌入新版瑞士浅色 MVP 实图，Slide 8 已清除内部路径引用，9 页全视觉验完 |
-| 3 分钟逐页讲稿 + 90s/30s + 操作卡 + 14 题 Q&A | **已验证** | `docs/PITCH_AND_QA.md`：纯口播 600 汉字 + 80 英文/数字项（约 712 音节）+ 18–20s 交互点击，实测总时长 **166–182 秒（2 分 46 秒 – 3 分 02 秒）**，严守 3 分钟主讲节奏 |
-| 1080p H.264 离线兜底演示视频 | **已验证** | `media/diffgolf_shenzhen_demo.mp4`（9.8 MB，1920×1080，16:9，30 fps，35.0s，H.264 `yuv420p` `bt709` `+faststart`，静音无版权风险），已更新为新版瑞士浅色 UI 并通过 `ffprobe` 与 5 张关键帧视觉验完 |
+| 动画化中文 16:9 PPTX + PDF Deck | **已验证** | `presentation/Diffgolf_Shenzhen_Deck.pptx`（6.19 MB，内嵌 4 段 1080p 30fps 原创机制动画 MP4）+ `presentation/Diffgolf_Shenzhen_Deck.pdf`（1.22 MB，全部 9 页采用统一暖白归档纸与精密卡尺视觉系统，已逐页视觉验完） |
+| 3 分钟人话逐字稿 + 90s/30s + 操作卡 + 14 题 Q&A | **已验证** | `docs/PITCH_AND_QA.md`：去防御化、零黑话自然口播，实测总时长 **173–181 秒**，压轴展示 Localnet 30 笔 Yuma 实链结果 |
+| 66 秒 1080p 旗舰级动画演示视频 | **已验证** | `media/diffgolf_shenzhen_demo.mp4`（7.6 MB，1920×1080，30fps，H.264 `yuv420p bt709 +faststart`，含 4 段原创机制动画、清晰人话字幕与原创配乐/音效，全片 1,980 帧零黑屏零重影） |
 | 4 张 16:9 静态高清兜底截图 | **已验证** | `delivery/screenshots/01..04_*.png`（精确 16:9，无选区高亮、无标签裁切） |
 | 离线总包 ZIP | **已验证** | `delivery/Diffgolf_Shenzhen_Offline_Pack.zip`（仓外/本地打包，未重复推入 Git，含全部现场必需文件） |
 

@@ -1,34 +1,41 @@
 #!/usr/bin/env bash
-# Diffgolf One-Click Bittensor Subtensor Localnet End-to-End Verification
-# Launches official Rao Foundation fast-blocks localnet container (`spec_version=502`)
-# and runs full Bittensor SDK v11 + btcli lifecycle verification.
+# Run the two-mechanism experiment on an isolated fast-blocks Subtensor.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
-
-CONTAINER_NAME="${CONTAINER_NAME:-diffgolf_localnet}"
+CONTAINER_NAME="${CONTAINER_NAME:-diffgolf_localnet_$$_${RANDOM}}"
 IMAGE="${SUBTENSOR_LOCALNET_IMAGE:-ghcr.io/raofoundation/subtensor-localnet:devnet}"
 REPORT_PATH="${REPORT_PATH:-docs/localnet_e2e_evidence.json}"
-KEEP_CONTAINER="${KEEP_CONTAINER:-1}"
+KEEP_CONTAINER="${KEEP_CONTAINER:-0}"
+SDK=(uv run --no-project --with bittensor==11.3.11 --with numpy python)
 
-if ! command -v docker >/dev/null 2>&1; then
-  echo "Error: docker is required to run Subtensor localnet." >&2
-  exit 1
-fi
-if ! command -v uv >/dev/null 2>&1; then
-  echo "Error: uv is required to run Bittensor SDK v11 + btcli." >&2
-  exit 1
-fi
+for tool in docker uv zstd; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "Error — $tool is required for localnet verification." >&2
+    exit 1
+  fi
+done
 
-echo "=== [Localnet] Starting clean Subtensor fast-blocks container ($IMAGE) ==="
-docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
-docker run -d --name "$CONTAINER_NAME" -p 9944:9944 -p 9945:9945 "$IMAGE" >/dev/null
+container_id=""
+cleanup_localnet() {
+  local rc=$?
+  if [[ -n "$container_id" && ( "$KEEP_CONTAINER" != 1 || "$rc" != 0 ) ]]; then
+    docker rm -f "$container_id" >/dev/null || echo "Could not remove $container_id" >&2
+  fi
+}
+trap cleanup_localnet EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-echo "=== [Localnet] Waiting for ws://127.0.0.1:9944 RPC readiness ==="
+# Bind to a free loopback port unless explicitly configured. Never replace an existing container.
+echo "=== [Localnet] Starting $CONTAINER_NAME ($IMAGE) ==="
+container_id=$(docker run -d --name "$CONTAINER_NAME" -p "127.0.0.1:${LOCALNET_RPC_PORT:-}:9944" "$IMAGE")
+endpoint="ws://$(docker port "$container_id" 9944/tcp)"
+echo "=== [Localnet] Waiting for $endpoint RPC readiness ==="
 READY=0
 for _ in $(seq 1 40); do
-  if uv run --no-project --with bittensor python -c "import bittensor as bt; s=bt.Subtensor('local'); _=s.block; s.close()" >/dev/null 2>&1; then
+  if "${SDK[@]}" -c 'import sys, bittensor as bt; s=bt.Subtensor(sys.argv[1]); _=s.block; s.close()' "$endpoint" >/dev/null 2>&1; then
     READY=1
     break
   fi
@@ -36,16 +43,11 @@ for _ in $(seq 1 40); do
 done
 
 if [[ "$READY" -ne 1 ]]; then
-  echo "Error: Subtensor localnet did not become ready on ws://127.0.0.1:9944." >&2
-  docker logs "$CONTAINER_NAME" 2>&1 | tail -n 30 >&2 || true
+  echo "Error — localnet did not become ready on $endpoint." >&2
+  docker logs "$container_id" 2>&1 | tail -n 30 >&2 || true
   exit 1
 fi
 
-echo "=== [Localnet] Executing Diffgolf 7-step E2E SDK + btcli verification ==="
-uv run --no-project --with bittensor --with numpy python subnet/e2e_localnet.py --report "$REPORT_PATH"
-
-if [[ "$KEEP_CONTAINER" != "1" ]]; then
-  docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
-fi
-
+echo "=== [Localnet] Verifying wheel and BF16 tracks via SDK and btcli ==="
+"${SDK[@]}" subnet/e2e_localnet.py --endpoint "$endpoint" --report "$REPORT_PATH"
 echo "=== [Localnet] Evidence written to $REPORT_PATH ==="

@@ -1,0 +1,643 @@
+{
+  "evidence_version": 2,
+  "status": "PASSED_END_TO_END_ON_SUBTENSOR_LOCALNET",
+  "elapsed_sec": 87.3,
+  "chain": {
+    "endpoint": "ws://127.0.0.1:32770",
+    "spec_version": 502,
+    "fast_blocks": true,
+    "netuid": 2,
+    "tempo_blocks": 10,
+    "start_block": 0,
+    "anchor_finalized_block": 216,
+    "anchor_finalized_hash": "0x9692338280932f2f45e0cb1200413c70d5c2ffbdabafa79e5b73170c5cef8af8",
+    "blind_draw_seed": "210f75576739b10fa16e9194ace5f9ab",
+    "weights_submit_block": 241,
+    "post_yuma_block": 252,
+    "post_yuma_last_step": 250,
+    "subnet_state": "started",
+    "subnet_name": "Diffgolf",
+    "max_neurons": 128
+  },
+  "dual_mechanism_onchain": {
+    "mechanism_count": 2,
+    "requested_split_u16": [
+      58981,
+      6554
+    ],
+    "chain_split_raw": [
+      58981,
+      6554
+    ],
+    "btcli_mechanism_emissions": {
+      "netuid": 2,
+      "split": [
+        58981,
+        6554
+      ]
+    },
+    "ai_support_tao_input": 10000.0,
+    "mech0_base_pct": 90.0,
+    "mech1_steered_pct": 10.0
+  },
+  "verification_log": [
+    {
+      "mechid": 0,
+      "dataset": "pkg_wheel",
+      "actor": "miner_bitx",
+      "uid": 2,
+      "cohort": 2,
+      "codec": "zip_aligned_delta",
+      "payload_bytes": 1664,
+      "patch_sha256": "aec0b1e267887d960393f20db07c50a5f27ac835b6538fbc8c46b72fc69c9665",
+      "expected_sha256": "e729f1bf845358cef9dfc0ee8c957f56d0a944efa1ddb89cb631df3e3ddaf818",
+      "restored_sha256": "e729f1bf845358cef9dfc0ee8c957f56d0a944efa1ddb89cb631df3e3ddaf818",
+      "exact_sha256": true,
+      "net_saving_pct": 98.5155,
+      "commitment_verified_onchain": true
+    },
+    {
+      "mechid": 0,
+      "dataset": "pkg_wheel",
+      "actor": "miner_ulp",
+      "uid": 3,
+      "cohort": 1,
+      "codec": "zstd_raw_delta",
+      "payload_bytes": 7891,
+      "patch_sha256": "9f1efae00e9fc0504839178082e354455b72de6f45ec18da36476ff2d48b72c6",
+      "expected_sha256": "e729f1bf845358cef9dfc0ee8c957f56d0a944efa1ddb89cb631df3e3ddaf818",
+      "restored_sha256": "e729f1bf845358cef9dfc0ee8c957f56d0a944efa1ddb89cb631df3e3ddaf818",
+      "exact_sha256": true,
+      "net_saving_pct": 93.3827,
+      "commitment_verified_onchain": true
+    },
+    {
+      "mechid": 0,
+      "dataset": "pkg_wheel",
+      "actor": "miner_tamper",
+      "uid": 4,
+      "cohort": 2,
+      "codec": "zstd_raw_delta",
+      "payload_bytes": 7897,
+      "patch_sha256": "008c50552761798fa0a566ec08c2daad36ec4dbbb169e0105dbbbf2dbcb8dad2",
+      "expected_sha256": "e729f1bf845358cef9dfc0ee8c957f56d0a944efa1ddb89cb631df3e3ddaf818",
+      "restored_sha256": "84b8962fc63acb2b40db880849dec503a5089b4b8faf211b9fdb728d51cd9e5a",
+      "exact_sha256": false,
+      "net_saving_pct": 0.0,
+      "commitment_verified_onchain": true
+    },
+    {
+      "mechid": 1,
+      "dataset": "ai_bf16_train",
+      "actor": "miner_bitx",
+      "uid": 2,
+      "cohort": 1,
+      "codec": "bitx_xor_bp",
+      "payload_bytes": 324836,
+      "patch_sha256": "bfe119484a8226af48c33ae7c21e94a5054ae57e68dbc31eccf0a14082607ec2",
+      "expected_sha256": "e149ceda85399d95b4083e16d5a7b9547d739bd2cb96fdf3dc84aeac3f093e1a",
+      "restored_sha256": "e149ceda85399d95b4083e16d5a7b9547d739bd2cb96fdf3dc84aeac3f093e1a",
+      "exact_sha256": true,
+      "net_saving_pct": 38.0796,
+      "commitment_verified_onchain": true
+    },
+    {
+      "mechid": 1,
+      "dataset": "ai_bf16_train",
+      "actor": "miner_ulp",
+      "uid": 3,
+      "cohort": 2,
+      "codec": "ulp_zigzag_bp",
+      "payload_bytes": 308365,
+      "patch_sha256": "973c395e47691b8a203e3935444fd712f5f4373af0b54dfe8d589cdedc9fbb10",
+      "expected_sha256": "e149ceda85399d95b4083e16d5a7b9547d739bd2cb96fdf3dc84aeac3f093e1a",
+      "restored_sha256": "e149ceda85399d95b4083e16d5a7b9547d739bd2cb96fdf3dc84aeac3f093e1a",
+      "exact_sha256": true,
+      "net_saving_pct": 41.218,
+      "commitment_verified_onchain": true
+    },
+    {
+      "mechid": 1,
+      "dataset": "ai_bf16_train",
+      "actor": "miner_tamper",
+      "uid": 4,
+      "cohort": 2,
+      "codec": "ulp_zigzag_bp",
+      "payload_bytes": 308369,
+      "patch_sha256": "18a270bdfde0591833779aacc113e1b7ff9afcb452ce369d46d80267ee2e61d4",
+      "expected_sha256": "e149ceda85399d95b4083e16d5a7b9547d739bd2cb96fdf3dc84aeac3f093e1a",
+      "restored_sha256": "a8184195e0d94972d3977f1e0b501efd08a8c00d8771139b8f9db4330feb28cb",
+      "exact_sha256": false,
+      "net_saving_pct": 0.0,
+      "commitment_verified_onchain": true
+    }
+  ],
+  "submitted_weights_u16": {
+    "mech0": {
+      "2": 65535
+    },
+    "mech1": {
+      "2": 2436,
+      "3": 65535
+    }
+  },
+  "btcli_weights_query": {
+    "mech0": {
+      "1": {
+        "2": 1.0
+      }
+    },
+    "mech1": {
+      "1": {
+        "2": 0.03583881361168734,
+        "3": 0.9641611863883126
+      }
+    }
+  },
+  "onchain_commitments_verified": {
+    "mech0": {
+      "miner_bitx": {
+        "uid": 2,
+        "hotkey": "5H74FQmUgDSnDCwACzX9YGbt73XN5AwqJznFKnq6kU7sVAMD",
+        "btcli_show": {
+          "block": 185,
+          "deposit": "τ0.000000000",
+          "data": "{\"n\":2,\"m\":0,\"c\":2,\"a\":\"zip_aligned_delta\",\"b\":1664,\"s\":\"aec0b1e267887d960393f20db07c50a5f27ac835b6538fbc8c46b72fc69c9665\"}",
+          "fields": [
+            {
+              "Raw123": "0x7b226e223a322c226d223a302c2263223a322c2261223a227a69705f616c69676e65645f64656c7461222c2262223a313636342c2273223a2261656330623165323637383837643936303339336632306462303763353061356632376163383335623635333866626338633436623732666336396339363635227d"
+            }
+          ],
+          "revealed": []
+        }
+      },
+      "miner_ulp": {
+        "uid": 3,
+        "hotkey": "5He6t4sEie587nDpWr8rf4kGeYoUP5ykmfJpY4fyV1JQXfN2",
+        "btcli_show": {
+          "block": 197,
+          "deposit": "τ0.000000000",
+          "data": "{\"n\":2,\"m\":0,\"c\":1,\"a\":\"zstd_raw_delta\",\"b\":7891,\"s\":\"9f1efae00e9fc0504839178082e354455b72de6f45ec18da36476ff2d48b72c6\"}",
+          "fields": [
+            {
+              "Raw120": "0x7b226e223a322c226d223a302c2263223a312c2261223a227a7374645f7261775f64656c7461222c2262223a373839312c2273223a2239663165666165303065396663303530343833393137383038326533353434353562373264653666343565633138646133363437366666326434386237326336227d"
+            }
+          ],
+          "revealed": []
+        }
+      },
+      "miner_tamper": {
+        "uid": 4,
+        "hotkey": "5EeQqdJZg5DQ3EH8yXGv6kegje6HpqfvZxh5xjq2J7sazPGb",
+        "btcli_show": {
+          "block": 209,
+          "deposit": "τ0.000000000",
+          "data": "{\"n\":2,\"m\":0,\"c\":2,\"a\":\"zstd_raw_delta\",\"b\":7897,\"s\":\"008c50552761798fa0a566ec08c2daad36ec4dbbb169e0105dbbbf2dbcb8dad2\"}",
+          "fields": [
+            {
+              "Raw120": "0x7b226e223a322c226d223a302c2263223a322c2261223a227a7374645f7261775f64656c7461222c2262223a373839372c2273223a2230303863353035353237363137393866613061353636656330386332646161643336656334646262623136396530313035646262626632646263623864616432227d"
+            }
+          ],
+          "revealed": []
+        }
+      }
+    },
+    "mech1": {
+      "miner_bitx": {
+        "uid": 2,
+        "hotkey": "5H74FQmUgDSnDCwACzX9YGbt73XN5AwqJznFKnq6kU7sVAMD",
+        "btcli_show": {
+          "block": 192,
+          "deposit": "τ0.000000000",
+          "data": "{\"n\":2,\"m\":1,\"c\":1,\"a\":\"bitx_xor_bp\",\"b\":324836,\"s\":\"bfe119484a8226af48c33ae7c21e94a5054ae57e68dbc31eccf0a14082607ec2\"}",
+          "fields": [
+            {
+              "Raw119": "0x7b226e223a322c226d223a312c2263223a312c2261223a22626974785f786f725f6270222c2262223a3332343833362c2273223a2262666531313934383461383232366166343863333361653763323165393461353035346165353765363864626333316563636630613134303832363037656332227d"
+            }
+          ],
+          "revealed": []
+        }
+      },
+      "miner_ulp": {
+        "uid": 3,
+        "hotkey": "5He6t4sEie587nDpWr8rf4kGeYoUP5ykmfJpY4fyV1JQXfN2",
+        "btcli_show": {
+          "block": 204,
+          "deposit": "τ0.000000000",
+          "data": "{\"n\":2,\"m\":1,\"c\":2,\"a\":\"ulp_zigzag_bp\",\"b\":308365,\"s\":\"973c395e47691b8a203e3935444fd712f5f4373af0b54dfe8d589cdedc9fbb10\"}",
+          "fields": [
+            {
+              "Raw121": "0x7b226e223a322c226d223a312c2263223a322c2261223a22756c705f7a69677a61675f6270222c2262223a3330383336352c2273223a2239373363333935653437363931623861323033653339333534343466643731326635663433373361663062353464666538643538396364656463396662623130227d"
+            }
+          ],
+          "revealed": []
+        }
+      },
+      "miner_tamper": {
+        "uid": 4,
+        "hotkey": "5EeQqdJZg5DQ3EH8yXGv6kegje6HpqfvZxh5xjq2J7sazPGb",
+        "btcli_show": {
+          "block": 216,
+          "deposit": "τ0.000000000",
+          "data": "{\"n\":2,\"m\":1,\"c\":2,\"a\":\"ulp_zigzag_bp\",\"b\":308369,\"s\":\"18a270bdfde0591833779aacc113e1b7ff9afcb452ce369d46d80267ee2e61d4\"}",
+          "fields": [
+            {
+              "Raw121": "0x7b226e223a322c226d223a312c2263223a322c2261223a22756c705f7a69677a61675f6270222c2262223a3330383336392c2273223a2231386132373062646664653035393138333337373961616363313133653162376666396166636234353263653336396434366438303236376565326536316434227d"
+            }
+          ],
+          "revealed": []
+        }
+      }
+    }
+  },
+  "post_yuma_metagraph": [
+    {
+      "actor": "owner",
+      "uid": 0,
+      "hotkey": "5He2wfw3tKoZfHqyBDQgcpy9LF2EJMQ4b7zpY8NfCqEJuheK",
+      "validator_permit": true,
+      "total_stake_alpha": 118.518118,
+      "incentive_u16": 0,
+      "incentive_pct": 0.0,
+      "dividends_u16": 0,
+      "emission_rao": 0,
+      "emission_alpha": 0.0,
+      "consensus_u16": 0,
+      "trust_u16": null
+    },
+    {
+      "actor": "validator",
+      "uid": 1,
+      "hotkey": "5FEYGnL5k5TprXAGWeLJGac1B5dNiCC8JbYbKYGe6DbQobzW",
+      "validator_permit": true,
+      "total_stake_alpha": 187.273762,
+      "incentive_u16": 0,
+      "incentive_pct": 0.0,
+      "dividends_u16": 65534,
+      "emission_rao": 4100022880,
+      "emission_alpha": 4.10002288,
+      "consensus_u16": 0,
+      "trust_u16": null
+    },
+    {
+      "actor": "miner_bitx",
+      "uid": 2,
+      "hotkey": "5H74FQmUgDSnDCwACzX9YGbt73XN5AwqJznFKnq6kU7sVAMD",
+      "validator_permit": true,
+      "total_stake_alpha": 7.394674,
+      "incentive_u16": 65535,
+      "incentive_pct": 100.0,
+      "dividends_u16": 0,
+      "emission_rao": 3704684427,
+      "emission_alpha": 3.704684427,
+      "consensus_u16": 59215,
+      "trust_u16": null
+    },
+    {
+      "actor": "miner_ulp",
+      "uid": 3,
+      "hotkey": "5He6t4sEie587nDpWr8rf4kGeYoUP5ykmfJpY4fyV1JQXfN2",
+      "validator_permit": false,
+      "total_stake_alpha": 0.395338,
+      "incentive_u16": 0,
+      "incentive_pct": 0.0,
+      "dividends_u16": 0,
+      "emission_rao": 395338452,
+      "emission_alpha": 0.395338452,
+      "consensus_u16": 6319,
+      "trust_u16": null
+    },
+    {
+      "actor": "miner_tamper",
+      "uid": 4,
+      "hotkey": "5EeQqdJZg5DQ3EH8yXGv6kegje6HpqfvZxh5xjq2J7sazPGb",
+      "validator_permit": false,
+      "total_stake_alpha": 0.0,
+      "incentive_u16": 0,
+      "incentive_pct": 0.0,
+      "dividends_u16": 0,
+      "emission_rao": 0,
+      "emission_alpha": 0.0,
+      "consensus_u16": 0,
+      "trust_u16": null
+    }
+  ],
+  "post_yuma_incentives_u16": {
+    "mech0": [
+      0,
+      0,
+      65535,
+      0,
+      0
+    ],
+    "mech1": [
+      0,
+      0,
+      2348,
+      63186,
+      0
+    ]
+  },
+  "miner_emission_reconciliation": {
+    "2": {
+      "expected_pct": 90.35765253,
+      "observed_pct": 90.35765254,
+      "error_pp": 1e-08
+    },
+    "3": {
+      "expected_pct": 9.64234747,
+      "observed_pct": 9.64234746,
+      "error_pp": 1e-08
+    },
+    "4": {
+      "expected_pct": 0.0,
+      "observed_pct": 0.0,
+      "error_pp": 0.0
+    }
+  },
+  "btcli_metagraph_summary": {
+    "netuid": 2,
+    "neuron_count": 5,
+    "num_uids": 5,
+    "hotkeys": [
+      "5He2wfw3tKoZfHqyBDQgcpy9LF2EJMQ4b7zpY8NfCqEJuheK",
+      "5FEYGnL5k5TprXAGWeLJGac1B5dNiCC8JbYbKYGe6DbQobzW",
+      "5H74FQmUgDSnDCwACzX9YGbt73XN5AwqJznFKnq6kU7sVAMD",
+      "5He6t4sEie587nDpWr8rf4kGeYoUP5ykmfJpY4fyV1JQXfN2",
+      "5EeQqdJZg5DQ3EH8yXGv6kegje6HpqfvZxh5xjq2J7sazPGb"
+    ]
+  },
+  "extrinsics_count": 30,
+  "extrinsics": [
+    {
+      "label": "localnet_bootstrap_clear_admin_freeze_window",
+      "success": true,
+      "block": 3,
+      "extrinsic_id": "3-0002",
+      "block_hash": "0x59d0bb91c087737471638ac06fb6b4a51060487f6bffdba112c49224f3a1aa7f",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "transfer_alice_to_owner_2000_tao",
+      "success": true,
+      "block": 10,
+      "extrinsic_id": "10-0002",
+      "block_hash": "0x7d11e071f3bce8e37dca65fc0ad89babe31a9e77e44ccc086e77257d3a4f1dc4",
+      "fee_tao": 0.000101876
+    },
+    {
+      "label": "transfer_alice_to_validator_300_tao",
+      "success": true,
+      "block": 18,
+      "extrinsic_id": "18-0002",
+      "block_hash": "0x07bd4df74270e691ea95a94d00a8b2478f7827eb63c10c96d12f0fba90244981",
+      "fee_tao": 0.000101875
+    },
+    {
+      "label": "transfer_alice_to_miner_bitx_25_tao",
+      "success": true,
+      "block": 26,
+      "extrinsic_id": "26-0002",
+      "block_hash": "0xfc70d2729a10379f9cf19815b70858cba887c1dac7366bd9eda8c1f5b6f050e4",
+      "fee_tao": 0.000101875
+    },
+    {
+      "label": "transfer_alice_to_miner_ulp_25_tao",
+      "success": true,
+      "block": 34,
+      "extrinsic_id": "34-0002",
+      "block_hash": "0x9e9e2a6e573b827d147eede810280e5d0e8b9f7dc90cc0fa95b2e92c24792ce5",
+      "fee_tao": 0.000101875
+    },
+    {
+      "label": "transfer_alice_to_miner_tamper_25_tao",
+      "success": true,
+      "block": 42,
+      "extrinsic_id": "42-0002",
+      "block_hash": "0x643605eaf7218b915fd428553a831c96fad6941517ec8930548a195dd22adf35",
+      "fee_tao": 0.000101875
+    },
+    {
+      "label": "register_subnet",
+      "success": true,
+      "block": 62,
+      "extrinsic_id": "62-0002",
+      "block_hash": "0xb6e78a99e64ff0c08022511feeb5ae7f1f2d27d339ae622b244bdf089b7c9e8a",
+      "fee_tao": 0.001731779
+    },
+    {
+      "label": "set_subnet_identity",
+      "success": true,
+      "block": 73,
+      "extrinsic_id": "73-0002",
+      "block_hash": "0x01dfba5c900ad3f1a57cd780daa43ef1c046ee3bc9e5dc3bf0c8df289fcebe94",
+      "fee_tao": 0.000101672
+    },
+    {
+      "label": "start_call",
+      "success": true,
+      "block": 78,
+      "extrinsic_id": "78-0003",
+      "block_hash": "0xd4c1e8da9d0a60d08567facae658821ce11409a05975006ea3f8ad02da73f485",
+      "fee_tao": 0.000172344
+    },
+    {
+      "label": "trim_subnet_max_128_uids",
+      "success": true,
+      "block": 86,
+      "extrinsic_id": "86-0002",
+      "block_hash": "0xb817bbd75d03c6c314d06fc14895fd0f07eb85e8889d790a9d373a15c4be20d1",
+      "fee_tao": 0.00015141
+    },
+    {
+      "label": "set_mechanism_count_2",
+      "success": true,
+      "block": 93,
+      "extrinsic_id": "93-0002",
+      "block_hash": "0x158ca178a08ac1994407f7dd5b43843ab2edce49df8ec9a7a75c6198e813ed65",
+      "fee_tao": 0.000317786
+    },
+    {
+      "label": "sudo_set_mechanism_emission_split",
+      "success": true,
+      "block": 100,
+      "extrinsic_id": "100-0003",
+      "block_hash": "0xafb4df9bc9b2a85e97fa864efe7c0c67a76ede5a9f6dfc72ee0df227e9e2c659",
+      "fee_tao": 0.000172264
+    },
+    {
+      "label": "localnet_disable_commit_reveal_for_fast_e2e",
+      "success": true,
+      "block": 108,
+      "extrinsic_id": "108-0003",
+      "block_hash": "0x55f05d8e227d8e22380386ad92500315a7bf021be695594c165a13b281379bc5",
+      "fee_tao": 0.000125572
+    },
+    {
+      "label": "localnet_sudo_set_network_pow_registration_allowed",
+      "success": true,
+      "block": 120,
+      "extrinsic_id": "120-0002",
+      "block_hash": "0x2d1e6c44a29ed4e48096c6cb260746d474493516656fd8087c2c423cb0cd527c",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "localnet_sudo_set_min_difficulty",
+      "success": true,
+      "block": 127,
+      "extrinsic_id": "127-0002",
+      "block_hash": "0xd7e4563a1dc5802dc4360fd650ae7858823e940d2760573afddd35a503849cb3",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "localnet_sudo_set_difficulty",
+      "success": true,
+      "block": 135,
+      "extrinsic_id": "135-0002",
+      "block_hash": "0x221a40b3ea619a46e4205a3095444e8abe3c41718ebddee1062c842660d448d5",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "localnet_sudo_set_weights_set_rate_limit",
+      "success": true,
+      "block": 139,
+      "extrinsic_id": "139-0002",
+      "block_hash": "0xbdfe3fe580e8d2c489458b33cd7cc2c873033d84f0639fec7e38efa52cea118b",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "pow_register_validator",
+      "success": true,
+      "block": 148,
+      "extrinsic_id": "148-0002",
+      "block_hash": "0x99cfad5501e65a0544faeb1e70ab0ab7c50bc671d2313630214287e18ede23c0",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "pow_register_miner_bitx",
+      "success": true,
+      "block": 156,
+      "extrinsic_id": "156-0002",
+      "block_hash": "0x9fbdb48c7914076004dea5a3c0f5492b37c8ea22f7ffd0fcea70d7ddbd3684c9",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "pow_register_miner_ulp",
+      "success": true,
+      "block": 163,
+      "extrinsic_id": "163-0002",
+      "block_hash": "0x18b2808ac8c851c5efb69b4079fe1ec31e0f47f87436a7ee236185064f249c7c",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "pow_register_miner_tamper",
+      "success": true,
+      "block": 171,
+      "extrinsic_id": "171-0002",
+      "block_hash": "0x203a3263555b9003b918c73d80462530abdb396a10bda23822d2729aa8fc6188",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "add_stake_validator_200_tao",
+      "success": true,
+      "block": 178,
+      "extrinsic_id": "178-0002",
+      "block_hash": "0x8eb9f10f53b947fcef5204eb986bc26c1d47dffd8dbc95b339610247f7256168",
+      "fee_tao": 0.000831473
+    },
+    {
+      "label": "set_channel_commitment_miner_bitx_mech0",
+      "success": true,
+      "block": 185,
+      "extrinsic_id": "185-0003",
+      "block_hash": "0xdea7a4e3ecac2ace7a5a67cedd2872a92927586cb74fc85630f805f35087d7de",
+      "fee_tao": 0.000408902
+    },
+    {
+      "label": "set_channel_commitment_miner_bitx_mech1",
+      "success": true,
+      "block": 192,
+      "extrinsic_id": "192-0002",
+      "block_hash": "0x9474dceaafc1d1e7906a8ff040354b0316a1a18b5b9b7248b17de7f8c6bf84f1",
+      "fee_tao": 0.0004089
+    },
+    {
+      "label": "set_channel_commitment_miner_ulp_mech0",
+      "success": true,
+      "block": 197,
+      "extrinsic_id": "197-0002",
+      "block_hash": "0xa4142d0d34067cb0e23f437962b2ebbb44f8a8da2ec0d1271a17765e57ab0485",
+      "fee_tao": 0.000408901
+    },
+    {
+      "label": "set_channel_commitment_miner_ulp_mech1",
+      "success": true,
+      "block": 204,
+      "extrinsic_id": "204-0003",
+      "block_hash": "0x47982d32d43a2e83eea52cccbaac0241314a7b047301c02a7c02cb3f3eb6ab68",
+      "fee_tao": 0.000408901
+    },
+    {
+      "label": "set_channel_commitment_miner_tamper_mech0",
+      "success": true,
+      "block": 209,
+      "extrinsic_id": "209-0002",
+      "block_hash": "0x79f7cfcf97162aa0355aecf826b92c97db20aa3373806866d70ea51c5c3da06c",
+      "fee_tao": 0.000408901
+    },
+    {
+      "label": "set_channel_commitment_miner_tamper_mech1",
+      "success": true,
+      "block": 216,
+      "extrinsic_id": "216-0002",
+      "block_hash": "0x9692338280932f2f45e0cb1200413c70d5c2ffbdabafa79e5b73170c5cef8af8",
+      "fee_tao": 0.000408901
+    },
+    {
+      "label": "set_weights_mech0",
+      "success": true,
+      "block": 234,
+      "extrinsic_id": "234-0002",
+      "block_hash": "0xcef8abeecaf3cbf849b4fd55099610d73546d56b27a30bfcfb25241792b554eb",
+      "fee_tao": 0.0
+    },
+    {
+      "label": "set_weights_mech1",
+      "success": true,
+      "block": 241,
+      "extrinsic_id": "241-0002",
+      "block_hash": "0x4bc99bddd57e73206f3b1f0079d99c01bdb03160382b4ed5684519121cb81f46",
+      "fee_tao": 0.0
+    }
+  ],
+  "assertions": {
+    "subnet_created_and_started": true,
+    "max_uids_trimmed_to_128_for_dual_mechanism": true,
+    "dual_mechanism_2_and_split_verified_onchain": true,
+    "registered_hotkeys_match_uids": true,
+    "fixture_payloads_match_reference": true,
+    "anchor_after_commitments": true,
+    "axonless_commitments_verified_via_btcli": true,
+    "distinct_m3_weight_rows": true,
+    "mech0_weights_verified_via_btcli": true,
+    "mech1_weights_verified_via_btcli": true,
+    "post_yuma_after_both_submissions": true,
+    "neuron_count_and_hotkeys_verified": true,
+    "mech0_incentives_verified": true,
+    "mech1_incentives_verified": true,
+    "default_incentives_match_mech0": true,
+    "validator_permit_and_dividends_active": true,
+    "owner_hotkey_zero_miner_weight_no_burn_trap": true,
+    "tampered_miner_incentive_strictly_zero": true,
+    "tampered_miner_emission_strictly_zero": true,
+    "miner_pool_excludes_dividends": true,
+    "bitx_emission_gt_ulp_gt_zero": true,
+    "miner_emissions_match_split": true,
+    "extrinsics_succeeded": true
+  },
+  "notes": [
+    "One fixed fixture per mechanism, with a finalized block anchor. Not a full 24-family round.",
+    "Localnet only. Commit-reveal and the weight rate limit were disabled for this experiment.",
+    "Default metagraph incentive is mechanism 0. Miner emission shares exclude validator dividends."
+  ]
+}

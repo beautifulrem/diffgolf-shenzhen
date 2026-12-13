@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
+import demo.server as srv
 from demo.server import app
 
 client = TestClient(app)
@@ -28,6 +33,10 @@ def test_challenge_api_all_datasets() -> None:
         assert r.status_code == 200
         body = r.json()
         assert all(c["exact_match"] for c in body["codecs"])
+        assert isinstance(body["codecs"][0]["decode_mb_s"], (int, float))
+        arena = body["arena_adjudication"]
+        assert arena["adjudication_status"] == "VERIFIED"
+        assert arena["execution_ok"] and arena["verification_ok"] and arena["consensus_match"]
         assert body["corruption_test"]["exact_match"] is False
         assert len(body["arena_adjudication"]["validators"]) == 2
         v0, v1 = body["arena_adjudication"]["validators"]
@@ -39,8 +48,6 @@ def test_challenge_api_all_datasets() -> None:
 
 def test_challenge_api_fault_injection_rejects_failing_candidate(monkeypatch) -> None:
     """Codex-G P0-1 regression: if a normal candidate fails decode verification, its weight MUST be 0%."""
-    import demo.server as srv
-
     orig_suite = srv.run_challenge_suite
 
     def corrupted_suite(old_b: bytes, new_b: bytes, domain: str):
@@ -106,3 +113,81 @@ def test_search_api() -> None:
     assert body["heldout_verification"][2]["gain_over_bitx_pct"] < 0
     assert body["heldout_verification"][2]["exact"] is True
     assert body["heldout_verification"][2]["decode_mb_s"] > 0
+
+
+@pytest.mark.parametrize("target", ["decode_safetensors", "_run_independent_validator"])
+def test_double_validator_runtime_failure_is_not_success(monkeypatch, target) -> None:
+    def fail(*args, **kwargs):
+        raise RuntimeError("validator unavailable")
+
+    monkeypatch.setattr(srv, target, fail)
+    arena = client.post("/api/challenge", json={}).json()["arena_adjudication"]
+    assert arena["adjudication_status"] == "VALIDATOR_RUNTIME_ERROR"
+    assert not arena["execution_ok"] and not arena["verification_ok"] and not arena["consensus_match"]
+    assert all(not v["sha256_verified"] and not v["consensus_match"] for v in arena["validators"])
+    assert arena["weight_rows"] == [] and arena["m3_steps"] == []
+
+
+@pytest.mark.parametrize("alter", ["rows", "digest", "verdicts", "exception"])
+def test_validator_divergence_blocks_adjudication(monkeypatch, alter) -> None:
+    validate = srv._run_independent_validator
+
+    def divergent(label, *args, **kwargs):
+        result = validate(label, *args, **kwargs)
+        if label.startswith("Validator B"):
+            if alter == "exception":
+                raise RuntimeError("B unavailable")
+            if alter == "digest":
+                result["weight_row_digest"] = "different"
+            elif alter == "rows":
+                result["merged"]["rows"][1]["u16_weight"] += 1
+            else:
+                result["verdicts"][-1]["restored_sha256"] = "0" * 64
+        return result
+
+    monkeypatch.setattr(srv, "_run_independent_validator", divergent)
+    arena = client.post("/api/challenge", json={}).json()["arena_adjudication"]
+    assert not arena["consensus_match"]
+    assert arena["weight_rows"] == [] and arena["m3_steps"] == []
+    if alter == "exception":
+        assert arena["adjudication_status"] == "VALIDATOR_RUNTIME_ERROR"
+    else:
+        assert arena["execution_ok"] and arena["verification_ok"]
+        assert arena["adjudication_status"] == "CONSENSUS_DIVERGENCE"
+
+
+def test_matching_invalid_restores_do_not_create_owner_rewards(monkeypatch) -> None:
+    monkeypatch.setattr(srv, "decode_safetensors", lambda *args: b"wrong output")
+    arena = client.post("/api/challenge", json={}).json()["arena_adjudication"]
+    assert arena["execution_ok"] and arena["consensus_match"] and not arena["verification_ok"]
+    assert arena["adjudication_status"] == "NO_VALID_CANDIDATE"
+    assert not arena["weight_rows"]
+
+
+@pytest.mark.parametrize(
+    "endpoint,field",
+    [
+        ("/api/incentives/simulate", "challenger_b1_pct"),
+        ("/api/demand/simulate", "ai_support_tao"),
+        ("/api/incentives/simulate", "hits_24"),
+        ("/api/challenge", "include_p1_decoder"),
+    ],
+)
+@pytest.mark.parametrize("literal", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_nonfinite_http_numbers_return_422(endpoint, field, literal) -> None:
+    response = client.post(endpoint, content=f'{{"{field}":{literal}}}', headers={"Content-Type": "application/json"})
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", field]
+
+
+def test_manifest_hash_mismatch_blocks_challenge(tmp_path: Path, monkeypatch) -> None:
+    manifest = json.loads((srv.DATA_DIR / "manifest.json").read_text())
+    ds = "ai_bf16_train"
+    manifest[ds]["new_sha256"] = "0" * 64
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest))
+    for path in srv.DATA_DIR.glob(f"{ds}_*.safetensors"):
+        (tmp_path / path.name).write_bytes(path.read_bytes())
+    monkeypatch.setattr(srv, "DATA_DIR", tmp_path)
+    response = client.post("/api/challenge", json={"dataset": ds})
+    assert response.status_code == 503
+    assert "arena_adjudication" not in response.json()

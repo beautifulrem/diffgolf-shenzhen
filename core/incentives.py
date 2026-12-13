@@ -3,16 +3,18 @@
 Key invariants verified by regression tests:
   1. Preserves historical records of inactive (active=False) incumbents during M3 dilution,
      routing their remaining accrued share to Owner Withheld (O) instead of transferring to challengers.
-  2. Tracks historical shares by immutable program identity (program_id / (uid, cohort, name)),
+  2. Tracks historical shares by program_id or a stable local identity tuple,
      preventing UID reuse from inheriting an expired incumbent's historical share.
-  3. Uses exact string-to-Fraction parsing and explicit deterministic tie-break (commit_order, uid).
+  3. Uses exact Fraction arithmetic and deterministic tie-break (commit_order, uid, program_id).
   4. Strictly validates all inputs (rejects NaN/Inf, negative budgets, unknown track keys, d0 <= 0)
      and uses explicit None for vacant tracks in merge_tracks_to_chain_row.
 """
 
 from __future__ import annotations
 
+import json
 import math
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from fractions import Fraction as Q
 
@@ -21,8 +23,12 @@ GAMMA = 64
 FULL_BUDGET_SAVING = Q(1, 20)  # 5% net saving unlocks V(b) = 1.0
 
 
-def _to_exact_fraction(val: float, name: str) -> Q:
-    if not isinstance(val, (int, float)) or not math.isfinite(val):
+def _to_exact_fraction(val: float | Q, name: str) -> Q:
+    if isinstance(val, Q):
+        return val
+    if type(val) is int:
+        return Q(val)
+    if not isinstance(val, float) or not math.isfinite(val):
         raise ValueError(f"{name} must be a finite number, got {val!r}")
     return Q(str(val))
 
@@ -35,8 +41,8 @@ class ProgramBatchInput:
     name: str
     cohort: int
     track: str
-    batch1_saving: float
-    batch2_saving: float
+    batch1_saving: float | Q
+    batch2_saving: float | Q
     exact_all_24: bool = True
     hits_24: int = 24
     min_window_hits: int = 6
@@ -55,13 +61,19 @@ def passes_s7(p: ProgramBatchInput) -> tuple[bool, list[str]]:
         reasons.append("non_finite_saving")
     if not math.isfinite(p.min_window_trimmed_pos):
         reasons.append("non_finite_window_mean")
-    if not p.exact_all_24:
+    if p.exact_all_24 is not True:
         reasons.append("non_exact_restore")
+    for name, maximum in (("hits_24", 24), ("min_window_hits", 6), ("first_seen_hits_8", 8), ("first_seen_min_win", 2)):
+        value = getattr(p, name)
+        if type(value) is not int or not 0 <= value <= maximum:
+            reasons.append(f"invalid_{name}")
+    if reasons:
+        return False, reasons
     if p.hits_24 < 21:
         reasons.append(f"hits_24={p.hits_24}<21")
     if p.min_window_hits < 4:
         reasons.append(f"min_window_hits={p.min_window_hits}<4")
-    if math.isfinite(p.min_window_trimmed_pos) and p.min_window_trimmed_pos < 0.005 - 1e-12:
+    if _to_exact_fraction(p.min_window_trimmed_pos, "min_window_trimmed_pos") < Q(1, 200):
         reasons.append(f"min_win_trimmed={p.min_window_trimmed_pos:.4f}<0.005")
     if p.first_seen_hits_8 < 6:
         reasons.append(f"first_seen_hits={p.first_seen_hits_8}<6")
@@ -114,25 +126,37 @@ def compute_track_m3(programs: list[ProgramBatchInput]) -> dict:
       1. S7 checks qualification; an inactive (active=False) historical record STILL anchors
          the track cost frontier b_curr during M3 dilution, and its remaining share is routed
          to Owner Withheld (O) AFTER M3 dilution (preventing windfall transfer to later challengers).
-      2. Shares are keyed by immutable program identity (program_id or (uid, cohort, name))
+      2. Shares are keyed by program_id or (track, uid, cohort, commit_order, name)
          so a newly registered program reusing the same UID cannot inherit an expired winner's share.
-      3. Exact Fraction parsing + deterministic tie-break (commit_order, uid).
+      3. Exact Fraction parsing + deterministic tie-break (commit_order, uid, program_id).
     """
     evaluated = []
     by_cohort: dict[int, list[tuple[Q, ProgramBatchInput, str]]] = {}
-    pid_active: dict[str, bool] = {}
-    pid_uid: dict[str, int] = {}
-    pid_name: dict[str, str] = {}
+    entries: dict[str, ProgramBatchInput] = {}
+    for p in programs:
+        pid = p.program_id
+        if pid is None:
+            pid = "local:" + json.dumps([p.track, p.uid, p.cohort, p.commit_order, p.name], separators=(",", ":"))
+        if not isinstance(pid, str) or not pid.strip() or pid in entries:
+            raise ValueError(f"Invalid or duplicate program_id: {pid!r}")
+        entries[pid] = p
+    if len({p.track for p in programs}) > 1:
+        raise ValueError("M3 requires a single track.")
+    for p in entries.values():
+        if type(p.uid) is not int or p.uid < 0 or type(p.active) is not bool:
+            raise ValueError("Invalid program UID or active status.")
+        if type(p.cohort) is not int or type(p.commit_order) is not int:
+            raise ValueError("Cohort and commit order must be integers.")
 
-    for idx, p in enumerate(programs):
-        pid = p.program_id or f"uid:{p.uid}|cohort:{p.cohort}|name:{p.name}|idx:{idx}"
+    for pid, p in sorted(
+        entries.items(), key=lambda item: (item[1].cohort, item[1].commit_order, item[1].uid, item[0])
+    ):
         ok, reasons = passes_s7(p)
         s1 = _to_exact_fraction(p.batch1_saving, "batch1_saving") if math.isfinite(p.batch1_saving) else Q(0)
         s2 = _to_exact_fraction(p.batch2_saving, "batch2_saving") if math.isfinite(p.batch2_saving) else Q(0)
         d_q = max(Q(0), min(s1, s2)) if ok else Q(0)
-        pid_active[pid] = p.active
-        pid_uid[pid] = p.uid
-        pid_name[pid] = p.name
+        if s1 >= 1 or s2 >= 1:
+            raise ValueError("Savings must leave a strictly positive relative cost.")
         evaluated.append(
             {
                 "program_id": pid,
@@ -156,13 +180,11 @@ def compute_track_m3(programs: list[ProgramBatchInput]) -> dict:
     v_curr = Q(0)
 
     for cohort in sorted(by_cohort):
-        # Single best whole-track representative: highest D, deterministic tie-break (commit_order, uid)
+        # The canonical ID also breaks ties between two submissions from one UID.
         best_d, winner, win_pid = min(
-            by_cohort[cohort], key=lambda item: (-item[0], item[1].commit_order, item[1].uid)
+            by_cohort[cohort], key=lambda item: (-item[0], item[1].commit_order, item[1].uid, item[2])
         )
         b_new = Q(1) - best_d
-        if b_new <= 0:
-            b_new = Q(1, 1_000_000)
 
         if b_new < b_curr:
             v_new = v_budget(b_new)
@@ -212,10 +234,11 @@ def compute_track_m3(programs: list[ProgramBatchInput]) -> dict:
     names: dict[int, str] = {}
     inactive_withheld = Q(0)
     for pid_k, s_q in raw_shares_by_pid.items():
-        if pid_active.get(pid_k, False):
-            u = pid_uid[pid_k]
+        champion = entries[pid_k]
+        if champion.active:
+            u = champion.uid
             active_shares[u] = active_shares.get(u, Q(0)) + s_q
-            names[u] = pid_name[pid_k]
+            names[u] = champion.name
         else:
             inactive_withheld += s_q
 
@@ -237,8 +260,8 @@ def compute_track_m3(programs: list[ProgramBatchInput]) -> dict:
 
 
 def merge_tracks_to_chain_row(
-    track_budgets: dict[str, float],
-    track_results: dict[str, dict | None],
+    track_budgets: Mapping[str, float | Q],
+    track_results: Mapping[str, dict | None],
     owner_uid: int = 0,
     theta_mainnet: float = 0.005618583,
     assumed_d0: float = 0.01,
@@ -246,6 +269,8 @@ def merge_tracks_to_chain_row(
     """Combine per-track suggested weights into one normalized global weight row + u16 encoding + MinerBurned diagnostics."""
     if not track_budgets:
         raise ValueError("track_budgets cannot be empty.")
+    if type(owner_uid) is not int or owner_uid < 0:
+        raise ValueError("Invalid Owner UID.")
     if not math.isfinite(assumed_d0) or assumed_d0 <= 0 or assumed_d0 >= 1:
         raise ValueError("assumed_d0 must be finite in (0, 1).")
     if not math.isfinite(theta_mainnet) or theta_mainnet < 0:
@@ -266,53 +291,67 @@ def merge_tracks_to_chain_row(
     unknown_keys = set(track_results.keys()) - set(track_budgets.keys())
     if unknown_keys:
         raise ValueError(f"Unknown track keys in track_results: {sorted(unknown_keys)} not in {sorted(track_budgets)}")
+    missing = track_budgets.keys() - track_results.keys()
+    if missing:
+        raise ValueError(f"Missing track results: {sorted(missing)}. Use None for a vacant track.")
 
     global_q: dict[int, Q] = {owner_uid: Q(0)}
     names: dict[int, str] = {owner_uid: "Owner Withheld (O)"}
 
     for trk, w_raw in budgets_q.items():
-        if w_raw == 0:
-            continue
         w_q = w_raw / b_sum
-        res = track_results.get(trk)
+        res = track_results[trk]
         if res is None:
             global_q[owner_uid] += w_q
             continue
-        global_q[owner_uid] += w_q * res["withheld_O_exact"]
-        for uid, s_q in res["track_shares_exact"].items():
+        if "track_shares_exact" not in res or "withheld_O_exact" not in res:
+            raise ValueError(f"Invalid track result for {trk}")
+        if not isinstance(res["track_shares_exact"], dict):
+            raise TypeError("Expected a mapping of miner shares.")
+        withheld = _to_exact_fraction(res["withheld_O_exact"], "withheld_O_exact")
+        shares = {uid: _to_exact_fraction(s, "track share") for uid, s in res["track_shares_exact"].items()}
+        if any(type(uid) is not int or uid < 0 or uid == owner_uid for uid in shares):
+            raise ValueError(f"Invalid miner UID in {trk}")
+        if withheld < 0 or any(s < 0 for s in shares.values()) or withheld + sum(shares.values()) != 1:
+            raise ValueError(f"Track shares including withheld must be non-negative and sum to one in {trk}")
+        if w_q == 0:
+            continue
+        global_q[owner_uid] += w_q * withheld
+        for uid, s_q in shares.items():
             global_q[uid] = global_q.get(uid, Q(0)) + w_q * s_q
-            names[uid] = res["names"].get(uid, f"UID {uid}")
+            names[uid] = res.get("names", {}).get(uid, f"UID {uid}")
 
-    tot_q = sum(global_q.values(), Q(0))
-    norm_q = {u: v / tot_q for u, v in global_q.items()}
-    max_q = max(norm_q.values()) if norm_q else Q(1)
+    if sum(global_q.values(), Q(0)) != 1:
+        raise ValueError("The total weight including Owner must equal one.")
+    max_q = max(global_q.values())
     # Round-to-nearest-even (Python round on exact Fraction!) matching Subtensor quantization precision
-    u16_row = {u: round(v / max_q * 65535) if max_q > 0 else 0 for u, v in sorted(norm_q.items())}
+    u16_row = {u: round(v / max_q * 65535) for u, v in sorted(global_q.items())}
     u16_sum = sum(u16_row.values())
 
-    f_burn = float(norm_q.get(owner_uid, Q(0)))
-    denom = (1.0 - assumed_d0) + assumed_d0 * (1.0 - f_burn)
-    s_adj = (assumed_d0 * (1.0 - f_burn)) / denom if denom > 0 else 0.0
-    gate_now = 0.0 if s_adj <= 0 else 1.0 / (1.0 + (theta_mainnet / s_adj) ** 3)
-    gate_0 = 1.0 / (1.0 + (theta_mainnet / assumed_d0) ** 3)
-    tao_retention_pct = (s_adj * gate_now) / (assumed_d0 * gate_0) * 100.0
+    # Form the ratio of Hill gates before converting to float. Both gates can
+    # otherwise underflow to zero even when their ratio is close to one.
+    burn = global_q[owner_uid]
+    d0 = _to_exact_fraction(assumed_d0, "assumed_d0")
+    theta = _to_exact_fraction(theta_mainnet, "theta_mainnet")
+    ratio = (1 - burn) / (1 - d0 * burn)
+    retention = ratio**4 * (d0**3 + theta**3) / ((d0 * ratio) ** 3 + theta**3) if ratio else Q(0)
 
     rows = []
-    for u in sorted(norm_q):
+    for u in sorted(global_q):
         rows.append(
             {
                 "uid": u,
                 "name": names.get(u, f"UID {u}"),
-                "suggested_weight_pct": round(float(norm_q[u] * 100), 4),
+                "suggested_weight_pct": round(float(global_q[u] * 100), 4),
                 "u16_weight": u16_row[u],
-                "u16_normalized_pct": round(100.0 * u16_row[u] / u16_sum, 4) if u16_sum > 0 else 0.0,
+                "u16_normalized_pct": round(100.0 * u16_row[u] / u16_sum, 4),
             }
         )
 
     return {
         "rows": rows,
-        "miner_burned_ratio_pct": round(f_burn * 100.0, 2),
-        "dtao_hill_gate_tao_retention_at_d0_1pct": round(tao_retention_pct, 2),
+        "miner_burned_ratio_pct": round(float(burn * 100), 2),
+        "dtao_hill_gate_tao_retention_at_d0_1pct": round(float(retention * 100), 2),
         "disclaimer": "Suggested weight row != actual paid Alpha or TAO; actual payout depends on Yuma3 clipping, MinerBurned Hill gate, and AMM liquidity.",
     }
 
