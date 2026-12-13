@@ -54,34 +54,34 @@ def _save_both(fig: plt.Figure, stem: str) -> None:
 
 
 def make_fig0_meta_method_pipeline() -> None:
-    """Universal Meta-Method 4-stage pipeline + cross-industry primitive transfer matrix."""
-    fig, ax = plt.subplots(figsize=(7.6, 3.55), dpi=300)
+    """Universal Meta-Method 4-stage pipeline + cross-industry primitive applicability matrix."""
+    fig, ax = plt.subplots(figsize=(7.6, 3.25), dpi=300)
     fig.patch.set_facecolor(BG)
     ax.set_facecolor(BG)
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 50)
+    ax.set_ylim(2.5, 49.5)
     ax.axis("off")
 
-    # Top banner
+    # Top banner (Zero em-dash, plain calm technical title)
     ax.text(
         1.5,
-        47.6,
-        "为什么不同行业可以共享一套「通用压缩元方法」？—— 四级通用流水线与跨行业原语复用",
+        47.2,
+        "跨领域增量压缩的通用四级操作与不同文件类型的适用情况",
         fontsize=8.7,
         fontweight=W_BOLD,
         color=INK,
         va="center",
     )
-    ax.plot([1.5, 98.5], [45.2, 45.2], color=RULE_SUBTLE, lw=0.8)
+    ax.plot([1.5, 98.5], [44.8, 44.8], color=RULE_SUBTLE, lw=0.8)
 
-    # ---- Left panel: 4-Stage Universal Meta-Method Pipeline (x: 1.5 .. 57.5) ----
-    ax.text(1.5, 42.6, "A. 四级通用增量压缩流水线（把任意旧版 → 新版变成极小补丁）", fontsize=7.6, fontweight=W_BOLD, color=BRAND, va="center")
+    # ---- Left panel: 4-Stage Pipeline (x: 1.5 .. 57.5) ----
+    ax.text(1.5, 42.1, "A. 四级通用增量压缩流水线（旧版 + 新版 → 无损补丁）", fontsize=7.5, fontweight=W_BOLD, color=BRAND, va="center")
 
     stages = [
-        (1.5, 25.0, 12.2, 15.0, "01 结构对齐", "按文件内部块/张量\n对齐旧版与新版\n消除位移错位", PAPER, RULE_STRONG),
-        (15.7, 25.0, 12.2, 15.0, "02 表示变换", "字节平面转置 /\n有序浮点整数化\n让微小改变量对齐", PAPER, RULE_STRONG),
-        (29.9, 25.0, 12.2, 15.0, "03 残差折叠", "XOR 或 ZigZag 模差\n把小步微调折叠成\n大片零与小整数", BRAND_BG, BRAND),
-        (44.1, 25.0, 12.6, 15.0, "04 熵编码+验身", "高速无损压成补丁\n硬门：SHA-256 逐位\n100% 原样还原", BRAND_BG, BRAND),
+        (1.5, 23.8, 12.2, 15.6, "01 结构对齐", "按文件内部块或张量\n对齐旧版与新版\n消除整体偏移错位", PAPER, RULE_STRONG),
+        (15.7, 23.8, 12.2, 15.6, "02 表示变换", "字节平面转置或\n有序浮点整数映射\n聚拢相近变化位", PAPER, RULE_STRONG),
+        (29.9, 23.8, 12.2, 15.6, "03 残差折叠", "异或或 ZigZag 模差\n将小幅权重微调\n折叠为零与小整数", BRAND_BG, BRAND),
+        (44.1, 23.8, 12.6, 15.6, "04 熵编码与校验", "无损熵编码生成补丁\n硬门：SHA-256 校验\n逐字节 100% 还原", BRAND_BG, BRAND),
     ]
     for x, y, w, h, title, desc, fc, ec in stages:
         ax.add_patch(
@@ -96,20 +96,20 @@ def make_fig0_meta_method_pipeline() -> None:
                 zorder=2,
             )
         )
-        ax.text(x + w / 2, y + h - 2.7, title, ha="center", va="center", fontsize=7.3, fontweight=W_BOLD, color=INK, zorder=3)
-        ax.text(x + w / 2, y + 5.7, desc, ha="center", va="center", fontsize=6.15, color=INK_SEC, linespacing=1.42, zorder=3)
+        ax.text(x + w / 2, y + h - 2.8, title, ha="center", va="center", fontsize=7.2, fontweight=W_BOLD, color=INK, zorder=3)
+        ax.text(x + w / 2, y + 5.9, desc, ha="center", va="center", fontsize=6.1, color=INK_SEC, linespacing=1.45, zorder=3)
 
     for x0, x1 in ((13.95, 15.45), (28.15, 29.65), (42.35, 43.85)):
         ax.add_patch(
-            FancyArrowPatch((x0, 32.5), (x1, 32.5), arrowstyle="-|>", mutation_scale=8.0, color=BRAND, lw=1.1, zorder=4)
+            FancyArrowPatch((x0, 31.6), (x1, 31.6), arrowstyle="-|>", mutation_scale=8.0, color=BRAND, lw=1.1, zorder=4)
         )
 
-    # Bottom takeaway strip under pipeline (x: 1.5 .. 56.7)
+    # Bottom factual summary strip (Calm, zero slop)
     ax.add_patch(
         FancyBboxPatch(
-            (1.5, 2.2),
+            (1.5, 4.2),
             55.2,
-            19.6,
+            16.8,
             boxstyle="round,pad=0.3,rounding_size=0.8",
             facecolor=PAPER,
             edgecolor=RULE_SUBTLE,
@@ -117,25 +117,25 @@ def make_fig0_meta_method_pipeline() -> None:
             zorder=2,
         )
     )
-    ax.text(3.2, 19.6, "核心洞察：行业文件形态各异，底层“找差异 + 消熵”高度相通", fontsize=7.3, fontweight=W_BOLD, color=INK, va="center", zorder=3)
+    ax.text(3.2, 18.6, "跨行业共性：文件格式各异，但“对齐差异 + 降低熵值”的步骤相通", fontsize=7.15, fontweight=W_BOLD, color=INK, va="center", zorder=3)
     bullets = [
-        ("● 传统孤岛困境：", "车企只修固件、模型厂只看权重，谁都不投入跨领域通用元方法。", INK_SEC),
-        ("● 开放通用元方法：", "把 4 步原语与搜索策略放进同一赛场，未来真数据自动选优。", BRAND),
-        ("● TAO 自适应偏向：", "行业质押提高本域出题比例（≤30%），引导通用算法长出专长。", OCHER),
+        ("● 行业分工现状：", "车企侧重固件镜像，模型平台侧重权重格式，彼此缺少共享评测。", INK_SEC),
+        ("● 通用元方法：", "将四级压缩原语与自动组合策略纳入统一盲测，跨模态筛选算法。", BRAND),
+        ("● 需求导向倾斜：", "质押 TAO 可提高对应领域考题比例（专项封顶 30%），引导定向优化。", OCHER),
     ]
-    y_b = 15.6
+    y_b = 14.5
     for lead, txt, col in bullets:
-        ax.text(3.2, y_b, lead, fontsize=6.4, fontweight=W_BOLD, color=col, va="center", zorder=3)
-        ax.text(17.5, y_b, txt, fontsize=6.15, color=INK_SEC, va="center", zorder=3)
-        y_b -= 5.2
+        ax.text(3.2, y_b, lead, fontsize=6.25, fontweight=W_BOLD, color=col, va="center", zorder=3)
+        ax.text(16.6, y_b, txt, fontsize=6.05, color=INK_SEC, va="center", zorder=3)
+        y_b -= 4.4
 
     # ---- Right panel: Cross-Industry Shared Primitive Matrix (x: 59.5 .. 98.5) ----
-    ax.text(59.5, 42.6, "B. 四大高价值行业共享原语复用热力", fontsize=7.6, fontweight=W_BOLD, color=BRAND, va="center")
+    ax.text(59.5, 42.1, "B. 四类文件对四级操作的适用情况", fontsize=7.5, fontweight=W_BOLD, color=BRAND, va="center")
     ax.add_patch(
         FancyBboxPatch(
-            (59.5, 2.2),
+            (59.5, 4.2),
             39.0,
-            37.8,
+            35.2,
             boxstyle="round,pad=0.25,rounding_size=0.75",
             facecolor=BG,
             edgecolor=RULE_STRONG,
@@ -144,40 +144,38 @@ def make_fig0_meta_method_pipeline() -> None:
         )
     )
 
-    cols = ["结构\n对齐", "字节\n转置", "残差\n折叠", "高速\n熵码"]
+    cols = ["结构\n对齐", "字节\n转置", "残差\n折叠", "无损\n熵码"]
     col_x = [76.2, 81.8, 87.4, 93.0]
     for cx, cname in zip(col_x, cols, strict=True):
-        ax.text(cx, 36.6, cname, ha="center", va="center", fontsize=6.4, fontweight=W_BOLD, color=INK, linespacing=1.18, zorder=3)
-    ax.plot([60.8, 97.2], [33.0, 33.0], color=RULE_SUBTLE, lw=0.75, zorder=3)
+        ax.text(cx, 36.2, cname, ha="center", va="center", fontsize=6.35, fontweight=W_BOLD, color=INK, linespacing=1.18, zorder=3)
+    ax.plot([60.8, 97.2], [32.8, 32.8], color=RULE_SUBTLE, lw=0.75, zorder=3)
 
-    # Rows: (Industry label, Sub-label, 4 transfer strengths: 2=core green, 1=partial ochre)
     rows = [
-        ("车载 OTA / 物联网", "蜂窝流量贵 · 需断点续传", [2, 1, 2, 2]),
-        ("系统 / Python 软件", ".deb / .whl 嵌套容器", [2, 1, 1, 2]),
-        ("开源模型托管平台", "PB 存储 + 全球节点分发", [2, 2, 2, 2]),
-        ("闭源大模型后训练", "基模 → SFT/RL 检查点", [2, 2, 2, 2]),
+        ("车载 OTA / 物联网", "蜂窝流量计费 · 弱网升级", [2, 1, 2, 2]),
+        ("系统 / Python 软件", ".deb / .whl 嵌套压缩包", [2, 1, 1, 2]),
+        ("开源模型托管平台", "PB 存储与全球节点同步", [2, 2, 2, 2]),
+        ("闭源大模型后训练", "基础模型 → 微调检查点", [2, 2, 2, 2]),
     ]
-    row_y = [29.4, 23.0, 16.6, 10.2]
+    row_y = [29.4, 23.4, 17.4, 11.4]
     for ry, (title, sub, scores) in zip(row_y, rows, strict=True):
-        ax.text(61.2, ry + 1.15, title, ha="left", va="center", fontsize=6.7, fontweight=W_BOLD, color=INK, zorder=3)
-        ax.text(61.2, ry - 1.45, sub, ha="left", va="center", fontsize=5.6, color=INK_MUTED, zorder=3)
-        if ry > 11:
-            ax.plot([60.8, 97.2], [ry - 3.25, ry - 3.25], color="#F0EDE6", lw=0.6, zorder=2)
+        ax.text(61.2, ry + 1.1, title, ha="left", va="center", fontsize=6.6, fontweight=W_BOLD, color=INK, zorder=3)
+        ax.text(61.2, ry - 1.35, sub, ha="left", va="center", fontsize=5.55, color=INK_MUTED, zorder=3)
+        if ry > 12:
+            ax.plot([60.8, 97.2], [ry - 3.05, ry - 3.05], color="#F0EDE6", lw=0.6, zorder=2)
         for cx, sc in zip(col_x, scores, strict=True):
             if sc == 2:
-                ax.add_patch(Circle((cx, ry), radius=1.45, facecolor=BRAND, edgecolor=BRAND, lw=0.6, zorder=4))
-                ax.text(cx, ry, "●", ha="center", va="center", fontsize=5.0, color=BG, zorder=5)
+                ax.add_patch(Circle((cx, ry), radius=1.4, facecolor=BRAND, edgecolor=BRAND, lw=0.6, zorder=4))
+                ax.text(cx, ry, "●", ha="center", va="center", fontsize=4.8, color=BG, zorder=5)
             else:
-                ax.add_patch(Circle((cx, ry), radius=1.35, facecolor=OCHER_BG, edgecolor=OCHER, lw=1.0, zorder=4))
+                ax.add_patch(Circle((cx, ry), radius=1.3, facecolor=OCHER_BG, edgecolor=OCHER, lw=1.0, zorder=4))
 
-    # Compact legend cleanly separated below row 4
-    ax.plot([60.8, 97.2], [6.6, 6.6], color=RULE_SUBTLE, lw=0.65, zorder=2)
-    ax.add_patch(Circle((62.2, 4.3), radius=0.82, facecolor=BRAND, edgecolor=BRAND, zorder=4))
-    ax.text(63.8, 4.3, "核心强复用", va="center", fontsize=5.8, color=INK_SEC, zorder=4)
-    ax.add_patch(Circle((74.2, 4.3), radius=0.82, facecolor=OCHER_BG, edgecolor=OCHER, lw=0.95, zorder=4))
-    ax.text(75.8, 4.3, "条件复用（随模态自适应组合）", va="center", fontsize=5.8, color=INK_SEC, zorder=4)
+    ax.plot([60.8, 97.2], [8.1, 8.1], color=RULE_SUBTLE, lw=0.65, zorder=2)
+    ax.add_patch(Circle((62.2, 6.0), radius=0.8, facecolor=BRAND, edgecolor=BRAND, zorder=4))
+    ax.text(63.8, 6.0, "常用操作", va="center", fontsize=5.8, color=INK_SEC, zorder=4)
+    ax.add_patch(Circle((73.0, 6.0), radius=0.8, facecolor=OCHER_BG, edgecolor=OCHER, lw=0.95, zorder=4))
+    ax.text(74.6, 6.0, "按需组合（取决于文件结构）", va="center", fontsize=5.8, color=INK_SEC, zorder=4)
 
-    fig.tight_layout(pad=0.1)
+    fig.tight_layout(pad=0.08)
     _save_both(fig, "fig0_meta_method_pipeline")
 
 
@@ -191,8 +189,8 @@ def make_fig1_smollm2_bars() -> None:
         "原始权重\nRaw (BF16)",
         "通用压缩\nzstd -3",
         "单文件优化\nbp_full (ZipNN 类)",
-        "工业差分基线\nbitx_xor_bp",
-        "新公开基线\nulp_zigzag_bp",
+        "异或差分基线\nbitx_xor_bp",
+        "有序整数差分\nulp_zigzag_bp",
     ]
     vals = [269.06, 210.44, 192.23, 153.10, 140.70]
     colors = ["#DFDCD3", "#C2BEB4", "#969288", "#3A3E46", BRAND]
@@ -204,8 +202,8 @@ def make_fig1_smollm2_bars() -> None:
     ax.set_ylim(0, 318)
     ax.set_xlim(-0.52, 4.58)
     ax.set_title(
-        "SmolLM2-135M → Instruct 全文件逐字节无损实测（Apache-2.0 · 269.06 MB）",
-        fontsize=8.6,
+        "SmolLM2-135M（基模 → 指令微调版）全文件逐字节无损实测（Apache-2.0 · 269.06 MB）",
+        fontsize=8.5,
         color=INK_SEC,
         pad=10,
         loc="left",
@@ -227,13 +225,14 @@ def make_fig1_smollm2_bars() -> None:
 
     for idx, (b, v) in enumerate(zip(bars, vals, strict=True)):
         is_hero = idx == len(bars) - 1
+        val_txt = f"{v:.2f} MB" if idx >= 3 else f"{v:.1f} MB"
         ax.text(
             b.get_x() + b.get_width() / 2,
             v + 5.0,
-            f"{v:.1f} MB",
+            val_txt,
             ha="center",
             va="bottom",
-            fontsize=8.3,
+            fontsize=8.1,
             fontweight=W_BOLD,
             fontfamily=MONO_FONT,
             color=BRAND if is_hero else INK,
@@ -264,29 +263,29 @@ def make_fig1_smollm2_bars() -> None:
     ax.text(
         x_accent + 0.10,
         290.0,
-        "较工业基线再省 +8.10%",
+        "相比异或差分减少 8.10%",
         ha="left",
         va="top",
-        fontsize=9.0,
+        fontsize=8.8,
         fontweight=W_BOLD,
         color=BRAND,
     )
     ax.text(
         x_accent + 0.10,
         265.0,
-        "−12.39 MB · 单核解码 289.5 MB/s",
+        "少传 12.39 MB · 单核解码 289.5 MB/s",
         ha="left",
         va="top",
-        fontsize=7.8,
+        fontsize=7.7,
         color=INK_SEC,
     )
     ax.text(
         x_accent + 0.10,
         243.0,
-        "冷端独立解码器仅占 0.15%",
+        "自含解码器额外占比约 0.15%（估算）",
         ha="left",
         va="top",
-        fontsize=7.5,
+        fontsize=7.4,
         color=INK_MUTED,
     )
 
@@ -325,12 +324,12 @@ def make_fig2_two_panel_curves() -> None:
         linespacing=1.35,
         arrowprops={"arrowstyle": "-", "color": BRAND, "lw": 0.9, "shrinkA": 2, "shrinkB": 4},
     )
-    ax1.text(3.05, 31.1, "单域硬封顶 30%（10% 地板 + 20% 专项）", fontsize=7.1, color=DANGER, ha="center", fontweight=W_BOLD)
-    ax1.text(3.0, 4.3, "基础探索地板保底 10%（全网 ≥ 70%）", fontsize=7.1, color=INK_SEC, ha="center")
+    ax1.text(3.05, 31.1, "AI 领域封顶 30%（10% 地板 + 20% 专项）", fontsize=7.1, color=DANGER, ha="center", fontweight=W_BOLD)
+    ax1.text(3.0, 4.3, "AI 领域基础地板 10%（全网基础 ≥ 70%）", fontsize=7.1, color=INK_SEC, ha="center")
 
-    ax1.set_title("(a) 质押越多出题越倾斜，但单域最高 30%", fontsize=8.6, fontweight=W_BOLD, color=INK, pad=7, loc="left")
-    ax1.set_xlabel(r"该行业累计有效质押量 $S_{\mathrm{AI}} / K$  ($K = 10{,}000$ TAO)", fontsize=7.8, color=INK_SEC)
-    ax1.set_ylabel("下届 AI 题占比 (%)", fontsize=7.9, color=INK_SEC)
+    ax1.set_title("(a) TAO 质押与 AI 目标占比（限速前）", fontsize=8.5, fontweight=W_BOLD, color=INK, pad=7, loc="left")
+    ax1.set_xlabel(r"AI 领域有效质押量 $S_{\mathrm{AI}} / K$  ($K = 10{,}000$ TAO)", fontsize=7.7, color=INK_SEC)
+    ax1.set_ylabel("AI 领域目标占比（限速前，%）", fontsize=7.7, color=INK_SEC)
     ax1.set_ylim(0, 35.5)
     ax1.set_xlim(-0.18, 6.1)
     ax1.grid(True, linestyle="--", linewidth=0.4, color=GRID, zorder=0)
@@ -371,7 +370,7 @@ def make_fig2_two_panel_curves() -> None:
         color=INK_SEC,
     )
     ax2.annotate(
-        "抄袭 d = 0 → 0%",
+        "无净改进 d = 0 → 0%",
         xy=(0.0, 0.0),
         xytext=(1.25, 6.2),
         fontsize=7.3,
@@ -380,9 +379,9 @@ def make_fig2_two_panel_curves() -> None:
         arrowprops={"arrowstyle": "-", "color": DANGER, "lw": 0.8, "shrinkA": 2, "shrinkB": 4},
     )
 
-    ax2.set_title(r"(b) 破纪录越狠分红越厚，抄袭严格拿 0%", fontsize=8.6, fontweight=W_BOLD, color=INK, pad=7, loc="left")
-    ax2.set_xlabel("比老冠军稳定多省下的比例 d (%)", fontsize=7.8, color=INK_SEC)
-    ax2.set_ylabel("新人科内新增建议分红 (%)", fontsize=7.9, color=INK_SEC)
+    ax2.set_title(r"(b) 相对体积改进与新增建议权重 ($\gamma = 64$)", fontsize=8.5, fontweight=W_BOLD, color=INK, pad=7, loc="left")
+    ax2.set_xlabel("相对原纪录的稳定净改进 d (%)", fontsize=7.7, color=INK_SEC)
+    ax2.set_ylabel("新纪录科内新增建议权重 (%)", fontsize=7.7, color=INK_SEC)
     ax2.set_ylim(-4, 105)
     ax2.set_xlim(-0.18, 5.1)
     ax2.grid(True, linestyle="--", linewidth=0.4, color=GRID, zorder=0)
@@ -441,11 +440,11 @@ def make_fig3_architecture_light() -> None:
     )
 
     top_boxes = [
-        (3.1, 37.3, 16.0, 17.6, "① 质押汇聚定题", "读确认块历史质押\n先汇总再设上限\n拆钱包偏差 = 0", BG, RULE_STRONG),
-        (22.55, 37.3, 16.0, 17.6, "② 先封码后抽题", "代码锁死再等新版本\n每科 24 组独立家族\n题不够宁延不凑数", BG, RULE_STRONG),
-        (42.0, 37.3, 16.0, 17.6, "③ 开源免养机提交", "人类 / AI Agent 交代码\n本地预检通过即上链\n无需 24/7 开服务器", BG, RULE_STRONG),
-        (61.45, 37.3, 16.0, 17.6, "④ 沙盒双裁判验身", "双验证者独立解压\n100% SHA-256 核验\n改 1 bit 瞬间归零", BRAND_BG, BRAND),
-        (80.9, 37.3, 16.0, 17.6, "⑤ 破纪录才分红", "S7 准入 · M12 两轮\nM3 (b'/b)⁶⁴ 归因\n输出 u16 权重行", BRAND_BG, BRAND),
+        (3.1, 37.3, 16.0, 17.6, "① 质押汇总定题", "读确认块历史质押\n先汇总再设上限\n拆钱包偏差为 0", BG, RULE_STRONG),
+        (22.55, 37.3, 16.0, 17.6, "② 代码封存与抽题", "代码锁死再抽新版\n每科 24 组独立家族\n题不足延后不凑数", BG, RULE_STRONG),
+        (42.0, 37.3, 16.0, 17.6, "③ 离线开源提交", "人类或 AI 交代码\n本地预检后上链\n无需常驻在线服务", BG, RULE_STRONG),
+        (61.45, 37.3, 16.0, 17.6, "④ 隔离沙盒解码", "多验证者独立解码\n100% SHA-256 核验\n改 1 bit 即归零", BRAND_BG, BRAND),
+        (80.9, 37.3, 16.0, 17.6, "⑤ 边际权重计算", "准入门槛与两轮取小\n指数衰减 (b'/b)⁶⁴\n输出 u16 建议权重", BRAND_BG, BRAND),
     ]
     for x, y, w, h, title, body, fc, ec in top_boxes:
         box = FancyBboxPatch(
@@ -508,8 +507,8 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         85.2,
         27.8,
-        "原生双机制防罚没 · 商业净省透明回购",
-        fontsize=7.3,
+        "原生双机制预算回拨 · 规划接入回购",
+        fontsize=7.2,
         fontweight=W_BOLD,
         color=INK_SEC,
         va="center",
@@ -523,8 +522,8 @@ def make_fig3_architecture_light() -> None:
             13.3,
             28.7,
             11.8,
-            "⑧ 空档自动回拨机制 0",
-            "无赢家或题源不足按 7,200 块退回基础盘\n避开打入 Owner 触发 MinerBurned 罚没",
+            "⑧ 空缺预算回拨机制 0",
+            "无赢家或题源不足按 7,200 块退回基础盘\n避开打入 Owner 触发 MinerBurned 门控",
             BG,
             BRAND,
         ),
@@ -533,8 +532,8 @@ def make_fig3_architecture_light() -> None:
             13.3,
             28.7,
             11.8,
-            "⑦ Yuma3 双机制并发结算",
-            "Mech 0 (≥70% 通用) / Mech 1 (≤30% 专项)\n独立计分汇总发放 Alpha 激励",
+            "⑦ Yuma3 双机制并行结算",
+            "Mech 0 (≥70% 基础) / Mech 1 (≤30% 专项)\n独立计分汇总发放子网 Alpha 奖励",
             BG,
             BRAND,
         ),
@@ -543,8 +542,8 @@ def make_fig3_architecture_light() -> None:
             13.3,
             28.7,
             11.8,
-            "⑥ 盲投权重提交 (CRv4)",
-            "验证者时间锁加密交卷，防止后手抄票\n全部补丁指纹与日志公开可复查",
+            "⑥ 加密提交权重 (生产规划 CRv4)",
+            "生产网启用时间锁加密延迟公开权重\n本地链实验中关闭限频与加密以测结算",
             BG,
             INK_SEC,
         ),
@@ -605,8 +604,8 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         7.5,
-        "已跑通官方 Subtensor Localnet v502（NetUID 2）双套 30 笔真实链上验证",
-        fontsize=7.3,
+        "官方 Subtensor Localnet v502（NetUID 2）两组 30 笔本地链实验结果",
+        fontsize=7.25,
         fontweight=W_BOLD,
         color="#38C19A",
         va="center",
@@ -615,8 +614,8 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         96.8,
         7.5,
-        "全部断言 100% 通过 · 0.0000% 对账误差",
-        fontsize=6.8,
+        "最大对账偏差 0.00000001 个百分点",
+        fontsize=6.7,
         fontweight=W_BOLD,
         color="#F2F0EA",
         va="center",
@@ -626,8 +625,8 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         3.8,
-        "● 实证① 单轨 BF16 结算：UID 3 (ULP) 96.42% (3.953 α) · UID 2 (BitX) 3.58% (0.147 α) · 1-bit 篡改与 Owner 均严格 0.000 α",
-        fontsize=6.35,
+        "● 实验① 双机制同一 BF16 样例：UID 3 (ULP) 96.42% (3.953 α) · UID 2 (BitX) 3.58% (0.147 α) · 改 1 bit 与 Owner 为 0.000 α",
+        fontsize=6.15,
         color="#D6D3CB",
         va="center",
         zorder=3,
@@ -635,8 +634,8 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         0.5,
-        "● 实证② 异质双机制分流 (Mech 0 .whl 90% → UID 2，Mech 1 BF16 10% → UID 3)：实链总 Alpha 对账 90.36% / 9.64%（误差 0.0000%）",
-        fontsize=6.35,
+        "● 实验② 异质双机制 (Mech 0 .whl 约 90% → UID 2；Mech 1 BF16 约 10% → UID 3 96.4% / UID 2 3.6%)：总 Alpha 对账 90.36% / 9.64%",
+        fontsize=6.05,
         color="#F2F0EA",
         va="center",
         zorder=3,

@@ -1,4 +1,4 @@
-# Diffgolf：打破行业孤岛的通用无损增量压缩子网
+# Diffgolf：自适应市场的通用无损增量压缩子网
 
 > **一句话定位**：**车载 OTA / 物联网、开源模型托管平台、OpenAI 级闭源大模型后训练**都需要“100% 逐字节原样还原”的无痕增量压缩——Diffgolf 用 Bittensor 把分散的行业需求汇聚成持续进化的**通用压缩元方法**，并通过**有上限 TAO 质押**动态提高目标行业考题比例，引导全球矿工与 AI Agent 向对应领域倾斜研发。  
 > **核心交付**：真实离线交互 MVP + 官方 Subtensor Localnet **双套 30 笔链上交易与零误差双机制结算（`NetUID 2`）** + **98 项自动化测试** + **11 页全彩图解白皮书 PDF**（[Diffgolf_Proposal_Shenzhen.pdf](Diffgolf_Proposal_Shenzhen.pdf)，含 3 幅瑞士编辑插画与 4 幅矢量结构/实测图）  
