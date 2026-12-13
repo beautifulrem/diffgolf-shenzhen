@@ -10,46 +10,23 @@ All times are measured in frames at 30 Hz. No app or network dependency.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import re
+import shutil
 import struct
 import subprocess
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from functools import cache, lru_cache
-from math import cos, log10, pi, radians, sin
+from math import cos, pi, radians, sin
 from pathlib import Path
 
+import track_evidence as ev
 from PIL import Image, ImageDraw, ImageFont
 
 HOME = Path(__file__).resolve().parent
 OUT = HOME / "animations"
-BUILD = HOME / ".build"
-EVIDENCE = json.loads((HOME.parent / "docs/localnet_e2e_evidence.json").read_text())
-CHAIN = EVIDENCE["chain"]
-LOG = EVIDENCE["verification_log"]
-META = {row["uid"]: row for row in EVIDENCE["post_yuma_metagraph"]}
-BLOCKS = [
-    EVIDENCE["onchain_commitments_verified"][m["actor"]]["btcli_show"]["block"]
-    for m in LOG
-]
-BLOCKS += [
-    CHAIN[k]
-    for k in ("anchor_finalized_block", "weights_submit_block", "post_yuma_block")
-]
-assert BLOCKS == [186, 204, 219, 228, 240, 249]
-assert (
-    all(e["success"] for e in EVIDENCE["extrinsics"])
-    and len(EVIDENCE["extrinsics"]) == 30
-)
-assert all(EVIDENCE["assertions"].values())
-assert [CHAIN["netuid"], CHAIN["spec_version"]] == [2, 502]
-assert EVIDENCE["dual_mechanism_onchain"]["chain_split_raw"] == [58981, 6554]
-assert [e["block"] for e in EVIDENCE["extrinsics"][-2:]] == [235, 240]
-assert EVIDENCE["submitted_weights_u16"] == {"2": 2436, "3": 65535}
-# docs/FACTS.md §二.2. Decimal MB throughout the full-file comparison.
-SIZES = (269060689, 210438407, 192228748, 153096713, 140702329)
-GAIN = 1 - SIZES[-1] / SIZES[-2]
-DELTA = 1 - 89150 / 90000
 NAMES = ("silo_caliper", "tamper_m3", "demand_pool", "localnet_yuma")
 LENGTHS = (12, 14, 13, 13)
 W, H, FPS, S = 1920, 1080, 30, 2
@@ -62,23 +39,15 @@ INK = "#121417"
 SUB = "#494E57"
 QUIET = "#787D86"
 G = "#0B6B52"
-MINT = "#E8F3EF"
-EDGE = "#A5D5C6"
-STONE = ("#DFDCD3", "#B8B4AA", "#8C887E", "#3A3E46")
 R = "#C83226"
 O = "#A65E0A"
 BLACK = "#14171C"
-BONE = "#F2F0EA"
-LIVE = "#38C19A"
-ERR = "#F06459"
 FONTS = Path("/System/Library/Fonts")
 PF = next(
     file
     for file in [
         FONTS / "PingFang.ttc",
-        *Path("/System/Library/AssetsV2").glob(
-            "com_apple_MobileAsset_Font*/*/AssetData/PingFang.ttc"
-        ),
+        *Path("/System/Library/AssetsV2").glob("com_apple_MobileAsset_Font*/*/AssetData/PingFang.ttc"),
     ]
     if file.is_file()
 )
@@ -90,22 +59,19 @@ FACES = {"c": (PF, 3), "h": (PF, 11), "a": (AV, 2), "m": (MN, 0), "b": (MN, 1)}
 @lru_cache(maxsize=90)
 def font(face, sz):
     path, index = FACES[face]
-    return ImageFont.truetype(
-        str(path), round(sz * S), index=index, layout_engine=ImageFont.Layout.BASIC
-    )
+    return ImageFont.truetype(str(path), round(sz * S), index=index, layout_engine=ImageFont.Layout.BASIC)
 
 
 @cache
 def validate(face, ch):
     f = font(face, 30)
     mask = f.getmask(ch)
-    if not ch.isspace() and (
-        not mask.getbbox() or bytes(mask) == bytes(f.getmask(chr(0x10FFFF)))
-    ):
+    if not ch.isspace() and (not mask.getbbox() or bytes(mask) == bytes(f.getmask(chr(0x10FFFF)))):
         raise ValueError(f"Missing {ch!r} in {f.getname()}")
 
 
 def preflight():
+    ev.verify()
     for face, chars in (
         ("c", "逐字节无损压缩"),
         ("h", "开源基线"),
@@ -159,9 +125,12 @@ def ticks(n):
 
 
 class Paper:
+    poster = False
+
     def __init__(self):
         self.im = Image.new("RGB", (W * S, H * S), P)
         self.d = ImageDraw.Draw(self.im)
+        self.labels = []
 
     def line(self, points, c=INK, w=2):
         self.d.line([xy(p) for p in points], fill=c, width=round(w * S), joint="curve")
@@ -178,9 +147,7 @@ class Paper:
         self.d.polygon([xy(p) for p in points], fill=c)
 
     def circle(self, x, y, r, c, stroke=None, w=2):
-        self.d.ellipse(
-            xy((x - r, y - r, x + r, y + r)), fill=c, outline=stroke, width=round(w * S)
-        )
+        self.d.ellipse(xy((x - r, y - r, x + r, y + r)), fill=c, outline=stroke, width=round(w * S))
 
     def dot(self, x, y, c=G, r=11):
         self.circle(x, y, r + 6, P, c, 2.5)
@@ -202,11 +169,7 @@ class Paper:
         if not s:
             return
         parts = []
-        for piece in (
-            re.findall(r"[\x00-\x7F]+|[^\x00-\x7F]+", s)
-            if f in ("a", "b", "m")
-            else [s]
-        ):
+        for piece in re.findall(r"[\x00-\x7F]+|[^\x00-\x7F]+", s) if f in ("a", "b", "m") else [s]:
             face = f
             if any(ord(ch) > 0x2E80 for ch in piece):
                 face = "h" if f in ("a", "b", "h") else "c"
@@ -215,6 +178,15 @@ class Paper:
         if limit and width > limit * S:
             raise ValueError((s, width / S, limit))
         u = x * S - width * {"l": 0, "c": 0.5, "r": 1}[align]
+        # Check real ink extents on every frame, including tween positions.
+        x0 = u / S
+        x1 = x0 + width / S
+        dy = max(mask.height for mask, _ in parts) / (2 * S)
+        assert x0 >= 0 and y - dy >= 0 and x1 <= W and y + dy <= H, (s, x0, x1, y)
+        for a, b, r, d, label in self.labels:
+            if min(x1, r) > max(x0, a) and min(y + dy, d) > max(y - dy, b):
+                raise ValueError(f"Overlapping labels {label!r} and {s!r} at {x0:.0f},{y:.0f}")
+        self.labels.append((x0, y - dy, x1, y + dy, s))
         for mask, size in parts:
             self.im.paste(
                 c,
@@ -261,804 +233,672 @@ class Paper:
                 w,
             )
 
+    def arc(self, x, y, r, a, b, c=INK, w=4):
+        if b > a:
+            self.d.arc(xy((x - r, y - r, x + r, y + r)), a, b, c, round(w * S))
+
+    def rounded(self, x, y, x1, y1, r, c=WHITE, stroke=INK, w=4):
+        self.d.rounded_rectangle(xy((x, y, x1, y1)), round(r * S), fill=c, outline=stroke, width=round(w * S))
+
     def render(self):
         return self.im.resize((W, H), Image.Resampling.LANCZOS)
 
 
-CHAPTERS = (
-    "模型更新，能少传多少？",
-    "谁能分走上一届的奖励？",
-    "谁来决定下一轮研究方向？",
-    "奖励在链上怎么分？",
-)
-CAPTIONS = (
-    (
-        (0, "各行各业都在为更新文件省流量"),
-        (1.95, "这次测试里，整块相同的一个都没有"),
-        (4, "拆到字节，压缩方法就能跨行业复用"),
-        (6, "同一个微调模型，换五种方式传输"),
-        (9.65, "开源方案比 BitX 再省 8.10%"),
-    ),
-    (
-        (0, "先交开源代码，再拿新发布的数据盲测"),
-        (2.15, "长度完全相同，改一个比特也拿零分"),
-        (5.5, "两轮都要破纪录，奖励按较低成绩算"),
-        (8, "照抄或只赢一轮，都分不到奖励"),
-        (10.5, "两轮都多省 0.94%，就能分走近一半"),
-    ),
-    (
-        (0, "资金能引导方向，基础研究始终有保底"),
-        (2.65, "单看模型压缩，连同保底最多占三成"),
-        (5, "先把同一方向的资金加起来，再算份额"),
-        (7.45, "拆成一百个钱包，预算一分也没多"),
-        (9.5, "新题不足，专项就回到基础研究"),
-        (11.25, "让预算回到赛场，避开空缺罚没"),
-    ),
-    (
-        (0, "三位矿工只交摘要，不用常开服务器"),
-        (4, "用确认后的区块抽题，两个节点各验一次"),
-        (6.28, "第四号矿工改了一个比特，验收失败"),
-        (8, "两套权重都写上链，等待共识结算"),
-        (10, "新算法拿到九成六，篡改者拿零"),
-    ),
-)
-assert all(len(line) <= 26 for seq in CAPTIONS for _, line in seq)
+TRANSITION = 10
+VERIFY = Path("/tmp/trackb_verify")
 
 
-def framehead(p, i, t, title, detail=""):
-    p.mark(86, 43, 44)
-    p.text(149, 65, "Diffgolf", 35, INK, "a")
-    p.text(960, 65, CHAPTERS[i], 31, SUB, "h", "c")
-    p.text(1834, 65, f"0{i + 1} / 04", 28, G, "b", "r")
-    p.rule(86, 118, 1834, 118, RULE)
-    p.text(86, 192, title, 64, INK, "h", limit=1450)
-    if detail:
-        p.text(1834, 195, detail, 30, SUB, "m", "r")
-    p.rule(86, 946, 1834, 946, RULE)
-    p.text(
-        960,
-        1005,
-        next(l for a, l in reversed(CAPTIONS[i]) if t >= a),
-        38,
-        INK,
-        "h",
-        "c",
-    )
-    p.ruler(86, 989, 240, 30, RULE)
-    p.ruler(1594, 989, 240, 30, RULE)
+def head(p, i, title, detail, caption):
+    if p.poster:
+        heading, note, summary = {
+            2: ("两轮都打破原纪录", "M3 分红算例", "这是单科建议份额，实际奖励由链上结算"),
+            3: ("模型更新题占比", "TAO 质押模拟", "从 10% 开始，下一轮升到 15%，再下一轮升到 20%"),
+            4: ("双机制结算", LOCAL, "两项分别评分，按矿工合计奖励，不含验证者分红"),
+        }[i]
+        p.text(82, 111, heading, 65, INK, "h")
+        p.text(1838, 111, note, 43, G, "h", "r")
+        p.ruler(82, 200, 1756, 130)
+        p.rule(82, 929, 1838, 929, RULE, 2)
+        p.text(960, 1002, summary, 46, INK, "h", "c", 1756)
+        return
+    p.mark(82, 52, 52)
+    p.text(156, 78, "Diffgolf", 41, INK, "a")
+    p.text(1818, 78, f"0{i} / 04", 30, G, "b", "r")
+    p.text(1580, 78, detail, 32, SUB, "c", "r", 1160)
+    p.rule(82, 133, 1838, 133, RULE, 2)
+    p.text(82, 214, title, 66, INK, "h", limit=1756)
+    p.rule(82, 922, 1838, 922, RULE, 2)
+    p.ruler(82, 977, 190, 20)
+    p.ruler(1648, 977, 190, 20)
+    p.text(960, 992, caption, 45, INK, "h", "c", 1320)
 
 
-def loop_icon(p, x, y, i, t):
-    # Product-specific outlines, each traced by a closed transport loop.
-    phase = 360 * smooth(t, i * 0.12, 1.6 + i * 0.12)
-    if phase:
-        p.d.arc(
-            xy((x - 105, y - 105, x + 105, y + 105)),
-            -112,
-            -112 + phase * 0.93,
-            fill=RULE,
-            width=5,
+def arrow(p, x, y, end, c=G, w=5):
+    if end - x > 23:
+        p.rule(x, y, end - 8, y, c, w)
+        p.poly([(end - 22, y - 13), (end, y), (end - 22, y + 13)], c)
+
+
+def lock(p, x, y, z=1, c=INK, lift=0):
+    p.arc(x, y - (14 + lift) * z, 21 * z, 180, 360, c, 6 * z)
+    for sign in [-1, 1]:
+        p.rule(x + sign * 18 * z, y - (14 + lift) * z, x + sign * 18 * z, y + 2 * z, c, 6 * z)
+    p.rounded(x - 31 * z, y - 9 * z, x + 31 * z, y + 36 * z, 6 * z, c, c, 2)
+    p.circle(x, y + 9 * z, 6 * z, P)
+    p.rule(x, y + 10 * z, x, y + 24 * z, P, 5 * z)
+
+
+def cube(p, x, y, z=40, c=INK, fill=WHITE):
+    top = (x, y - z)
+    a = (x - z, y - z * 0.46)
+    b = (x + z, y - z * 0.46)
+    mid = (x, y + 0.06 * z)
+    left = (x - z, y + 0.56 * z)
+    right = (x + z, y + 0.56 * z)
+    bottom = (x, y + 1.10 * z)
+    p.poly([top, a, left, bottom, right, b], fill)
+    p.poly([mid, b, right, bottom], PALE if c == INK else c)
+    p.line([top, a, left, bottom, right, b, top, a], c, 5)
+    p.line([a, mid, b], c, 5)
+    p.line([mid, bottom], c, 5)
+
+
+def car(p, x, y, t):
+    # Roofline, glazing, wheel hubs and radio telemetry.
+    body = [
+        (x - 126, y + 53),
+        (x - 126, y + 8),
+        (x - 108, y - 3),
+        (x - 83, y - 43),
+        (x - 15, y - 43),
+        (x + 23, y - 4),
+        (x + 68, y + 7),
+        (x + 77, y + 27),
+        (x + 77, y + 53),
+    ]
+    p.poly(body, WHITE)
+    p.line(body + [body[0], body[1]], INK, 6)
+    p.line([(x - 105, y - 2), (x + 23, y - 2)], INK, 5)
+    p.rule(x - 56, y - 42, x - 56, y + 45, INK, 4)
+    p.rule(x - 42, y + 11, x - 26, y + 11, G, 5)
+    p.rule(x + 52, y + 22, x + 71, y + 22, G, 7)
+    for u in [-82, 36]:
+        p.circle(x + u, y + 53, 24, INK)
+        p.circle(x + u, y + 53, 12, P)
+    for j in range(3):
+        p.arc(x - 45, y - 64, 18 + 19 * j, 213, 327, G if t > 0.19 * j + 0.3 else RULE, 6)
+    p.circle(x - 45, y - 64, 6, G)
+    x += 92
+    y -= 66
+    for n in [-20, 0, 20]:
+        p.rule(x + n, y - 47, x + n, y + 47, G, 5)
+        p.rule(x - 47, y + n, x + 47, y + n, G, 5)
+    p.rounded(x - 36, y - 36, x + 36, y + 36, 7, P, G, 6)
+    p.box(x - 16, y - 16, x + 16, y + 16, G)
+
+
+def cloud(p, x, y, t):
+    # Overlapping circular lobes are joined before the interior is filled.
+    for edge, c in ((6, G), (0, WHITE)):
+        for a, b, r in ((-61, -50, 40), (0, -65, 60), (67, -49, 39)):
+            p.circle(x + a, y + b, r + edge, c)
+        p.box(x - 62, y - 51, x + 67, y - 10 + edge, c)
+    for j in range(2):
+        cy = y - 8 + j * 54
+        p.rounded(x - 91, cy, x + 91, cy + 46, 8, WHITE, INK, 6)
+        p.rule(x - 70, cy + 23, x + 9, cy + 23, INK, 5)
+        for n in [0, 1]:
+            p.circle(x + 42 + n * 22, cy + 23, 6, G if t > 0.48 + 0.2 * (n + j) else RULE)
+
+
+def branch(p, x, y, t):
+    p.line([(x, y - 57), (x, y + 5)], INK, 6)
+    p.line([(x - 78, y + 35), (x - 78, y + 4), (x + 78, y + 4), (x + 78, y + 35)], INK, 6)
+    p.circle(x, y + 4, 8, G)
+    cube(p, x, y - 78, 46)
+    for j in [-1, 1]:
+        cube(p, x + j * 78, y + 64, 37, G if t > 0.5 + 0.16 * j else INK)
+
+
+def engine(p, x, y, r, t):
+    p.circle(x, y, r, WHITE, INK, 6)
+    p.circle(x, y, r * 0.80, PALE, RULE, 2)
+    for j in range(60):
+        a = 2 * pi * j / 60 + t
+        n = 0.83 if j % 5 == 0 else 0.895
+        p.rule(
+            x + n * r * cos(a),
+            y + n * r * sin(a),
+            x + 0.964 * r * cos(a),
+            y + 0.964 * r * sin(a),
+            G if j % 5 == 0 else SUB,
+            5 if j % 5 == 0 else 2,
         )
-        a = radians(-112 + phase * 0.93)
-        X, Y = x + 105 * cos(a), y + 105 * sin(a)
-        p.poly(
-            [
-                (X - 13 * sin(a), Y + 13 * cos(a)),
-                (X + 9 * cos(a) + 9 * sin(a), Y + 9 * sin(a) - 9 * cos(a)),
-                (X - 9 * cos(a) + 9 * sin(a), Y - 9 * sin(a) - 9 * cos(a)),
-            ],
-            SUB,
-        )
-    if i == 0:
-        p.box(x - 63, y - 48, x + 63, y + 48, WHITE, INK, 5)
-        p.rule(x - 61, y - 19, x + 61, y - 19, INK, 4)
-        for a in range(3):
-            p.circle(x - 47 + 15 * a, y - 33, 4, G if not a else INK)
-        p.line([(x - 18, y + 4), (x - 33, y + 15), (x - 18, y + 26)], INK, 4)
-        p.rule(x - 4, y + 31, x + 6, y, G, 4)
-        p.line([(x + 19, y + 4), (x + 33, y + 15), (x + 19, y + 26)], INK, 4)
-    if i == 1:
-        p.poly([(x, y), (x + 59, y - 30), (x + 59, y + 30), (x, y + 61)], STONE[0])
-        p.line(
-            [
-                (x, y - 60),
-                (x + 59, y - 30),
-                (x + 59, y + 30),
-                (x, y + 61),
-                (x - 59, y + 30),
-                (x - 59, y - 30),
-                (x, y - 60),
-            ],
-            INK,
-            5,
-        )
-        p.line([(x - 59, y - 30), (x, y), (x + 59, y - 30)], INK, 4)
-        p.rule(x, y, x, y + 60, INK, 4)
-        p.line([(x + 27, y - 45), (x - 29, y - 15), (x - 29, y + 9)], G, 8)
-    if i == 2:
-        for a in [32, 0, -32]:
-            z = y + a
-            shape = [(x - 68, z), (x, z - 31), (x + 68, z), (x, z + 31), (x - 68, z)]
-            p.poly(shape, WHITE if a != -32 else MINT)
-            p.line(shape, G if a == -32 else INK, 5)
-        for a in (-20, 0, 20):
-            p.rule(x + a - 8, y - 36, x + a + 8, y - 28, G, 4)
+    p.circle(x, y, r * 0.70, WHITE, G, 6)
+    p.mark(x - r * 0.44, y - r * 0.45, r * 0.94)
+
+
+def industries(p, t):
+    # Initially separate artboards. A moving node traverses each continuous track.
+    for j, (draw, txt) in enumerate(
+        zip((car, cloud, branch), ("车载 OTA / 物联网", "模型托管平台", "闭源大模型后训练"), strict=True)
+    ):
+        x = 244 + j * 369
+        y = 514 + 45 * (1 - go(t, 0.12 * j, 0.82 + 0.12 * j))
+        draw(p, x, y, t)
+        p.text(x, 693, txt, 37, INK, "h", "c", 352)
+    for x in (428, 798, 1166):
+        for j in range(39):
+            y = 331 + 12 * j
+            k = 1 - smooth(t, 1.4 + 0.012 * j, 2.22 + 0.012 * j)
+            if k:
+                p.box(x - 3 * k, y, x + 3 * k, y + 12 * k, RULE)
+    k = go(t, 1.62, 3.05)
+    for j in range(3):
+        x = 244 + j * 369
+        j = 2 - j
+        y = 807 + j * 23
+        points = [(x, 739), (x, y), (1197 + j * 30, y), (1197 + j * 30, 494 + 47 * j), (1413, 494 + 47 * j)]
+        lengths = [abs(a - c) + abs(b - d) for (a, b), (c, d) in itertools.pairwise(points)]
+        elapsed = sum(lengths) * go(t, 1.89 + j * 0.16, 3.74 + j * 0.23)
+        for ((a, b), (c, d)), dist in zip(itertools.pairwise(points), lengths):
+            if elapsed <= 0:
+                break
+            u = min(1, elapsed / dist)
+            ex, ey = mix(a, c, u), mix(b, d, u)
+            p.rule(a, b, ex, ey, G, 5)
+            if u < 1:
+                p.dot(ex, ey, G, 9)
+            elapsed -= dist
+    if k > 0.01:
+        engine(p, 1564, 541, 181 * (0.59 + 0.41 * k), smooth(t, 1.62, 4.9) * 1.55)
+    if t > 2.2:
+        p.text(1564, 805 + 25 * (1 - go(t, 2.2, 2.75)), "通用无损压缩元方法", 48, G, "h", "c", 525)
+    elif t < 1.62:
+        p.text(1510, 488, "各自优化", 64, SUB, "h", "c")
+        p.text(1510, 590, "经验难跨行业复用", 42, SUB, "c", "c")
 
 
 def silos(p, t):
-    merge = t >= 4
-    framehead(
+    head(
         p,
-        0,
-        t,
-        "把各行各业的压缩方法放在一起试"
-        if merge
-        else "模型一更新，还能复用多少旧数据？",
+        1,
+        "不同的更新，能用同一种方法压缩吗？",
+        "无损增量压缩",
+        "车企和模型平台各测各的，经验很难通用" if t < 2.28 else "把更新放在一起测，找出能跨行业复用的压缩方法",
     )
-    k = go(t, 4, 4.88)
-    for j in (1, 2):
-        p.dashed(86 + 583 * j, 270, 86 + 583 * j, 270 + 315 * (1 - k), SUB)
-    for i, (name, ex) in enumerate(
-        zip(
-            ("浏览器软件", "Python 安装包", "AI 模型平台"),
-            ("Firefox / .deb", "Python / .whl", "SmolLM2 / Pythia"),
-        )
+    industries(p, t)
+
+
+def measure(p, t):
+    head(
+        p,
+        1,
+        "SmolLM2 全文件实测",
+        "Apache-2.0    /    SmolLM2-135M    /    BF16",
+        "接收端已有旧版，只需下载补丁" if t < 8.9 else "用旧版和补丁还原新版，每一个字节都相同",
+    )
+    start, span = 394, 1275
+    lengths = [span * n / ev.SIZES[0] for n in ev.SIZES]
+    x = start + mix(lengths[0], lengths[1], smooth(t, 6.27, 7.68)) + (lengths[2] - lengths[1]) * smooth(t, 8, 9.26)
+    p.ruler(start, 354, span, 100, SUB)
+    for j, (label, n, at) in enumerate(
+        zip(("新版原件", "工业基线 BitX", "ULP + ZigZag"), ev.SIZES, (5.4, 6.27, 8.0), strict=True)
     ):
-        x = 377 + 583 * i
-        loop_icon(p, x, 382 - 12 * k, i, t)
-        p.text(x, 536 - 12 * k, name, 39, INK, "h", "c")
-        p.text(x, 594 - 12 * k, ex, 27, SUB, "m", "c")
-    if not merge:
-        p.rule(86, 648, 1834, 648, RULE)
-        p.text(86, 708, "Pythia 检查点", 34, INK, "h")
-        p.text(86, 773, "64 KiB 固定分块", 32, SUB, "m")
-        p.text(86, 834, "类 Xet 去重测试", 28, SUB)
-        for j in range(24):
-            x, y = 469 + 67 * (j % 12), 700 + 77 * (j // 12)
-            scan = go(t, 1.58 + j * 0.055, 1.91 + j * 0.055)
-            enter = go(t, 0.5 + j * 0.035, 0.94 + j * 0.035)
-            p.box(
-                x, y + 60 - 60 * enter, x + 58, y + 60, WHITE, R if scan else RULE, 2.5
-            )
-            if enter == 1:
-                for a in range(4):
-                    p.rule(
-                        x + 11, y + 11 + a * 12, x + 47, y + 11 + a * 12, STONE[0], 3
-                    )
-            if scan:
-                a, b = x + 14 + (17 * j) % 31, y + 11 + 12 * (j % 4)
-                p.circle(a, b, 6 * scan, R)
-        if t > 1.4:
-            pos = 463 + 809 * smooth(t, 1.4, 3.1)
-            p.rule(pos, 686, pos, 852, R, 3)
-        p.text(1834, 702, "复用命中", 32, SUB, "h", "r")
-        p.text(
-            1834,
-            777,
-            "0 / 1,791" if t >= 2.9 else "… / 1,791",
-            61,
-            R if t >= 2.9 else QUIET,
-            "b",
-            "r",
+        y = 460 + j * 138
+        if t < at:
+            continue
+        p.text(82, y, label, 39, INK if j < 2 else G, "h", limit=304)
+        start + lengths[j]
+        k = go(t, at, at + 0.68)
+        c = (RULE, SUB, G)[j]
+        p.box(start, y - 42, start + lengths[j] * k, y + 42, c)
+        if k > 0.72:
+            p.text(start + 34, y, f"{n / 1e6:.1f} MB", 49, INK if j == 0 else WHITE, "b")
+    # A fixed jaw and a sliding vernier hug the measured file. The green guide
+    # crosses the unlabelled bar area only; byte values stay above the guide.
+    p.line([(start + 18, 798), (start - 12, 798), (start - 12, 350), (start + 18, 350)], G, 7)
+    p.box(x - 48, 300, x + 48, 372, G)
+    for n in range(-4, 5):
+        p.rule(x + n * 9, 312, x + n * 9, 355 if not n else 343, WHITE, 3)
+    p.poly([(x - 12, 374), (x + 12, 374), (x, 388)], G)
+    p.line([(x + 6, 390), (x + 6, 798), (x - 20, 798)], G, 6)
+    if t >= 8.93:
+        q = go(t, 8.93, 9.76)
+        p.text(1482, 674, "比 BitX 再省", 37, SUB, "h", "c")
+        p.text(1482, 764 + (1 - q) * 25, f"+{ev.GAIN:.2%}", 92, G, "b", "c")
+    if t > 9.46:
+        p.check(416, 863, G, 21)
+        p.text(470, 862, "SHA-256 校验通过，100% 逐字节一致", 37, G, "h")
+
+
+def document(p, x, y, mode="code", c=INK, scale=1):
+    def point(a, b):
+        return x + a * scale, y + b * scale
+
+    def line(points, col=c, w=7):
+        p.line([point(*v) for v in points], col, w * scale)
+
+    verts = [(-80, -106), (28, -106), (80, -54), (80, 106), (-80, 106), (-80, -106), (28, -106)]
+    p.poly([point(*v) for v in verts], WHITE)
+    line(verts)
+    line([(28, -106), (28, -54), (80, -54)])
+    if mode == "code":
+        line([(-25, -20), (-55, 10), (-25, 40)], G, 9)
+        line([(25, -20), (55, 10), (25, 40)], G, 9)
+        line([(12, -30), (-12, 50)], G, 8)
+    elif mode == "draw":
+        p.text(x, y + 15 * scale, "?", round(108 * scale), G, "b", "c")
+    else:
+        for j, n in enumerate([44, 16, 32]):
+            line([(-48, -16 + j * 34), (n, -16 + j * 34)], G, 10)
+
+
+def draw_test(p, t):
+    head(p, 2, "先封代码，再从未来发布的版本里抽题", "盲测规则", "提交算法的开发者叫矿工，代码提交后就锁定")
+    document(p, 359, 539)
+    lock(p, 453, 606, 1.92, G, 18 * (1 - go(t, 0.35, 0.83)))
+    p.text(388, 777, "先封代码", 51, INK, "h", "c")
+    k = smooth(t, 0.53, 1.65)
+    p.ruler(605, 560, 665, 55, RULE)
+    arrow(p, 605, 517, 605 + 665 * k, G, 7)
+    p.text(929, 427, "新版本发布", 38, SUB, "h", "c")
+    for j in [2, 1, 0]:
+        document(
+            p,
+            1500 + j * 26,
+            547 - j * 23 - 46 * (1 - go(t, 0.85, 1.68)),
+            "draw" if not j else "list",
+            G if not j else RULE,
         )
-        if t >= 2.9:
-            p.text(1834, 872, "(0.00%)", 67, R, "b", "r")
-    else:
-        for j, x in enumerate((377, 960, 1543)):
-            p.rule(x, 622, x, 735, EDGE, 3)
-            for a in range(3):
-                v = ((t - 4) * 1.9 + a / 3) % 1
-                p.text(
-                    x,
-                    630 + v * 83,
-                    ("3F", "A8", "00", "1C")[(a + j) % 4],
-                    22,
-                    G,
-                    "b",
-                    "c",
-                )
-        k = go(t, 4, 4.6)
-        p.rule(960 - 873 * k, 748, 960 + 873 * k, 748, G, 5)
-        for j, s in enumerate(("容器对齐", "字节平面", "有序映射", "熵编码")):
-            x = 95 + 445 * j
-            a = go(t, 4 + j * 0.11, 4.6 + j * 0.11)
-            if not a:
-                continue
-            y = 830 + 55 * (1 - a)
-            for u in range(4):
-                p.box(
-                    x + 45 + 13 * u,
-                    y - 24 + (u * (j + 1) % 4) * 7,
-                    x + 53 + 13 * u,
-                    y + 24,
-                    G if u == j else STONE[3],
-                )
-            p.text(x + 135, y, s, 40, INK, "h")
-
-
-def caliper(p, t):
-    framehead(p, 0, t, "同一份模型，传输量一步步压到多小？", "SmolLM2-135M BF16")
-    p.text(86, 291, "Base → SFT    /    Apache-2.0", 28, SUB, "m")
-    p.text(1834, 291, "全文件无损实测", 31, SUB, "h", "r")
-    labels = ("原件", "通用压缩", "单文件优化", "工业差分", "最新开源基线")
-    subs = ("Raw", "zstd -3", "bp_full", "BitX", "ULP-ZigZag")
-    stage = [1] + [go(t, a, a + 0.72) for a in (6.58, 7.53, 8.48, 9.43)]
-    idx = sum(v > 0 for v in stage) - 1
-    x0 = 604
-
-    def length(b):
-        return b / 1e6 * 3.53
-
-    b = mix(SIZES[max(0, idx - 1)], SIZES[idx], stage[idx])
-    jaw = x0 + length(b)
-    p.ruler(x0, 358, length(300e6), 120, INK)
-    for j in range(7):
-        p.text(x0 + length(j * 50e6), 329, str(j * 50), 22, SUB, "m", "c")
-    p.text(1834, 360, "MB", 25, SUB, "b", "r")
-    for i in range(5):
-        y = 432 + 85 * i
-        active = i <= idx
-        c = G if i == 4 else STONE[i]
-        p.text(86, y, labels[i], 35, (G if i == 4 else INK) if active else QUIET, "h")
-        p.text(570, y, subs[i], 29, SUB if active else QUIET, "m", "r")
-        p.rule(x0, y, 1663, y, HAIR)
-        if active:
-            value = b if i == idx else SIZES[i]
-            p.box(x0, y - 24, x0 + length(value), y + 24, c)
-            p.text(1834, y, f"{value / 1e6:.1f}", 44, G if i == 4 else INK, "b", "r")
-    p.rule(x0 - 7, 353, x0 - 7, 808, INK, 5)
-    p.poly(
-        [
-            (jaw - 35, 350),
-            (jaw + 36, 350),
-            (jaw + 36, 396),
-            (jaw + 16, 415),
-            (jaw, 415),
-            (jaw, 394),
-            (jaw - 35, 394),
-        ],
-        G,
-    )
-    for j in range(9):
-        x = jaw - 24 + j * 6
-        p.rule(x, 356, x, 382 if j == 4 else 369, WHITE, 1.6)
-    p.rule(jaw + 3, 394, jaw + 3, 432 + 85 * idx + 30, G, 5)
-    if idx >= 4 and stage[4] > 0.96:
-        z = x0 + length(SIZES[3])
-        p.line([(jaw + 4, 803), (jaw + 4, 816), (z, 816), (z, 721)], G, 3)
-        p.text(z + 42, 775, f"{GAIN:+.2%}", 72, G, "b")
-        p.text(z + 339, 774, "−12.39 MB", 29, G, "m")
-    p.rule(86, 842, 1834, 842, HAIR)
-    if t >= 10:
-        for j, (x, s) in enumerate(
-            [
-                (86, "编码 320.3 MB/s"),
-                (562, "解码 289.5 MB/s"),
-                (1050, "冷端解码器估算 0.15%"),
-                (1834, "沿用 ULPack 思路"),
-            ]
-        ):
-            if t >= 10 + 0.1 * j:
-                p.text(
-                    x,
-                    894 + 12 * (1 - go(t, 10 + 0.1 * j, 10.4 + 0.1 * j)),
-                    s,
-                    29,
-                    SUB,
-                    "m",
-                    "r" if j == 3 else "l",
-                )
-    else:
-        p.text(86, 895, "以旧版为参照，只传还原新版所需的数据", 33, SUB)
+    p.text(1520, 777, "未来抽题", 51, G, "h", "c")
 
 
 def tamper(p, t):
-    framehead(p, 1, t, "解压长度一样，内容就一定一样吗？", "SmolLM2  /  BF16")
-    p.text(86, 330, "解压长度", 36, SUB, "h")
-    p.text(86, 425, "524,687 B" if t >= 1.12 else "···", 76, INK, "b")
-    if t >= 1.12:
-        p.check(566, 431, G, 27)
-    p.text(86, 527, "预期长度   524,687 B", 32, SUB, "m")
-    p.rule(668, 277, 668, 614, HAIR)
-    pos = go(t, 0, 1.48)
-    for i in range(15):
-        x = 727 + i * 75
-        if i / 15 > pos:
-            break
-        p.box(x - 30, 410, x + 30, 493, WHITE, RULE, 2)
-        p.text(x, 451, "010010101001100"[i], 42, SUB, "m", "c")
-    flipped = t >= 2.62
-    k = go(t, 1.68, 2.48)
-    if k:
-        x, y, r = 1252, 451, 155 * k
-        p.rule(x + 0.67 * r, y + 0.67 * r, x + 1.2 * r, y + 1.2 * r, INK, 16)
-        p.circle(x, y, r, WHITE, INK, 6)
-        for i in range(80):
-            a = 2 * pi * i / 80
-            d = r - (16 if i % 5 == 0 else 8)
-            p.rule(
-                x + d * cos(a),
-                y + d * sin(a),
-                x + (r - 5) * cos(a),
-                y + (r - 5) * sin(a),
-                RULE,
-                2,
-            )
-        if k > 0.55:
-            # A two-sided flip with a zero-height middle frame, never a dissolve.
-            q = abs(2 * smooth(t, 2.43, 2.81) - 1)
-            if q > 0.02:
-                p.text(
-                    x,
-                    y,
-                    "1" if flipped else "0",
-                    round(129 * k * q) + 1,
-                    R if flipped else INK,
-                    "b",
-                    "c",
-                )
-        if flipped:
-            p.text(1520, 320, "0 → 1", 52, R, "b")
-            p.text(1520, 377, "仅改 1 bit", 32, R, "h")
-            p.circle(x, y, r + 16 * (1 - go(t, 2.62, 3.27)), None, R, 5)
-    p.box(86, 693, 1834, 870, BLACK)
-    p.text(122, 749, "SHA-256", 32, BONE, "b")
-    p.text(122, 813, "指纹前缀", 27, BONE)
-    p.rule(325, 722, 325, 840, SUB)
-    for i, (s, key) in enumerate(
-        [("e149ceda85399d95", "预期"), ("a8184195e0d94972", "实测")]
-    ):
-        y = 749 + i * 65
-        p.text(377, y, key, 30, BONE)
-        v = clip((t - 3.13 - i * 0.35) / 0.77)
-        if v:
-            p.text(
-                507,
-                y,
-                s[: int(16 * v)] + ("…" if v == 1 else ""),
-                44,
-                ERR if i else BONE,
-                "b",
-            )
-    if t > 4.17:
-        q = go(t, 4.17, 4.63)
-        p.box(1169, 693, 1834, 693 + 177 * q, R)
-        if q > 0.86:
-            p.text(1210, 781, "拒收", 54, WHITE, "h")
-            p.text(1778, 781, "0.00%", 100, WHITE, "b", "r")
-    else:
-        p.text(
-            1771, 782, "正在逐字节核对" if t >= 3 else "等待复核", 35, BONE, "c", "r"
-        )
+    t -= 2.6
+    head(
+        p,
+        2,
+        "文件一样长，内容也一样吗？",
+        "SmolLM2 切片    /    BF16",
+        "先查长度，再比对文件的数字指纹" if t < 1.7 else "哪怕只改 1 bit，指纹也不同，得分归零",
+    )
+    p.text(86, 392, "解压长度", 42, SUB, "h")
+    p.text(86, 500, "524,687 B", 74, INK, "b")
+    p.check(559, 500, G, 26)
+    p.text(86, 603, "与原件相同", 36, G, "h")
+    p.rule(656, 333, 656, 674, RULE)
+    # Real byte 188 -> 189. Show neighbouring bits outside the lens.
+    bits = f"{188:08b}"
+    for j, val in enumerate(bits[:-1]):
+        p.text(749 + 69 * j, 492, val, 59, SUB, "m", "c")
+    x, y = 1350, 492
+    p.rule(x + 110, y + 110, x + 188, y + 188, INK, 23)
+    p.circle(x, y, 157, WHITE, INK, 7)
+    for j in range(72):
+        a = 2 * pi * j / 72
+        r = 130 if j % 6 == 0 else 140
+        p.rule(x + r * cos(a), y + r * sin(a), x + 149 * cos(a), y + 149 * sin(a), RULE, 3)
+    flip = smooth(t, 1.23, 1.73)
+    changed = flip >= 0.5
+    p.text(x, y, "1" if changed else "0", max(4, round(158 * abs(2 * flip - 1))), R if changed else INK, "b", "c")
+    if changed:
+        p.circle(x, y, 158 + 15 * (1 - go(t, 1.48, 2.1)), None, R, 6)
+        p.text(1677, 442, "0 → 1", 60, R, "b", "c")
+        p.text(1677, 547, "篡改 1 bit", 41, R, "h", "c")
+    p.box(82, 717, 1838, 873, BLACK)
+    p.text(124, 770, "SHA-256", 34, WHITE, "b")
+    p.text(124, 829, "指纹前缀", 29, P)
+    p.rule(329, 744, 329, 847, QUIET)
+    for j, key in enumerate(("expected_sha256", "restored_sha256")):
+        y = 765 + 63 * j
+        p.text(387, y, ("原件", "还原")[j], 32, P)
+        n = int(16 * smooth(t, 0.31 + j * 1.51, 0.82 + j * 1.51))
+        p.text(515, y, ev.TAMPER[key][:n] + ("…" if n == 16 else ""), 44, WHITE, "b")
+    if t > 2.48:
+        k = go(t, 2.48, 2.96)
+        p.box(1221, 717, 1838, 717 + 156 * k, R)
+        if k > 0.82:
+            p.text(1266, 795, "拒收", 54, WHITE, "h")
+            p.text(1796, 795, "0.00%", 91, WHITE, "b", "r")
 
 
 def payouts(p, t):
-    framehead(p, 1, t, "两轮都破纪录，才能分走奖励", "单科建议份额算例")
-    p.text(86, 292, "上届冠军", 36, INK, "h")
-    p.text(750, 292, "90,000 B", 36, SUB, "b", "r")
-    v = go(t, 10.65, 13.02)
-    d = DELTA * v
-    share = 1 - (1 - d) ** 64
-    top, base = 354, 843
-    y = top + share * (base - top)
-    p.box(86, top, 258, base, PALE)
-    p.box(86, mix(base, y, go(t, 5.5, 6.43)), 258, base, STONE[3])
-    p.box(86, top, 258, y, G)
-    for j in range(21):
-        h = top + (base - top) * j / 20
-        p.rule(
-            260, h, 260 + (28 if j % 5 == 0 else 14), h, INK if j % 5 == 0 else RULE, 2
-        )
-    if t >= 10.5:
-        p.text(324, 380, "新人连续两轮", 36, G, "h")
-        p.text(324, 451, "89,150 B", 43, G, "b")
-        p.text(324, 552, f"{share:.2%}", 96, G, "b")
-    elif t >= 8:
-        failed = t >= 9.19
-        off = (1 - go(t, 9.19 if failed else 8, 9.46 if failed else 8.26)) * 48
-        p.text(324, 382 + off, "只赢第一轮" if failed else "抄袭旧算法", 40, R, "h")
-        p.text(324, 454 + off, "12% → 8% < 10%" if failed else "90,000 B", 39, SUB, "m")
-        p.text(324, 550 + off, "0%", 88, R, "b")
-    else:
-        p.text(324, 410, "外部基准", 35, SUB, "h")
-        p.text(324, 485, "100,000 B", 46, SUB, "m")
-    p.text(324, 705, "老冠军保留", 35, SUB, "h")
-    p.text(324, 796, f"{1 - share:.2%}", 83, STONE[3], "b")
-    p.rule(797, 263, 797, 882, HAIR)
-    p.text(874, 292, "破纪录分红曲线", 36, INK, "h")
-    p.text(1834, 292, "1 − (1 − d)⁶⁴", 34, SUB, "m", "r")
-    left, bottom = 985, 786
+    k = smooth(t, 9.45, 11.91)
+    size = round(mix(ev.RECORD, ev.NEW, k))
+    delta = 1 - size / ev.RECORD
+    share = 1 - (1 - delta) ** 64
+    head(
+        p,
+        2,
+        "连续两轮破纪录，才能分到奖励",
+        "M3    /    单科建议份额算例",
+        "照搬旧方案，新增份额为零" if t < 9.45 else "两轮都少传 850 字节，新人可分到 45.52%",
+    )
+    p.text(90, 356, "原纪录", 39, SUB, "h")
+    p.text(720, 356, "90,000 B", 48, INK, "b", "r")
+    p.rule(90, 423, 720, 423, RULE)
+    p.text(90, 501, "挑战者" if k else "照抄", 41, G if k else R, "h")
+    p.text(720, 501, f"{size:,} B", 51, G if k else R, "b", "r")
+    p.text(90, 643, "建议分给挑战者", 40, INK, "h")
+    p.text(90, 772, f"{share:.2%}" if k else "0%", 127, G if k else R, "b")
+    p.box(90, 866, 720, 880, HAIR)
+    p.box(90, 866, 90 + 630 * share, 880, G)
+    p.rule(804, 319, 804, 866, HAIR)
+    p.text(887, 337, "挑战者的单科份额", 35, SUB, "h")
 
     def point(u):
-        return left + 808 * u, bottom - 420 * (1 - (1 - 0.03 * u) ** 64)
+        return 1032 + 755 * u, 790 - 410 * (1 - (1 - 0.03 * u) ** 64)
 
-    for n in range(5):
-        z = bottom - n * 84
-        p.rule(left, z, 1793, z, HAIR)
-        p.text(left - 22, z, f"{n * 20}%", 27, SUB, "m", "r")
-    p.rule(left, 366, left, bottom, INK, 2)
-    p.rule(left, bottom, 1793, bottom, INK, 2)
+    for j in range(5):
+        y = 790 - j * 82
+        p.rule(1032, y, 1787, y, HAIR, 2)
+        p.text(1003, y, f"{j * 20}%", 31, SUB, "m", "r")
     for j in range(4):
-        x = left + 808 * j / 3
-        p.text(x, 832, f"{j}%", 27, SUB, "m", "c")
-    p.text(1392, 894, "比上届多省的比例 d", 31, SUB, "c", "c")
-    pts = [point(i / 300) for i in range(int(300 * go(t, 5.79, 7.69)) + 1)]
+        p.text(1032 + 755 * j / 3, 835, f"{j}%", 31, SUB, "m", "c")
+    p.text(1410, 890, "比原纪录多省的比例", 32, SUB, "h", "c")
+    p.line([(1032, 378), (1032, 790), (1787, 790)], SUB, 3)
+    pts = [point(j / 240) for j in range(1 + round(240 * go(t, 7.12, 8.63)))]
     if len(pts) > 1:
-        p.line(pts, STONE[2], 4)
-    x, y = point(d / 0.03)
-    if t >= 10.5:
-        p.dashed(x, y, x, bottom, G)
-        p.dashed(left, y, x, y, G)
-        p.line([point(d / 0.03 * j / 90) for j in range(91)], G, 8)
-        p.dot(x, y, G, 13)
-        p.box(x + 34, y + 20, x + 415, y + 146, P)
-        p.text(x + 42, y + 47, f"再省 {d:.2%}", 39, G, "b")
-        p.text(x + 42, y + 110, f"分走 {share:.2%}", 39, G, "b")
-    elif t >= 8:
-        p.dot(
-            left,
-            bottom,
-            R,
-            12 + 7 * (1 - go(t, 8 if t < 9.19 else 9.19, 8.75 if t < 9.19 else 9.98)),
-        )
-        p.text(1052, 725, "未破纪录", 39, R, "h")
+        p.line(pts, RULE, 6)
+    x, y = point(delta / 0.03)
+    if k:
+        p.dashed(x, y, x, 790, G, 3)
+        p.dashed(1032, y, x, y, G, 3)
+        p.line([point(delta / 0.03 * j / 90) for j in range(91)], G, 9)
+        if t > 11.14:
+            p.text(1370, 653, f"再省 {delta:.2%}", 47, G, "b")
+    else:
+        p.text(1193, 738, "没有进步", 43, R, "h")
+    p.dot(x, y, G if k else R, 15)
 
 
-def lock(p, x, y):
-    p.d.arc(xy((x - 24, y - 53, x + 24, y + 7)), 180, 360, fill=INK, width=12)
-    for u in (-24, 24):
-        p.rule(x + u, y - 23, x + u, y, INK, 6)
-    p.box(x - 38, y - 12, x + 38, y + 47, INK)
-    p.circle(x, y + 11, 8, P)
-    p.rule(x, y + 11, x, y + 27, P, 6)
+def coin(p, x, y, r=52):
+    p.circle(x, y, r, WHITE, O, 6)
+    p.circle(x, y, r - 10, None, O, 2)
+    # The TAO glyph.
+    p.line([(x - 20, y - 14), (x + 22, y - 14)], O, 8)
+    p.line([(x - 1, y - 14), (x - 1, y + 11), (x + 4, y + 17), (x + 15, y + 17)], O, 8)
 
 
-def reservoir(p, t):
-    framehead(p, 2, t, "给模型压缩再多支持，也有上限", "单一方向模拟")
-    s = sum(
-        a * go(t, b, c)
-        for a, b, c in [(10000, 0.1, 1.2), (90000, 1.7, 2.72), (400000, 3.08, 4.26)]
-    )
-    gain = 20 * s / (10000 + s)
-    p.text(86, 305, "AI 方向支持量", 35, SUB, "h")
-    p.text(992, 305, f"{s:,.0f} TAO", 58, INK, "b", "r")
-    x0, x1, y0, y1 = 205, 992, 782, 440
-    p.text(86, 398, "AI 总预算", 29, SUB, "h")
-    p.text(992, 398, "含 10% 基础份额", 28, SUB, "c", "r")
+def support(p, t):
+    for j in range(4):
+        k = go(t, 0.32 + j * 0.34, 1.02 + j * 0.34)
+        if k:
+            x = 300
+            y = 585 - j * 24 - 165 * (1 - k)
+            p.d.ellipse(xy((x - 103, y - 30, x + 103, y + 30)), fill=P, outline=O, width=6 * S)
+    coin(p, 371, 578, 64)
     for j in range(3):
-        y = mix(y0, y1, j / 2)
-        p.rule(x0, y, x1, y, R if j == 2 else RULE, 5 if j == 2 else 1.5)
-        p.text(x0 - 22, y, f"{10 + j * 10}%", 31, R if j == 2 else INK, "b", "r")
+        a = clip((t - 1.36 - j * 0.41) / 0.98)
+        if 0 < a < 1:
+            coin(p, 445 + 215 * a, 527 - 79 * sin(pi * a), 40)
+    p.text(314, 343, "行业支持者质押", 41, INK, "h", "c")
+    p.text(314, 714, f"{ev.STAKE:,} TAO", 53, O, "b", "c")
 
-    def xycurve(a):
-        return x0 + (x1 - x0) * log10(1 + a / 10000) / log10(51), mix(
-            y0, y1, a / (a + 10000)
+
+def dial(p, x, y, k):
+    # AI test share includes its 10% base. At K the extra 10 pp takes two rounds.
+    p.arc(x, y, 232, 180, 360, HAIR, 17)
+    p.arc(x, y, 232, 180, 180 + 60 * k, G, 17)
+    for j in range(31):
+        a = radians(180 + j * 6)
+        r = 186 if j % 5 == 0 else 199
+        p.rule(
+            x + r * cos(a),
+            y + r * sin(a),
+            x + 210 * cos(a),
+            y + 210 * sin(a),
+            INK if j % 5 == 0 else RULE,
+            5 if j % 5 == 0 else 3,
         )
+    for j in range(4):
+        a = radians(180 + j * 60)
+        p.text(x + 278 * cos(a), y + 273 * sin(a), f"{j * 10}%", 34, SUB, "m", "c")
+    a = radians(180 + 60 * k)
+    u, v = cos(a), sin(a)
+    p.poly([(x + 12 * v, y - 12 * u), (x + 183 * u, y + 183 * v), (x - 12 * v, y + 12 * u)], G)
+    p.circle(x, y, 22, WHITE, G, 7)
+    p.circle(x, y, 7, G)
+    p.text(x, y + 95, f"{round(k * 10)}%", 78, G, "b", "c")
 
-    for a, b in [(0, "0"), (10000, "10k"), (100000, "100k"), (500000, "500k")]:
-        x, y = xycurve(a)
-        if a:
-            p.dashed(x, y, x, y0)
-        p.text(x, y0 + 41, b, 28, SUB, "m", "c")
-    p.text(590, 893, "支持量（TAO，对数刻度）", 27, SUB, "c", "c")
-    p.line([xycurve((51 ** (i / 200) - 1) * 10000) for i in range(201)], STONE[1], 4)
-    p.line(
-        [xycurve((max(1, 1 + s / 10000) ** (i / 200) - 1) * 10000) for i in range(201)],
-        G,
-        8,
+
+def grid(p, x, y, k):
+    # Twenty equal areas illustrate budget shares, not a literal task count.
+    for j in range(20):
+        a = x + (j % 5) * 80
+        b = y + (j // 5) * 72
+        active = clip(k * 2 - j)
+        if 0 < active < 1:
+            r = abs(1 - 2 * active)
+        else:
+            r = 1
+        if r < 0.035:
+            continue
+        w = 33 * r
+        c = G if active >= 0.5 else RULE
+        p.rounded(a - w, b - 28, a + w, b + 28, 4, c if c == G else WHITE, c, 3)
+        if r > 0.56:
+            for line in range(2):
+                p.rule(
+                    a - 17 * r,
+                    b - 6 + 12 * line,
+                    a + (16 - 10 * line) * r,
+                    b - 6 + 12 * line,
+                    WHITE if c == G else RULE,
+                    4,
+                )
+
+
+def limits(p):
+    lock(p, 403, 840, 0.95, INK)
+    p.text(467, 841, "通用基础 ≥ 70%", 43, INK, "h")
+    p.rule(938, 803, 938, 875, RULE, 2)
+    p.text(1058, 841, "行业专项合计 ≤ 30%", 43, O, "h")
+
+
+def steering(p, t):
+    head(
+        p,
+        3,
+        "质押 TAO 支持模型压缩，模型题就会增加",
+        "自适应出题    /    模拟",
+        (
+            "支持者锁定网络代币 TAO，选定研究方向"
+            if t < 2.55
+            else "绿色代表模型题，每轮最多增加 5 个百分点"
+            if t < 5.26
+            else "模型题越多，矿工越有动力改进模型压缩"
+        ),
     )
-    x, y = xycurve(s)
-    p.dot(x, y)
-    p.box(619, 652, 1011, 760, P)
-    p.text(992, 707, f"{10 + gain:.2f}%", 86, G, "b", "r")
-    p.rule(1098, 260, 1098, 896, HAIR)
-    x1, x2, top, base = 1198, 1458, 313, 883
-    p.box(x1, top, x2, base, PALE)
-    p.text(1827, 280, "专项池最多 30%", 32, R, "h", "r")
-    p.rule(x1 - 15, top, 1834, top, R, 6)
-    stop = top + 0.30 * (base - top)
-    p.box(x1, stop - gain * 0.01 * (base - top), x2, stop, G)
-    p.text(1510, 374, "AI 专项增量", 32, G, "h")
-    p.text(1510, 434, f"+{gain:.2f}%", 49, G, "b")
-    pos = base
-    for j, (val, label) in enumerate(
-        ((25, "deb"), (25, "wheel"), (10, "AI"), (10, "通用"))
-    ):
-        ny = pos - (base - top) * val * 0.01
-        p.box(x1, ny, x2, pos, STONE[3 - j])
-        c = WHITE if j == 0 else INK
-        p.text(x1 + 19, (ny + pos) / 2, label, 29, c, "b")
-        p.text(x2 - 19, (ny + pos) / 2, f"{val}%", 29, c, "b", "r")
-        pos = ny
-    p.box(x1 - 5, stop - 3, x2 + 5, base + 5, None, INK, 5)
-    p.rule(x1 - 12, stop, 1834, stop, INK, 4)
-    lock(p, 1664, 601)
-    p.text(1664, 739, "70%", 95, INK, "b", "c")
-    p.text(1664, 835, "基础探索保底", 36, INK, "h", "c")
+    k = 1 + 0.5 * smooth(t, 2.42, 3.82) + 0.5 * smooth(t, 5.04, 6.47)
+    support(p, t)
+    dial(p, 912, 607, k)
+    p.text(1561, 334, ("当前题目", "下一轮", "再下一轮")[int(t >= 2.42) + int(t >= 5.04)], 41, INK, "h", "c")
+    grid(p, 1402, 413, k)
+    p.box(1400, 698, 1431, 729, G)
+    p.text(1455, 714, "模型更新题", 38, G, "h")
+    limits(p)
+
+
+def wallet(p, x, y, z):
+    p.rounded(x - 112 * z, y - 73 * z, x + 112 * z, y + 73 * z, 16 * z, WHITE, INK, 7 * z)
+    p.rounded(x + 22 * z, y - 27 * z, x + 121 * z, y + 28 * z, 8 * z, P, O, 6 * z)
+    p.circle(x + 47 * z, y, 8 * z, O)
 
 
 def wallets(p, t):
-    framehead(p, 2, t, "把同一笔钱拆成一百份，会多拿吗？", "总额 10,000 TAO")
-    p.text(86, 319, "1 个钱包" if t < 5.85 else "100 个钱包", 38, INK, "h")
-    p.text(996, 319, "10,000 TAO" if t < 5.85 else "100 × 100 TAO", 38, SUB, "b", "r")
-    p.rule(1098, 260, 1098, 896, HAIR)
-    p.text(1463, 332, "AI 赛道总预算", 42, SUB, "h", "c")
-    p.text(1463, 455, "20.0000%", 98, INK, "b", "c")
-    p.ruler(1196, 563, 536, 50)
-    p.box(1196, 528, 1732, 555, STONE[0])
-    p.box(1196, 528, 1196 + 536 * 0.2, 555, G)
-    p.rule(1196 + 536 * 0.2, 514, 1196 + 536 * 0.2, 566, G, 4)
-    # Each of the 100 parcels follows a separate path to the common inlet.
-    p.line([(269, 624), (513, 758), (513, 796)], INK, 4)
-    p.line([(816, 624), (571, 758), (571, 796)], INK, 4)
-    p.ruler(277, 621, 531, 50, RULE, up=-1)
-    for i in range(100):
-        a, b = i % 10, i // 10
-        open_ = smooth(t, 5.64, 6.3)
-        sink = smooth(
-            t, 6.34 + (9 - b) * 0.076 + a * 0.018, 7.21 + (9 - b) * 0.076 + a * 0.018
-        )
-        x = 542 + (a - 4.5) * (19 + 28 * open_) * (1 - clip(sink * 1.25))
-        y = mix(466 + (b - 4.5) * (19 + 3 * open_), 807, sink)
-        r = mix(9.55, 7, open_) * (1 - sink * 0.46)
-        if sink < 1:
-            p.box(x - r, y - r, x + r, y + r, STONE[3] if sink < 0.6 else G)
-    if t >= 7.14:
-        v = go(t, 7.14, 8.16)
-        p.box(542 - 195 * v, 813, 542 + 195 * v, 889, G)
-        if v > 0.86:
-            p.text(542, 853, "10,000 TAO", 40, WHITE, "b", "c")
-    if t > 7.78:
-        q = go(t, 7.78, 8.27)
-        p.check(1322, 700 + 32 * (1 - q), G, 23)
-        p.text(1387, 700 + 32 * (1 - q), "预算偏差", 39, G, "h")
-        p.text(1464, 815 + 32 * (1 - q), "0.000000%", 88, G, "b", "c")
-    else:
-        p.text(1464, 733, "先合计，再计算上限", 39, G, "h", "c")
-
-
-def recall(p, t):
-    framehead(p, 2, t, "凑不齐 24 组新题，专项退回基础盘", "双机制回拨")
-    p.text(86, 319, "本轮预算流向", 38, INK, "h")
-    p.text(1082, 319, "调整间隔 7,200 块", 30, SUB, "m", "r")
-    p.rule(86, 379, 1082, 379, RULE)
-    for i, (name, mech) in enumerate((("基础盘", "Mech 0"), ("专项盘", "Mech 1"))):
-        x = 86 + i * 653
-        p.text(x, 455, mech, 33, G if i else SUB, "b")
-        p.text(x, 537, name, 59, G if i else INK, "h")
-    recycle = smooth(t, 10, 12)
-    p.box(86, 630, 422, 840, PALE)
-    p.box(86, 840 - 210 * (0.9 + 0.1 * recycle), 422, 840, STONE[3])
-    p.box(86, 840 - 210 * (0.9 + 0.1 * recycle), 422, 651, G)
-    p.text(254, 738, f"{90 + 10 * recycle:.1f}%", 64, BONE, "b", "c")
-    p.box(739, 630, 1082, 840, PALE)
-    p.box(739, 840 - 21 * (1 - recycle), 1082, 840, G)
-    p.text(910, 738, f"{10 - 10 * recycle:.1f}%", 64, G, "b", "c")
-    p.line([(845, 630), (845, 583), (357, 583), (357, 630)], EDGE, 15)
-    for i in range(5):
-        a = clip((t - 10.01 - i * 0.19) / 1.13)
-        if 0 < a < 1:
-            x = 845 - a * 488
-            p.poly([(x, 570), (x - 19, 583), (x, 596)], G)
-    p.line([(338, 609), (357, 628), (376, 609)], G, 6)
-    p.rule(1134, 269, 1134, 897, HAIR)
-    p.text(1198, 318, "MinerBurned", 39, O, "b")
-    p.text(1834, 318, "主网只读对照", 29, SUB, "h", "r")
-    p.rule(1198, 379, 1834, 379, R)
-    p.text(1198, 440, "子网", 27, SUB)
-    p.text(1527, 440, "扣留比例", 27, SUB, "c", "r")
-    p.text(1834, 440, "TAO / 日", 27, SUB, "m", "r")
-    for i, (id_, burn, day) in enumerate(
-        (("SN1", "52.2%", "0.72"), ("SN56", "0%", "12.52"), ("SN114", "0%", "32.85"))
-    ):
-        y = 533 + 105 * i
-        p.text(1198, y, id_, 36, INK, "b")
-        p.text(1527, y, burn, 40, O if not i else SUB, "b", "r")
-        p.text(1834, y, day, 50, O if not i else INK, "b", "r")
-    p.rule(1198, 806, 1834, 806, RULE)
-    p.text(1198, 864, "主网区块 #9,711,091", 30, SUB, "m")
-
-
-def belt(p, t):
-    # All six blocks have a fixed physical position, the carriage moves between them.
-    p.box(0, 763, 1920, 918, BLACK)
-    p.text(86, 804, "Subtensor Localnet", 34, BONE, "a")
-    p.text(
-        1834,
-        804,
-        "TrimSubnet(128) · 2 Mechanisms · split=[58981, 6554]",
-        29,
-        BONE,
-        "m",
-        "r",
+    head(
+        p,
+        3,
+        "拆成 100 个钱包，能多拿出题份额吗？",
+        "同一方向    /    模拟",
+        "系统先按方向合计质押，拆分钱包不会增加份额",
     )
-    p.rule(86, 845, 1834, 845, SUB)
-    times = (1.21, 2.3, 3.45, 4.38, 8.75, 9.95)
-    pos = sum(smooth(t, a - 0.48, a) for a in times)
-    for j, block in enumerate(BLOCKS):
-        x = 250 + 284 * j
-        p.text(x, 877, f"#{block}", 36, LIVE if t >= times[j] else BONE, "b", "c")
-        if j != 5:
-            for u in range(12):
-                z = x + 83 + 10 * u
-                p.rule(z, 876, z, 876 + (11 if u % 4 == 0 else 6), SUB, 2)
-    x = 250 + 284 * (pos - 1)
-    p.box(max(0, x - 61), 908, x + 61, 917, LIVE)
+    p.text(334, 356, "1 个钱包", 46, INK, "h", "c")
+    p.text(915, 356, "100 个钱包", 46, INK, "h", "c")
+    wallet(p, 334, 571, 1.1)
+    p.text(334, 793, "10,000 TAO", 46, O, "b", "c")
+    arrow(p, 537, 565, 710)
+    for j in range(100):
+        a = go(t, 8.51 + 0.012 * j, 9.15 + 0.012 * j)
+        if a:
+            x = 777 + j % 10 * 31
+            y = 438 + j // 10 * 30
+            p.rounded(x - 12, y - 9, x + 12, y + 9 + 4 * (1 - a), 3, O, O, 1)
+            p.rule(x + 2, y, x + 10, y, P, 3)
+    p.text(915, 793, "100 × 100 TAO", 46, O, "b", "c")
+    p.rule(1220, 327, 1220, 845, RULE, 2)
+    p.text(1540, 425, "模型题占比偏差", 42, INK, "h", "c")
+    if t > 10.06:
+        p.text(1540, 569 + 30 * (1 - go(t, 10.06, 10.75)), f"{ev.DRIFT:.4%}", 91, G, "b", "c")
+        p.text(1540, 719, "两者均为 20%", 45, G, "h", "c")
 
 
-def commits(p, t):
-    framehead(p, 3, t, "不用常开服务器，提交补丁摘要就能参赛", "NetUID 2 · v502")
-    p.text(86, 304, "SetChannelCommitment", 38, INK, "b")
-    p.text(1834, 304, "SmolLM2  /  BF16", 32, SUB, "m", "r")
-    for i, row in enumerate(LOG):
-        xx = 349 + 609 * i
-        k = go(t, 0.05 + 0.31 * i, 0.69 + 0.31 * i)
-        if k:
-            y = 416 + (1 - k) * 40
-            p.rule(xx - 259, 365, xx + 260, 365, RULE)
-            p.text(xx - 246, y, f"UID {row['uid']}", 34, SUB, "b")
-            p.text(
-                xx + 242, y, ("BitX", "ULP-ZigZag", "1-bit 篡改")[i], 38, INK, "h", "r"
-            )
-            p.text(xx, y + 103, f"{row['payload_bytes']:,} B", 58, INK, "b", "c")
-        start = (0.55, 1.64, 2.79)[i]
-        progress = smooth(t, start, start + 0.66)
-        ex = 250 + i * 284
-        yy = 724 - 37 * i
-        p.line([(xx, 585), (xx, yy), (ex, yy), (ex, 762)], RULE, 2)
-        if progress:
-            x = mix(xx, ex, smooth(progress, 0.22, 0.75))
-            y = (
-                585
-                + (yy - 585) * smooth(progress, 0, 0.22)
-                + (761 - yy) * smooth(progress, 0.75, 1)
-            )
-            if progress < 1:
-                p.box(x - 53, y - 20, x + 53, y + 20, INK)
-                p.text(x, y, "SHA", 25, WHITE, "b", "c")
+LOCAL = f"Subtensor Localnet v{ev.SINGLE['chain']['spec_version']}    /    NetUID {ev.SINGLE['chain']['netuid']}"
+
+
+def tx(p, run, t):
+    p.text(82, 342, f"{run['extrinsics_count']} 笔交易全部成功", 39, G, "h")
+    for i, row in enumerate(run["extrinsics"]):
+        x = 550 + i * 32
+        p.box(x, 326, x + 21, 359, G if row["success"] and i < 30 * go(t, 0, 1.7) else HAIR)
+    p.text(1836, 342, f"区块 #{run['chain']['post_yuma_block']}", 34, SUB, "m", "r")
+
+
+def yuma(p, t):
+    head(
+        p,
+        4,
+        "第一次实测，只比模型更新",
+        LOCAL,
+        "UID 是链上编号，Yuma 按验证结果分配奖励" if t < 3.12 else "ULP 获得 96.4% 的激励，篡改者和所有者都为零",
+    )
+    tx(p, ev.SINGLE, t)
+    p.text(82, 465, "BF16 单项", 38, SUB, "h")
+    p.text(1834, 465, "Yuma 激励份额", 38, SUB, "h", "r")
+    for j, (uid, name, c) in enumerate([(3, "ULP", G), (2, "BitX", SUB), (4, "篡改 1 bit", R), (0, "Owner", SUB)]):
+        y = 552 + j * 95
+        p.text(82, y, f"UID {uid}", 38, SUB, "m")
+        p.text(294, y, name, 41, c, "h")
+        k = go(t, 0.68 + 0.32 * j, 2.7 + 0.32 * j)
+        val = ev.INCENTIVES[uid]
+        p.box(550, y - 19, 1512, y + 19, PALE)
+        if val:
+            p.box(550, y - 19, 550 + k * 962 * val / 100, y + 19, c)
+        elif k > 0.3:
+            if uid == 4:
+                p.cross(568, y, R, 14)
             else:
-                p.line([(xx, 585), (xx, yy), (ex, yy), (ex, 762)], G, 4)
-                p.circle(xx, 622, 25, P, G, 3)
-                p.check(xx, 622, G, 13)
-                p.dot(ex, 747, G, 8)
-    belt(p, t)
+                p.rule(550, y - 20, 550, y + 20, SUB, 4)
+        if k > 0.1:
+            p.text(1834, y, f"{val:.1f}%" if val else "0%", 64, c, "b", "r")
 
 
-def decode(p, t):
-    framehead(p, 3, t, "用已确认的区块抽题，两个节点独立复算", "NetUID 2 · v502")
-    p.text(86, 302, "#228", 45, G, "b")
-    p.text(271, 302, CHAIN["anchor_finalized_hash"][:10] + "…", 39, SUB, "m")
-    p.rule(634, 303, 881, 303, G, 3)
-    p.poly([(883, 303), (860, 292), (860, 314)], G)
-    if t >= 4.43:
-        p.text(942, 302, "盲抽种子", 36, SUB, "h")
-        p.text(1134, 302, CHAIN["blind_draw_seed"][:8] + "…", 41, G, "b")
-    p.rule(86, 370, 1834, 370, INK, 2)
-    for x, title in (
-        (86, "矿工"),
-        (828, "验证者 A"),
-        (1238, "验证者 B"),
-        (1834, "净省比例"),
-    ):
-        p.text(x, 415, title, 31, SUB, "h", "l" if x == 86 else "r")
-    p.rule(86, 461, 1834, 461, RULE)
-    for j, row in enumerate(LOG):
-        y = 510 + 92 * j
-        passed = row["exact_sha256"]
-        c = G if j == 1 else INK if passed else R
-        p.text(
-            86,
-            y,
-            ("UID 2   BitX", "UID 3   ULP-ZigZag", "UID 4   1-bit 篡改")[j],
-            35,
-            c,
-            "b",
-        )
-        for i, x in enumerate((828, 1238)):
-            k = go(t, 4.63 + 0.75 * j + i * 0.27, 5.29 + 0.75 * j + i * 0.27)
-            if k < 1:
-                p.box(x - 228, y - 5, x, y + 5, HAIR)
-                p.box(x - 228, y - 5, x - 228 + 228 * k, y + 5, STONE[3])
-            else:
-                p.text(x - 54, y, "SHA-256", 30, c, "m", "r")
-                if passed:
-                    p.check(x - 19, y, G, 15)
-                else:
-                    p.cross(x - 19, y, R)
-        if k == 1:
+def dual(p, t):
+    head(
+        p,
+        4,
+        "第二次实测，软件和模型分开比",
+        LOCAL,
+        "两项各自评分，再把同一矿工的奖励加起来" if t < 9.4 else "矿工收到的奖励代币 Alpha 与预期相符",
+    )
+    tx(p, ev.DUAL, t - 5.7)
+    for x, label in [(82, "比赛项目"), (774, "预算占比"), (1150, "单项第一"), (1836, "矿工实收 Alpha 占比")]:
+        p.text(x, 457, label, 35, SUB, "h", "r" if x == 1836 else "l")
+    for j, (label, uid, c) in enumerate([("软件包 .whl", 2, INK), ("模型 BF16", 3, G)]):
+        y = 566 + j * 141
+        p.text(82, y, f"Mech {j}", 36, SUB, "m")
+        p.text(304, y, label, 47, c, "h")
+        pct = ev.SPLIT[("mech0_base_pct", "mech1_steered_pct")[j]]
+        p.text(792, y, f"{pct:.0f}%", 56, c, "b")
+        k = go(t, 6.52 + 0.68 * j, 7.52 + 0.68 * j)
+        arrow(p, 949, y, 949 + 157 * k, c)
+        if k > 0.49:
+            p.text(1150, y, f"UID {uid}", 51, c, "b")
+        if t > 8.3 + j * 0.25:
             p.text(
-                1834,
-                y,
-                f"{row['net_saving_pct']:.2f}%" if passed else "拒收",
-                41,
+                1836,
+                y + 28 * (1 - go(t, 8.30 + j * 0.25, 8.92 + j * 0.25)),
+                f"{ev.RECON[str(uid)]['observed_pct']:.2f}%",
+                76,
                 c,
                 "b",
                 "r",
             )
-            if not passed:
-                p.rule(86, y, 512, y, R, 3)
-    belt(p, t)
-    if t < 4.83:
-        p.rule(1102, 763, 1102, 763 - 412 * go(t, 4, 4.48), G, 4)
-
-
-def yuma(p, t):
-    framehead(
-        p,
-        3,
-        t,
-        "官方本地链跑通 30 笔交易，Yuma 完成结算"
-        if t >= 9.85
-        else "链上验证者把权重写入两个机制",
-        "NetUID 2 · v502",
-    )
-    if t < 9.85:
-        p.text(86, 327, "UID 1    /    Validator", 38, INK, "b")
-        p.text(1834, 327, "UID 2     UID 3", 32, SUB, "m", "r")
-        for i, (m, b) in enumerate((("基础盘  90%", "#235"), ("专项盘  10%", "#240"))):
-            y = 459 + i * 161
-            k = go(t, 8 + i * 0.48, 8.71 + i * 0.48)
-            p.rule(86, y - 85, 1834, y - 85, RULE)
-            p.text(86, y, b, 52, G, "b")
-            p.text(373, y, m, 46, INK, "h")
-            p.rule(752, y, 752 + 401 * k, y, G, 4)
-            if k > 0.8:
-                p.text(1834, y, "u16  [2436, 65535]", 52, INK, "b", "r")
-    else:
-        p.text(86, 288, "#249   /   Post-Yuma", 32, SUB, "b")
-        p.text(1484, 288, "激励占比", 30, SUB, "h", "r")
-        p.text(1834, 288, "链上发放", 30, SUB, "h", "r")
-        p.rule(86, 331, 1834, 331, INK, 2)
-        for j, (uid, name) in enumerate(
-            ((3, "ULP-ZigZag"), (2, "BitX"), (4, "1-bit 篡改"), (0, "Owner"))
-        ):
-            row = META[uid]
-            k = go(t, 9.85 + 0.17 * j, 11.52 + 0.17 * j)
-            c = [G, STONE[3], R, INK][j]
-            y = 390 + j * 99
-            p.text(86, y, f"UID {uid}", 38, c, "b")
-            p.text(292, y, name, 41, c, "h")
-            p.rule(583, y, 1218, y, HAIR)
-            p.box(583, y - 22, 583 + 635 * row["incentive_pct"] * 0.01 * k, y + 22, c)
-            if uid == 4 and k:
-                p.cross(594, y, R)
-            if uid == 0 and k:
-                p.box(1051, y - 23, 1219, y + 24, P)
-            if uid == 0 and k:
-                p.text(1188, y, "零罚没", 33, G, "h", "r")
-            if k:
-                p.text(
-                    1484,
-                    y,
-                    f"{row['incentive_pct'] * k:.1f}%",
-                    56 if not j else 46,
-                    c,
-                    "b",
-                    "r",
-                )
-                p.text(
-                    1834,
-                    y,
-                    f"{row['emission_alpha'] * k:.2f} α",
-                    55 if not j else 45,
-                    c,
-                    "b",
-                    "r",
-                )
-    belt(p, t)
+    p.rule(82, 785, 1838, 785, RULE)
+    p.text(82, 853, "UID 2 在模型项也有得分", 37, SUB, "h")
+    if t > 9.52:
+        p.check(1120, 851, G, 23)
+        p.text(1836, 851, f"对账误差 {ev.ERROR:.4f}%（四舍五入）", 41, G, "h", "r")
 
 
 SCENES = (
-    ((0, silos), (6, caliper)),
-    ((0, tamper), (5.5, payouts)),
-    ((0, reservoir), (5, wallets), (9.5, recall)),
-    ((0, commits), (4, decode), (8, yuma)),
+    ((0, silos), (5.4, measure)),
+    ((0, draw_test), (2.6, tamper), (7, payouts)),
+    ((0, steering), (8.1, wallets)),
+    ((0, yuma), (5.7, dual)),
 )
 
 
+def print_still(i):
+    # Purpose-built 16:9 freeze frames for both the embedded player and PDF.
+    p = Paper()
+    p.poster = True
+    if i == 0:
+        p.text(82, 111, "跨行业压缩测试", 65, INK, "h")
+        p.text(1838, 111, "接收端已有旧版", 45, G, "h", "r")
+        p.ruler(82, 200, 1756, 130)
+        industries(p, 5)
+        p.rule(82, 929, 1838, 929, RULE, 2)
+        p.text(960, 1002, "通用方法要能根据文件结构选择压缩策略", 48, INK, "h", "c")
+    elif i == 1:
+        payouts(p, 13.8)
+    elif i == 2:
+        steering(p, 7.8)
+    else:
+        dual(p, 12.9)
+    return p.render()
+
+
+def deck_artwork(folder):
+    """Recompose the film's geometric art at print resolution, without any slide text."""
+    p = Paper()
+    for i, draw in enumerate((car, cloud, branch)):
+        y = 222 + 330 * i
+        draw(p, 191, y, 4)
+        p.line(
+            [
+                (370, y),
+                (444 + 55 * abs(i - 1), y),
+                (444 + 55 * abs(i - 1), 552 + (i - 1) * 79),
+                (723, 552 + (i - 1) * 79),
+            ],
+            G,
+            6,
+        )
+        p.dot(370, y, G, 8)
+    engine(p, 920, 552, 266, 1.55)
+    p.im.crop(xy((0, 0, 1280, 1080))).save(folder / "cover.png")
+    p = Paper()
+    p.mark(0, 0, 100)
+    p.im.crop(xy((0, 0, 92, 97))).save(folder / "mark.png")
+    p = Paper()
+    document(p, 194, 270, "list", INK, 1.48)
+    document(p, 564, 270, "list", G, 0.84)
+    p.rule(361, 270, 426, 270, INK, 10)
+    p.rule(394, 237, 394, 303, INK, 10)
+    arrow(p, 684, 270, 844, G, 8)
+    document(p, 1040, 270, "list", G, 1.48)
+    p.circle(1142, 388, 62, G)
+    p.check(1142, 388, WHITE, 30)
+    p.ruler(74, 520, 1133, 90)
+    p.im.crop(xy((0, 0, 1280, 600))).save(folder / "update.png")
+
+
 def wipe(previous, current, idx):
-    """Six disjoint horizontal crops. The moving plumb edge is opaque paper."""
-    x = round(mix(-54, W + 54, smooth(idx + 1, 0, 7)))
+    """Ten disjoint horizontal crops. The moving plumb edge is opaque paper."""
+    x = round(mix(-54, W + 54, smooth(idx + 1, 0, TRANSITION + 1)))
     result = previous.copy()
     if x > 0:
         result.paste(current.crop((0, 0, x, H)), (0, 0))
@@ -1079,7 +919,7 @@ def get_frame(i, n):
     draw(p, t)
     image = p.render()
     offset = n - round(start * FPS)
-    if j and offset < 6:
+    if j and offset < TRANSITION:
         old = Paper()
         cuts[j - 1][1](old, start - 1 / FPS)
         return wipe(old.render(), image, offset)
@@ -1087,13 +927,7 @@ def get_frame(i, n):
 
 
 def path(i, poster=False):
-    return OUT / (
-        ("poster" if poster else "anim")
-        + str(i + 1)
-        + "_"
-        + NAMES[i]
-        + (".png" if poster else ".mp4")
-    )
+    return OUT / (f"poster{i + 1}.png" if poster else f"anim{i + 1}_{NAMES[i]}.mp4")
 
 
 def encoder(target, audio=None):
@@ -1123,7 +957,7 @@ def encoder(target, audio=None):
         "-threads",
         "4",
         "-crf",
-        "21",
+        "17",
         "-preset",
         "medium",
         "-profile:v",
@@ -1161,9 +995,7 @@ def probe(target, seconds, sound=False):
         )
     )
     vs = [s for s in data["streams"] if s["codec_type"] == "video"]
-    assert len(vs) == 1 and sum(
-        s["codec_type"] == "audio" for s in data["streams"]
-    ) == int(sound)
+    assert len(vs) == 1 and sum(s["codec_type"] == "audio" for s in data["streams"]) == int(sound)
     v = vs[0]
     expect = {
         "codec_name": "h264",
@@ -1179,6 +1011,10 @@ def probe(target, seconds, sound=False):
     }
     assert all(v[k] == a for k, a in expect.items()), v
     assert float(v["duration"]) == seconds
+    if sound:
+        audio = next(s for s in data["streams"] if s["codec_type"] == "audio")
+        assert audio["codec_name"] == "aac" and int(audio["sample_rate"]) == 48000 and audio["channels"] == 2
+        assert abs(float(audio["duration"]) - seconds) < 0.001
     atoms = []
     with target.open("rb") as f:
         while hdr := f.read(8):
@@ -1197,122 +1033,42 @@ def probe(target, seconds, sound=False):
     )
 
 
-def print_still(i):
-    """Poster plates reuse the animated instruments with their final values.
-
-    Replace the time-dependent narration and counters with earlier evidence
-    that a reader of the print edition would otherwise miss.
-    """
-    p = Paper()
-    if i == 0:
-        caliper(p, 11.9)
-        p.box(0, 0, W, 307, P)
-        p.text(86, 91, "SmolLM2-135M BF16", 59, INK, "a")
-        p.text(1834, 91, "Base → SFT", 42, SUB, "m", "r")
-        p.rule(86, 163, 1834, 163, INK, 2)
-        p.text(86, 235, "全文件无损实测", 42, INK, "h")
-        p.text(1834, 235, "Apache-2.0", 35, SUB, "m", "r")
-        p.box(0, 846, W, H, P)
-        for k, (x, lab, v) in enumerate(
-            (
-                (86, "单核编码", "320.3 MB/s"),
-                (678, "单核解码", "289.5 MB/s"),
-                (1272, "冷端解码器估算", "0.15%"),
-            )
-        ):
-            p.text(x, 909, lab, 35, SUB, "h")
-            p.text(x, 994, v, 48, INK, "b")
-    elif i == 1:
-        payouts(p, 13.9)
-        p.box(0, 0, W, 252, P)
-        p.box(86, 41, 1834, 200, BLACK)
-        p.text(126, 120, "SHA-256", 44, BONE, "b")
-        p.text(459, 120, "e149ceda…", 43, BONE, "m")
-        p.text(844, 120, "→", 48, BONE, "m")
-        p.text(977, 120, "a8184195…", 43, ERR, "b")
-        p.text(1792, 120, "拒收", 47, ERR, "h", "r")
-        p.box(0, 927, W, H, P)
-        p.rule(86, 944, 1834, 944, RULE)
-        p.text(86, 1009, "单轮过拟合", 36, SUB, "h")
-        p.text(1834, 1009, "min(12%, 8%) = 8% < 10%", 40, INK, "m", "r")
-    elif i == 2:
-        reservoir(p, 4.88)
-        p.box(0, 0, W, 252, P)
-        p.text(86, 91, "拆钱包测试", 56, INK, "h")
-        p.text(1834, 91, "10,000 TAO", 44, SUB, "b", "r")
-        p.rule(86, 163, 1834, 163, INK, 2)
-        p.box(65, 251, 1070, 927, P)
-        p.box(0, 927, W, H, P)
-        p.text(86, 281, "1 × 10,000 TAO", 40, SUB, "m")
-        p.text(1001, 281, "100 × 100 TAO", 40, SUB, "m", "r")
-        p.box(87, 370, 241, 524, STONE[3])
-        for j in range(100):
-            x, y = 820 + 18 * (j % 10), 358 + 18 * (j // 10)
-            p.box(x, y, x + 14, y + 14, G)
-        p.rule(277, 449, 787, 449, RULE, 2)
-        p.box(360, 377, 710, 534, P)
-        p.text(532, 403, "AI 总预算", 35, SUB, "h", "c")
-        p.text(532, 483, "20.00%", 62, G, "b", "c")
-        p.rule(86, 619, 1004, 619, RULE)
-        p.text(86, 715, "预算偏差", 43, SUB, "h")
-        p.text(86, 845, "0.000000%", 104, G, "b")
-        p.box(1180, 338, 1850, 480, P)
-        p.box(1198, 370, 1458, 480, G)
-        p.box(1198, 317, 1458, 370, PALE)
-        p.text(1510, 374, "单域专项", 35, G, "h")
-        p.text(1510, 434, "≤20%", 49, G, "b")
-        p.rule(86, 944, 1834, 944, RULE)
-        p.text(86, 1009, "先按方向合计，再算预算", 39, INK, "h")
-        p.text(1834, 1009, "每届最多调整 5 个百分点", 35, SUB, "c", "r")
-    else:
-        yuma(p, 12.95)
-        p.box(0, 0, W, 252, P)
-        p.text(86, 91, "Yuma 结算", 56, INK, "h")
-        p.text(1834, 91, "NetUID 2  /  v502", 41, SUB, "b", "r")
-        p.rule(86, 163, 1834, 163, INK, 2)
-        p.box(0, 919, W, H, P)
-        p.text(86, 1002, "权重提交   #235  /  #240", 37, SUB, "m")
-        p.text(1834, 1002, "u16  [2436, 65535]", 37, SUB, "m", "r")
-    return p.render()
-
-
 def render_animation(i):
     target = path(i)
-    staging = BUILD / target.name
-    with encoder(staging) as ff:
-        for n in range(FPS * LENGTHS[i]):
-            picture = get_frame(i, n)
-            ff.stdin.write(picture.tobytes())
-        ff.stdin.close()
-        if ff.wait():
-            raise RuntimeError(target)
-    result = probe(staging, LENGTHS[i])
-    staging.replace(target)
-    print_still(i).save(path(i, True))
-    print(result, flush=True)
+    with tempfile.TemporaryDirectory(prefix="diffgolf-") as tmp:
+        staging = Path(tmp) / target.name
+        with encoder(staging) as ff:
+            assert ff.stdin is not None
+            for n in range(FPS * LENGTHS[i]):
+                ff.stdin.write(get_frame(i, n).tobytes())
+            ff.stdin.close()
+            if ff.wait():
+                raise RuntimeError(target)
+        result = probe(staging, LENGTHS[i])
+        shutil.move(staging, target)
+        print_still(i).save(path(i, True))
+        print(result, flush=True)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--proof", action="store_true")
     ap.add_argument("--posters", action="store_true")
-    ap.add_argument(
-        "--only", type=int, nargs="+", choices=range(1, 5), default=[1, 2, 3, 4]
-    )
+    ap.add_argument("--only", type=int, nargs="+", choices=range(1, 5), default=[1, 2, 3, 4])
     args = ap.parse_args()
     preflight()
-    BUILD.mkdir(exist_ok=True)
     OUT.mkdir(exist_ok=True)
     ids = [j - 1 for j in args.only]
     if args.posters:
         for i in ids:
             print_still(i).save(path(i, True))
     elif args.proof:
+        folder = VERIFY / "proof"
+        folder.mkdir(parents=True, exist_ok=True)
         for i in ids:
-            for n in range(0, LENGTHS[i] * 30, 15):
-                get_frame(i, n).resize((768, 432)).save(
-                    BUILD / f"proof{i + 1}-{n:03d}.png"
-                )
+            print_still(i).resize((960, 540)).save(folder / f"poster{i + 1}.png")
+            for n in range(0, LENGTHS[i] * FPS, 15):
+                get_frame(i, n).resize((768, 432)).save(folder / f"proof{i + 1}-{n:03d}.png")
     else:
         with ProcessPoolExecutor(max_workers=3) as pool:
             list(pool.map(render_animation, ids))

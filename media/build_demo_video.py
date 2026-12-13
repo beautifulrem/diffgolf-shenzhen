@@ -9,29 +9,33 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
+import tempfile
 import wave
 from pathlib import Path
 
 import numpy as np
 from build_animations import (
     BLACK,
-    BONE,
-    BUILD,
     FPS,
-    HAIR,
     HOME,
     INK,
     LENGTHS,
-    LIVE,
+    PALE,
     RULE,
     SCENES,
     SUB,
+    TRANSITION,
+    VERIFY,
     G,
     H,
     Paper,
     W,
+    arrow,
+    document,
     encoder,
+    engine,
     get_frame,
     go,
     mix,
@@ -45,80 +49,68 @@ from PIL import Image
 
 TOTAL = 66
 MOVIE = HOME / "diffgolf_shenzhen_demo.mp4"
-START = (4, 16, 30, 43, 56)
-CUE = "让全球开发者与 AI，竞速打造更省流量的无损压缩算法"
+START = (5, 17, 31, 44, 57)
+assert all(b - a == d for a, b, d in zip(START, START[1:], LENGTHS))
+
+
+def title(p):
+    p.text(90, 94, "2026  Shenzhen Proof of Intelligence AI Ideathon", 32, SUB, "h")
+    p.text(1830, 94, "TRACK 1    /    BUILD A SUBNET", 29, SUB, "m", "r")
+    p.rule(90, 150, 1830, 150, RULE, 2)
+    p.ruler(90, 945, 1740, 148)
 
 
 def intro(t):
     p = Paper()
-    p.text(90, 89, "TRACK 1    /    BUILD A SUBNET", 29, SUB, "m")
-    p.text(1830, 89, "2026-12-13    深圳", 29, SUB, "m", "r")
-    p.rule(90, 147, 1830, 147, RULE)
-    p.mark(380, 357, 222, go(t, 0, 1.31))
-    p.text(673, 477 + 38 * (1 - go(t, 0, 1.18)), "Diffgolf", 226, INK, "a")
-    p.text(960, 692 + 40 * (1 - go(t, 0.12, 1.22)), CUE, 48, INK, "h", "c")
-    p.ruler(90, 929, 1740, 150, RULE, go(t, 0, 1.62))
-    x = mix(1814, 992, go(t, 0.17, 2.36))
-    p.poly([(x - 15, 901), (x + 15, 901), (x, 925)], G)
-    p.rule(x, 931, x, 974, G, 4)
+    title(p)
+    p.mark(100, 324, 142, 0.67 + 0.33 * go(t, 0, 1.2))
+    p.text(298, 402 + 17 * (1 - go(t, 0, 1.1)), "Diffgolf", 165, INK, "a")
+    p.text(90, 604, "更新文件，能不能只传变化的部分？", 54, INK, "h")
+    p.text(90, 721, "无损增量压缩让接收端原样还原新版", 41, G, "h")
+    document(p, 1222, 490, "list", INK, 1.12)
+    p.text(1222, 729, "已有旧版", 39, INK, "h", "c")
+    k = smooth(t, 0.45, 1.64)
+    if k:
+        x = mix(1275, 1458, k)
+        document(p, x, 502 - 100 * (1 - k), "list", G, 0.46)
+    if t > 1.25:
+        p.text(1358, 495, "+", 51, INK, "b", "c")
+        p.text(1458, 729, "小补丁", 39, G, "h", "c")
+    arrow(p, 1532, 495, 1532 + 78 * smooth(t, 1.56, 2.22))
+    if t > 1.99:
+        document(p, 1745, 490 + 40 * (1 - go(t, 2, 2.7)), "list", G, 1.12)
+        p.text(1745, 729, "完整新版", 39, G, "h", "c")
+        if t > 2.56:
+            p.circle(1816, 589, 40, G)
+            p.check(1816, 589, PALE, 20)
     return p.render()
 
 
 def finale(t):
     p = Paper()
-    p.mark(90, 71, 60)
-    p.text(173, 105, "Diffgolf", 48, INK, "a")
-    p.text(1830, 105, "SHENZHEN    /    2026", 29, SUB, "m", "r")
-    p.rule(90, 176, 1830, 176, RULE)
-    # The 158 px film strip remains below the 15 percent dark-area limit.
-    for j, (x, label, value) in enumerate(
-        (
-            (90, "269 MB 实测再省", "8.1%"),
-            (708, "拆百钱包误差", "0"),
-            (1306, "官方本地链 Yuma 闭环", "30 笔"),
-        )
+    p.mark(90, 67, 67)
+    p.text(185, 105, "Diffgolf", 53, INK, "a")
+    p.text(1830, 105, "Bittensor 自适应子网    /    深圳", 32, SUB, "h", "r")
+    p.rule(90, 175, 1830, 175, RULE, 2)
+    engine(p, 1460, 525, 280, 1.55 + smooth(t, 0, 5) * 1.14)
+    p.text(100, 362, "下一道题，来自行业需求", 74, INK, "h")
+    for j, copy in enumerate(
+        ("支持者用 TAO 引导出题方向", "开发者比赛，寻找跨行业通用的压缩方法", "本地链通过 Yuma 结算，结果可核对")
     ):
-        if j:
-            p.rule(x - 66, 272, x - 66, 521, HAIR, 2)
-        q = go(t, j * 0.26, 0.82 + j * 0.26)
-        p.text(x, 293, label, 37, SUB, "h")
-        if q:
-            p.text(x, 442 + (1 - q) * 51, value, 104, G if not j else INK, "b")
-    p.ruler(90, 625, 1740, 150, RULE, go(t, 0.35, 1.86), -1)
-    p.box(0, 706, 1920, 864, BLACK)
-    q = smooth(t, 1.35, 2.03)
-    p.text(
-        960,
-        mix(784, 748, q),
-        "今天我们公开最强基线；",
-        round(mix(57, 39, q)),
-        BONE,
-        "h",
-        "c",
-    )
-    if t > 1.88:
-        q = smooth(t, 1.88, 3.01)
-        row = Paper()
-        row.box(0, 706, 1920, 864, BLACK)
-        words = [
-            ("明天任何人或 AI 只要在未来数据上", BONE),
-            ("多省下字节", LIVE),
-            ("，奖励就归你。", BONE),
-        ]
-        from build_animations import S, font
-
-        pos = (W - sum(font("h", 48).getlength(s) / S for s, _ in words)) / 2
-        for s, c in words:
-            row.text(pos, 817, s, 48, c, "h")
-            pos += font("h", 48).getlength(s) / S
-        edge = round(q * W) * S
-        p.im.paste(row.im.crop((0, 781 * S, edge, 864 * S)), (0, 781 * S))
-    p.text(90, 970, "Beautifulremi", 33, INK, "a")
-    p.text(1830, 970, "TRACK 1    /    BUILD A SUBNET", 28, SUB, "m", "r")
+        k = go(t, 0.38 + j * 0.91, 1.23 + j * 0.91)
+        if k:
+            y = 511 + 105 * j
+            p.check(125, y, G, 20 * k)
+            p.text(182, y + 25 * (1 - k), copy, 46, SUB, "h")
+    p.ruler(90, 879, 1740, 144, RULE, go(t, 1.5, 4), -1)
+    k = smooth(t, 3.34, 4.17)
+    p.box(0, H - 158 * k, W, H, BLACK)
+    if k > 0.89:
+        p.text(960, 1004, "我们公开现有纪录，邀请你用新数据来挑战", 53, PALE, "h", "c")
     return p.render()
 
 
-def soundtrack():
+def soundtrack(work):
     # Short, dry metal/wood transients. Low-level felt-piano overtones follow
     # the meter, with the last chord allowed to ring out into the end hold.
     sr = 48000
@@ -131,36 +123,28 @@ def soundtrack():
         t = np.arange(size) / sr
         a = 2 * np.pi * hz * t
         voice = (
-            np.sin(a)
-            + 0.34 * np.sin(2.003 * a) * np.exp(-t / decay)
-            + 0.16 * np.sin(3.01 * a) * np.exp(-2 * t / decay)
+            np.sin(a) + 0.34 * np.sin(2.003 * a) * np.exp(-t / decay) + 0.16 * np.sin(3.01 * a) * np.exp(-2 * t / decay)
         )
         if metal:
-            voice += rng.normal(0, 0.46, size) * np.exp(-t / 0.007) + 0.2 * np.sin(
-                5.24 * a
-            )
-        voice *= (
-            vol * (1 - np.exp(-t / (0.0007 if metal else 0.014))) * np.exp(-t / decay)
-        )
-        mixdown[ii : ii + size] += voice[:, None] * np.sqrt(
-            [0.5 - pan / 2, 0.5 + pan / 2]
-        )
+            voice += rng.normal(0, 0.46, size) * np.exp(-t / 0.007) + 0.2 * np.sin(5.24 * a)
+        voice *= vol * (1 - np.exp(-t / (0.0007 if metal else 0.014))) * np.exp(-t / decay)
+        mixdown[ii : ii + size] += voice[:, None] * np.sqrt([0.5 - pan / 2, 0.5 + pan / 2])
 
     for j, (start, chord) in enumerate(
         (
             (0, (50, 57, 64, 66)),
-            (4, (47, 54, 62, 66)),
+            (5, (47, 54, 62, 66)),
             (10, (43, 55, 62, 69)),
-            (16, (45, 57, 60, 64)),
+            (17, (45, 57, 60, 64)),
             (21.5, (47, 54, 62, 66)),
             (26.5, (50, 57, 61, 66)),
-            (30, (43, 55, 62, 66)),
+            (31, (43, 55, 62, 66)),
             (35, (45, 52, 61, 64)),
             (39.5, (47, 54, 62, 69)),
-            (43, (43, 55, 59, 66)),
+            (44, (43, 55, 59, 66)),
             (47, (45, 52, 61, 64)),
             (51, (47, 54, 62, 66)),
-            (56, (43, 55, 62, 69)),
+            (57, (43, 55, 62, 69)),
             (59, (45, 52, 61, 64)),
             (62, (50, 57, 64, 66)),
         )
@@ -173,44 +157,47 @@ def soundtrack():
                 1.1 if k == 0 else 0.85,
                 (k - 1.5) * 0.21,
             )
-    for at in START:
+    for at in (*START, 10.4, 19.6, 24, 39.1, 49.7):
         for n in range(6):
             hit(at + n / 30, 560 + n * 111, 0.052, 0.012, -0.65 + n * 0.24, True)
+    # Metal stops line up with the jaws, bit flip, two changes of mix and payouts.
     for at in (
-        1.24,
-        7.03,
-        8,
-        10.61,
-        11.55,
-        12.5,
-        13.45,
-        17.16,
-        18.62,
-        20.35,
-        24.1,
-        25.23,
-        26.62,
-        28.94,
-        31.19,
-        32.7,
-        34.27,
-        35.82,
-        38.14,
-        39.6,
-        42,
-        44.21,
-        45.3,
-        46.45,
-        47.4,
-        49.84,
-        51.75,
-        52.95,
-        54.6,
-        58,
+        1.63,
+        2.56,
+        6.66,
+        8.89,
+        11.27,
+        12.68,
+        14.26,
+        14.75,
+        17.7,
+        18.66,
+        21.1,
+        22.35,
+        24.51,
+        26.45,
+        28.91,
+        31.9,
+        32.81,
+        34.82,
+        37.47,
+        39.9,
+        41.55,
+        45.7,
+        46.72,
+        49.96,
+        51.12,
+        52.37,
+        53.57,
+        54.13,
+        57.7,
+        58.61,
+        59.52,
+        61.17,
     ):
-        hit(at, 225, 0.16, 0.038, 0.05, True)
-        hit(at + 0.021, 900, 0.08, 0.028, -0.15, True)
-    for at in (10.57, 11.51, 12.48, 13.43, 19.2, 36.64):
+        hit(at, 225, 0.13, 0.038, 0.05, True)
+        hit(at + 0.021, 900, 0.055, 0.028, -0.15, True)
+    for at in (11.79, 13.21, 33.58, 36.28, 40.15):
         for n in range(11):
             hit(
                 at + 0.59 * (n / 10) ** 1.6,
@@ -221,12 +208,10 @@ def soundtrack():
                 True,
             )
     mixdown[-sr:] *= np.linspace(1, 0, sr)[:, None]
-    out = BUILD / "score.wav"
+    out = work / "score.wav"
     with wave.open(str(out), "wb") as f:
         f.setparams((2, 2, sr, 0, "NONE", ""))
-        f.writeframes(
-            (mixdown * 24000 / np.max(np.abs(mixdown))).astype("<i2").tobytes()
-        )
+        f.writeframes((mixdown * 20400 / np.max(np.abs(mixdown))).astype("<i2").tobytes())
     return out
 
 
@@ -257,25 +242,25 @@ def decode(file, small=False):
 
 def chapters():
     static = intro(3)
-    for j in range(120):
-        yield intro(j / FPS) if j < 72 else static
+    for j in range(START[0] * FPS):
+        yield intro(j / FPS) if j < 90 else static
     for i in range(4):
         yield from decode(path(i))
     static = finale(7)
-    for j in range(300):
-        yield finale(j / FPS) if j < 100 else static
+    for j in range((TOTAL - START[-1]) * FPS):
+        yield finale(j / FPS) if j < 151 else static
 
 
-def make():
-    target = BUILD / MOVIE.name
+def make(work):
+    target = work / MOVIE.name
     refs = {}
-    with encoder(target, soundtrack()) as ff:
+    with encoder(target, soundtrack(work)) as ff:
         previous = last = None
         for n, frame in enumerate(chapters()):
             if n % FPS == 0 and n // FPS in START:
                 previous = last
             last = frame
-            if n // FPS in START and n % FPS < 6:
+            if n // FPS in START and n % FPS < TRANSITION:
                 frame = wipe(previous, frame, n % FPS)
                 refs[n] = np.array(frame.convert("L"))
             ff.stdin.write(frame.tobytes())
@@ -284,7 +269,7 @@ def make():
             raise RuntimeError(target)
     assert n + 1 == FPS * TOTAL
     probe(target, TOTAL, True)
-    target.replace(MOVIE)
+    shutil.move(target, MOVIE)
     return refs
 
 
@@ -292,33 +277,36 @@ def verify(frames, refs):
     frames.mkdir(parents=True, exist_ok=True)
     for i, seq in enumerate(SCENES):
         for sec, _ in seq[1:]:
-            for offset in range(6):
+            for offset in range(TRANSITION):
                 n = round(sec * FPS) + offset
                 refs[n + FPS * START[i]] = np.array(get_frame(i, n).convert("L"))
     shots = {
         round(t * FPS)
         for t in (
-            2.5,
-            7.45,
-            10.3,
-            15.35,
-            18.98,
-            21.1,
-            23,
-            29.5,
-            32.8,
-            36.7,
-            38.96,
-            42.5,
-            46.7,
-            49.5,
-            55.55,
-            57.75,
+            0,
+            3.5,
+            6.2,
+            9.67,
+            11.93,
+            15.45,
+            19.21,
+            21.5,
+            23.55,
+            25.6,
+            30.5,
+            33.1,
+            35.2,
+            38.73,
+            42.7,
+            48.98,
+            52.3,
+            56.5,
+            60.25,
             62.5,
-            65.5,
+            65.96,
         )
     }
-    shots.update(n for n in refs if n % 6 == 2)
+    shots.update(n for n in refs if n % FPS == 4)
     errors = []
     stat = []
     for n, frame in enumerate(decode(MOVIE)):
@@ -326,27 +314,39 @@ def verify(frames, refs):
         stat.append([float(y.mean()), float(y.std())])
         if n in refs:
             diff = np.abs(y.astype("int16") - refs[n])
-            errors.append(
-                [n, round(float(diff.mean()), 4), round(float(np.mean(diff > 44)), 6)]
-            )
+            errors.append([n, round(float(diff.mean()), 4), round(float(np.mean(diff > 44)), 6)])
         if n in shots:
             frame.save(frames / f"frame_{n:04d}.png")
-    assert (
-        len(stat) == FPS * TOTAL
-        and min(s[0] for s in stat) > 145
-        and min(s[1] for s in stat) > 7
-    )
-    assert len(errors) == len(refs) and all(
-        e[1] < 3 and e[2] < 0.004 for e in errors
-    ), errors
+    assert len(stat) == FPS * TOTAL and min(s[0] for s in stat) > 145 and min(s[1] for s in stat) > 7
+    assert len(errors) == len(refs) and all(e[1] < 3 and e[2] < 0.004 for e in errors), errors
     files = [probe(path(i), LENGTHS[i]) for i in range(4)] + [probe(MOVIE, TOTAL, True)]
     for i in range(4):
         assert Image.open(path(i, True)).size == (W, H)
-        levels = [
-            np.asarray(img.convert("L")).mean() for img in decode(path(i), small=True)
-        ]
+        levels = [np.asarray(img.convert("L")).mean() for img in decode(path(i), small=True)]
         assert min(levels) > 145 and len(levels) == FPS * LENGTHS[i]
+    raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(MOVIE), "-vn", "-f", "f32le", "-"])
+    samples = np.frombuffer(raw, dtype="<f4").reshape(-1, 2)
+    peak = float(np.max(np.abs(samples)))
+    assert peak < 1 and len(samples) >= 48000 * TOTAL
+    assert min(np.std(part) for part in np.array_split(samples, TOTAL)) > 0.0001
+    loudness = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(MOVIE), "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stderr.rsplit("Summary:", 1)[1]
+    lufs = float(loudness.split("I:", 1)[1].split()[0])
+    true_peak = float(loudness.split("Peak:", 1)[1].split()[0])
+    assert true_peak < -1 and -22 < lufs < -14
     report = {
+        "integrated_lufs": lufs,
+        "true_peak_dbtp": true_peak,
+        "audio_sample_rate": 48000,
+        "channels": 2,
+        "peak_dbfs": round(float(20 * np.log10(peak)), 2),
+        "chapter_starts": START,
+        "animation_frames_checked": sum(LENGTHS) * FPS,
+        "poster_bytes": [path(i, True).stat().st_size for i in range(4)],
         "files": files,
         "frames_checked": len(stat),
         "min_mean_luma": min(s[0] for s in stat),
@@ -362,8 +362,8 @@ def verify(frames, refs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--frames", type=Path, default=HOME / "preview_frames")
+    parser.add_argument("--frames", type=Path, default=VERIFY / "film")
     options = parser.parse_args()
-    BUILD.mkdir(exist_ok=True)
     preflight()
-    verify(options.frames, make())
+    with tempfile.TemporaryDirectory(prefix="diffgolf-film-") as tmp:
+        verify(options.frames, make(Path(tmp)))

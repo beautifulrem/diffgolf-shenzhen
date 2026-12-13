@@ -153,8 +153,48 @@
     }
     .reset-btn:hover { color: var(--ink); border-color: var(--ink); background: var(--bg-paper); }
 
+    /* Compact 1-Row Visual Story Ribbon (Icons > Words, Zero AI Slop) */
+    .story-ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+    }
+    .sr-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .sr-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      background: var(--bg-paper);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .sr-chip small { font-weight: 500; color: var(--ink-muted); font-size: 11px; }
+    .sr-chip.is-brand {
+      background: var(--brand-bg);
+      border-color: var(--brand-rule);
+      color: var(--brand);
+    }
+    .sr-chip.is-ochre {
+      background: var(--ochre-bg);
+      border-color: var(--ochre-rule);
+      color: var(--ochre);
+    }
+    .sr-arrow { color: var(--rule-strong); font-family: var(--font-mono); font-size: 13px; flex-shrink: 0; }
+
     /* Workspace Container */
-    .container { max-width: 1640px; margin: 0 auto; padding: 18px 28px 30px; }
+    .container { max-width: 1640px; margin: 0 auto; padding: 14px 28px 28px; }
     .panel { display: none; }
     .panel.active { display: block; }
 
@@ -700,6 +740,34 @@
   </header>
 
   <main class="container">
+    <!-- Compact Visual Story Ribbon: 3 Industries -> Universal Meta-Method -> Adaptive TAO Steering -->
+    <div class="story-ribbon" aria-label="Diffgolf 核心故事线">
+      <div class="sr-group">
+        <span class="sr-chip">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M2.5 10.5h11l-1.2-3.5a1.5 1.5 0 0 0-1.4-1H5.1a1.5 1.5 0 0 0-1.4 1l-1.2 3.5Z"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="11.2" cy="12" r="1.1"/><path d="M6 3.5a3 3 0 0 1 4 0"/></svg>
+          车载 OTA / IoT <small>省蜂窝流量</small>
+        </span>
+        <span class="sr-chip">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="2.5" y="2.5" width="11" height="4.2" rx="1"/><rect x="2.5" y="9.3" width="11" height="4.2" rx="1"/><circle cx="5" cy="4.6" r="0.6" fill="currentColor"/><circle cx="5" cy="11.4" r="0.6" fill="currentColor"/></svg>
+          模型托管平台 <small>省流量+PB存储</small>
+        </span>
+        <span class="sr-chip">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="2" y="5" width="4.5" height="6" rx="0.8"/><rect x="10.5" y="2" width="3.5" height="3.5" rx="0.6"/><rect x="10.5" y="6.3" width="3.5" height="3.5" rx="0.6"/><rect x="10.5" y="10.5" width="3.5" height="3.5" rx="0.6"/><path d="M6.5 8h4M8.5 8V3.7h2M8.5 8v4.2h2"/></svg>
+          闭源大模型后训练 <small>基模→SFT/RL差分</small>
+        </span>
+      </div>
+      <span class="sr-arrow">→</span>
+      <span class="sr-chip is-brand">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.2h7M2.5 8h5.2M2.5 11.8h3.6M12.5 2.5v11"/></svg>
+        通用无损压缩元方法 <small style="color:var(--brand)">100% SHA-256</small>
+      </span>
+      <span class="sr-arrow">→</span>
+      <span class="sr-chip is-ochre">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 8l3-3M8 2.5v1.6"/></svg>
+        质押 TAO 调高本域考题占比 <small style="color:var(--ochre)">70%通用锁死 · ≤30%定向</small>
+      </span>
+    </div>
+
     <!-- ==================== TAB 1: REAL COMPRESSION & TAMPER CATCH ==================== -->
     <section id="tab-challenge" class="panel active">
       <div class="cue-bar">
@@ -1029,13 +1097,12 @@
       </summary>
       <div class="drawer-grid">
         <div class="drawer-col">
-          <h4>1. 官方 Subtensor Localnet 实链验证（30 笔交易全通）</h4>
-          在官方 Rao Foundation <code>Subtensor Localnet (spec_version=502)</code> 上通过 <code>./subnet/run_localnet_e2e.sh</code> 完成建网（<code>NetUID 2</code>）、<code>TrimSubnet(128)</code> + 双机制 <code>[58981, 6554]</code>、无 Axon 通道承诺与 Yuma 共识结算：
+          <h4>1. 官方 Subtensor Localnet 双套 30 笔实链验证</h4>
+          在官方 Rao Foundation <code>Subtensor Localnet (spec_version=502)</code> 完成 <code>NetUID 2</code> 建网、<code>TrimSubnet(128)</code> + 双机制 <code>[58981, 6554]</code>、免养机链上承诺与 Yuma 共识结算：
           <div class="chain-strip-mini">
-            UID 3 (ULP_ZigZag)  → <span class="h-ok">96.416% (3.953 α)</span><br/>
-            UID 2 (BitX 基线)   → 3.583% (0.147 α)<br/>
-            UID 4 (1-bit 篡改)  → <span class="h-bad">0.000% (0.000 α)</span><br/>
-            UID 0 (Owner 热钥)  → 0.000% (零罚没)
+            实证① 单轨 BF16：ULP <span class="h-ok">96.42% (3.953 α)</span> · BitX 3.58% · 1-bit 篡改 <span class="h-bad">0.000 α</span><br/>
+            实证② 异质双机制 (90% .whl / 10% BF16)：总 Alpha 对账 <span class="h-ok">90.36% / 9.64%</span> (误差 0.0000%)<br/>
+            Owner 热钥 (UID 0)：0.000 α（双机制回拨，零 MinerBurned 罚没）
           </div>
         </div>
         <div class="drawer-col">

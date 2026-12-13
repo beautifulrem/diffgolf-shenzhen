@@ -1,9 +1,7 @@
-"""Build the Shenzhen pitch in place, with videos and native speaker notes.
+"""Build the editable Chinese pitch, click-to-play films, PDF and nine HD proofs.
 
-Run from the repository root after media/build_animations.py:
-    uv run --no-project python presentation/build_deck.py --pdf
-Needs python-pptx, Pillow, macOS fonts, LibreOffice and Poppler. Use --previews
-to redirect the nine 1920 x 1080 renders. No network access required.
+Run after both media builders. Use --pdf for print export. All staging stays
+in a temporary directory. The PowerPoint and PDF share one slide layout.
 """
 
 from __future__ import annotations
@@ -11,780 +9,384 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import posixpath
 import shutil
 import subprocess
+import sys
 import tempfile
-import zipfile
+from copy import deepcopy
+from itertools import chain, combinations
 from pathlib import Path
-from xml.etree import ElementTree as ET
+from zipfile import ZIP_DEFLATED, ZipFile
 
+import lxml.etree as ET
 from PIL import Image
-from pptx import Presentation
-from pptx.dml.color import RGBColor
-from pptx.enum.shapes import MSO_SHAPE
-from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
-from pptx.oxml.xmlchemy import OxmlElement
-from pptx.util import Pt
 
 ROOT = Path(__file__).resolve().parent
-BUILD = ROOT / ".build"
-ANIM = ROOT.parent / "media/animations"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT.parent / "media"))
+import build_animations as film
+import track_evidence as ev
+
 FILE = ROOT / "Diffgolf_Shenzhen_Deck.pptx"
-FONTDIR = Path("/System/Library/Fonts")
-PING = next(
-    f
-    for f in [
-        FONTDIR / "PingFang.ttc",
-        *Path("/System/Library/AssetsV2").glob(
-            "com_apple_MobileAsset_Font*/*/AssetData/PingFang.ttc"
-        ),
-    ]
-    if f.is_file()
+RUNTIME = Path(
+    os.environ.get("DIFFGOLF_RUNTIME", Path.home() / ".cache/codex-runtimes/codex-primary-runtime/dependencies")
 )
-NAMES = ("silo_caliper", "tamper_m3", "demand_pool", "localnet_yuma")
-PF, AV, MN = "PingFang SC", "Avenir Next", "Menlo"
-P = "F6F4EF"
-WHITE = "FFFFFF"
-PALE = "ECE9E1"
-HAIR = "DDD9CE"
-RULE = "B8B3A6"
-INK = "121417"
-SUB = "494E57"
-QUIET = "787D86"
-G = "0B6B52"
-R = "C83226"
-O = "A65E0A"
-BLACK = "14171C"
-BONE = "F2F0EA"
-LIVE = "38C19A"
-STONES = ("DFDCD3", "B8B4AA", "8C887E", "3A3E46")
-CUE = "让全球开发者与 AI，竞速打造更省流量的无损压缩算法"
-DURATIONS = (12, 25, 25, 23, 70, 25)
-assert sum(DURATIONS) == 180
-LOCAL = json.loads((ROOT.parent / "docs/localnet_e2e_evidence.json").read_text())
-assert LOCAL["extrinsics_count"] == 30 and all(LOCAL["assertions"].values())
-SOURCES = "docs/FACTS.md"
-LOG = "docs/localnet_e2e_evidence.json"
-NOTES = [
-    (
-        [
-            "各位评委好，我是 Beautifulremi。Diffgolf 让全球开发者和 AI 一起比赛。谁能让模型和软件更新少传字节，还能原样还原，谁就拿奖。"
-        ],
-        [SOURCES + " §一、§二.2"],
-    ),
-    (
-        [
-            "点左侧动画。ZipLLM 统计了 3,048 个全参微调模型。每次更新，哪怕一块里只改了一个字节，整块也没法直接复用。我们测了三对 Pythia 检查点，一千七百九十一块里，一块都没命中。",
-            "再看 SmolLM2 全文件。用有序浮点差分，比 BitX 又省了 8.1%。我们把这套办法公开，下一轮大家接着往下压。",
-        ],
-        [
-            SOURCES
-            + " §二.2。Pythia 使用固定 64 KiB 分块代理。SmolLM2 的 269,060,689 B 为完整 BF16 文件，200 KiB 冷端解码器为估算。",
-            "ULPack，arXiv:2610.14184。ZipLLM，NSDI 2026。",
-        ],
-    ),
-    (
-        [
-            "点动画。参赛者先把代码交上来，我们等新版本发布了再抽题。文件长度一样就能过关吗？看这里，只改一个比特，指纹就变了，得分归零。",
-            "照搬老冠军也拿不到新增奖励。两轮取低分，只赢一轮不够。新人两轮都把九万字节压到八万九千一百五十，就能分到这一科的 45.52%。",
-        ],
-        [
-            SOURCES
-            + " §二.4。科内建议份额按 1 − (89,150 / 90,000)⁶⁴ 计算。最终发放由链上共识与市场结算决定。"
-        ],
-    ),
-    (
-        [
-            "点动画。大厂愿意支持模型压缩，能把钱都引到这一科吗？基础研究至少留七成，专项最多三成。先按方向把钱加起来，拆一百个钱包也没用。",
-            "如果新题凑不齐二十四组，下一次调配时就把专项退回基础盘。这样能避开把空缺权重打给所有者引起的罚没。",
-        ],
-        [
-            SOURCES
-            + " §二.3–4。主网块 9,711,091 的对照是同一时点的读数。每届最多变动 5 个百分点，链上调整间隔 7,200 块。"
-        ],
-    ),
-    (
-        [
-            "前 13 秒播放动画。官方 Subtensor 本地链上，三十笔交易全部成功。Yuma 结算后，最强方案拿到 96.4% 的激励，篡改者和所有者都拿零。",
-            "接下来 3 秒按 ⌘ Tab 切到浏览器。下面三步都在本机离线复算。",
-            "接下来 20 秒，打开真机压缩，选 SmolLM2，点立即压缩并双节点验收。看两个节点的结果。这个补丁解压长度完全正确，指纹却对不上，所以它得零分。",
-            "再用 17 秒，切到破纪录分红。先选破纪录示范，新人拿到 45.52%。再点抄袭旧代码，看新增份额回到零。",
-            "最后 17 秒，切到方向与防绑架，拉高资金，再拆成一百个钱包。看这里，预算偏差是零。按 ⌘ Tab 回到演示稿。",
-        ],
-        [
-            LOG
-            + "。NetUID 2，v502。链上 UID 1 在 #235 和 #240 写入两套权重，#249 读回结算结果。双节点独立解码为离线复算演示。",
-            "30 笔包括建网、注册、提交和权重写入。终局份额取自 post_yuma_metagraph。",
-        ],
-    ),
-    (
-        [
-            "Apex 压静态文本，Gradients 做有损量化。我们做版本更新，要求每一个字节都还原。下一步先开源公测，再按节省的带宽费用分成试点，最后把双机制带上主网。",
-            "今天我们公开最强基线。明天任何人或 AI 只要在未来数据上多省下字节，奖励就归你。谢谢大家！",
-        ],
-        [
-            SOURCES + " §二.3。Apex 221795da1c91，Gradients aa1d06259af6。",
-            LOG + "。路线为后续计划。",
-        ],
-    ),
-    (
-        [
-            "1,641 对是累计样本，80.39% 只看后两季的 1,146 对。接收端已有旧文件和预装解码器，使用 Google Archive Patcher 配合 zstd 以及 debdelta。七路全试仅多省 913 B。",
-            "673 对 deb 都能双次还原，其中 367 对补丁因耗时字段导致摘要不同。小包省下的带宽费有限，下一步重点测大模型分发。",
-        ],
-        [SOURCES + " §一、§二.1。按十进制 MB 与 GB 计费。"],
-    ),
-    (
-        [
-            "S7 要求每份还原完全一致，24 组至少 21 组达标。M12 取两批较低的节省率。M3 的 d 是相对老冠军的净降幅，只有 d 为正才分走份额。",
-            "红队模拟里，256 份共因试探拿走 40.62%，四份互补变体拿走 63.93%。另一个实验让在位者逐题波动 3%，改为同题配对后，噪声收益从 50.74% 至 65.74% 降至零。前两种攻击还要靠代码去重、消融审计和注册成本处理。",
-        ],
-        [SOURCES + " §二.4。半饱和 K 为 10,000 TAO。配对打分以同题在位者为参照。"],
-    ),
-    (
-        [
-            "我们在十二组公开变换与压缩后端中筛选，解压至少每秒八十兆字节。锁定第九步的有序浮点差分加 zlib-6，测未见层与另一机构的检查点。",
-            "软件包是独立对照。裸 zstd 差分与容器对齐方案都加上 137 字节协议头，交付量分别为 8,028 和 1,801 字节。负迁移说明文件结构会改变赢家。",
-        ],
-        [SOURCES + " §二.2。SmolLM2 层 15、Pythia-14m F16 和原创 MIT wheel 样例。"],
-    ),
-]
+SKILLS = Path.home() / ".codex/plugins/cache/openai-primary-runtime/presentations"
+DURATIONS = (12, 25, 23, 23, 38, 17, 12, 12, 14)
+assert sum(DURATIONS) == 176
+FACT = "docs/FACTS.md §二."
+SINGLE = "docs/localnet_e2e_evidence.json"
+DUAL = "docs/localnet_dual_mech_evidence.json"
 
 
-def color(s):
-    return RGBColor.from_string(s)
-
-
-def element(name, **attrs):
-    e = OxmlElement(name)
-    for k, v in attrs.items():
-        e.set(k, str(v))
-    return e
-
-
-def rect(sl, x, y, w, h, c, name="Rule"):
-    sh = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Pt(x), Pt(y), Pt(w), Pt(h))
-    sh.fill.solid()
-    sh.fill.fore_color.rgb = color(c)
-    sh.line.fill.background()
-    sh.shadow.inherit = False
-    for ref in sh._element.xpath("./p:style/a:effectRef"):
-        ref.set("idx", "0")
-    sh.name = name
-    return sh
-
-
-def mark(sl, x, y, size):
-    # The six editable, solid vector elements are the 24-unit brand mark.
-    a = size / 24
-    for i, w in enumerate((16, 12, 8)):
-        rect(sl, x, y + (3 + 7 * i) * a, w * a, 3 * a, INK, "Caliper • bytes")
-    rect(sl, x + 19 * a, y, 2.5 * a, 23 * a, G, "Caliper • jaw")
-    for j in (0, 21):
-        rect(sl, x + 15 * a, y + j * a, 4 * a, 2 * a, G, "Caliper • tip")
-
-
-def write_run(par, s, size, ink, family, bold=False, baseline=0):
-    r = par.add_run()
-    r.text = s
-    r.font.name = family
-    r.font.size = Pt(size)
-    r.font.bold = bold
-    r.font.color.rgb = color(ink)
-    props = r._r.get_or_add_rPr()
-    props.set("lang", "zh-CN" if family == PF else "en-US")
-    props.set("altLang", "zh-CN")
-    if baseline:
-        props.set("baseline", str(baseline))
-    if family == PF and size >= 25:
-        props.set("spc", str(round(-size * 1.7)))
-    props.append(element("a:ea", typeface=PF))
-    props.append(element("a:cs", typeface=family))
-    return r
-
-
-def fmt(frame, txt, size, ink=INK, family=PF, bold=False, align="l"):
-    frame.clear()
-    frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
-    frame.word_wrap = False
-    frame.auto_size = MSO_AUTO_SIZE.NONE
-    frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    p = frame.paragraphs[0]
-    p.alignment = {"l": PP_ALIGN.LEFT, "r": PP_ALIGN.RIGHT, "c": PP_ALIGN.CENTER}[align]
-    p.space_before = p.space_after = Pt(0)
-    p.line_spacing = 1.0
-    if isinstance(txt, str):
-        write_run(p, txt, size, ink, family, bold)
-    else:
-        for run in txt:
-            write_run(p, *run)
-    return p
-
-
-def txt(sl, x, cy, w, s, sz=15, c=INK, f=PF, b=False, a="l", role="Label"):
-    h = sz * 1.42
-    shape = sl.shapes.add_textbox(Pt(x), Pt(cy - h / 2), Pt(w), Pt(h))
-    shape.name = role
-    return fmt(shape.text_frame, s, sz, c, f, b, a)
-
-
-def notes(sl, i):
-    frame = sl.notes_slide.notes_text_frame
-    frame.clear()
-    cues, sources = NOTES[i]
-
-    def timestamp(t):
-        return f"{t // 60}:{t % 60:02d}"
-
-    if i < 6:
-        t = sum(DURATIONS[:i])
-        timing = f"{timestamp(t)}–{timestamp(t + DURATIONS[i])}   /   {DURATIONS[i]} 秒"
-    else:
-        timing = "评委问答   /   " + "ABC"[i - 6]
-    for j, (name, lines) in enumerate(((timing, cues), ("资料来源", sources))):
-        if j:
-            frame.add_paragraph()
-            frame.add_paragraph()
-        p = frame.add_paragraph() if j else frame.paragraphs[0]
-        write_run(p, name, 13, INK, PF, True)
-        for s in lines:
-            p = frame.add_paragraph()
-            p._p.get_or_add_pPr().append(element("a:buChar", char="•"))
-            write_run(p, s, 12, SUB, PF)
-
-
-def header(sl, i, title, meta):
-    mark(sl, 35, 19, 20)
-    txt(sl, 66, 29, 196, "Diffgolf", 16, INK, AV, True)
-    txt(sl, 230, 29, 490, meta, 11.5, SUB, PF, False, "c")
-    txt(
-        sl,
-        764,
-        29,
-        161,
-        f"0{i + 1} / 06" if i < 6 else "BACKUP  " + "ABC"[i - 6],
-        11.5,
-        G,
-        MN,
-        True,
-        "r",
-    )
-    rect(sl, 35, 49, 890, 0.65, RULE)
-    txt(sl, 35, 85, 890, title, 28, INK, PF, True, role="Title")
-
-
-def footer(sl, copy):
-    rect(sl, 35, 484, 890, 0.55, RULE)
-    txt(sl, 35, 508, 890, copy, 11, SUB, PF, role="Source")
-
-
-def cover(sl):
-    mark(sl, 35, 25, 23)
-    txt(sl, 73, 37, 410, "Track 1 · Build a Subnet", 14, INK, AV, True)
-    txt(sl, 658, 37, 267, "2026-12-13   深圳", 13, SUB, MN, False, "r")
-    rect(sl, 35, 64, 890, 0.6, RULE)
-    txt(sl, 32, 194, 445, "Diffgolf", 85, INK, AV, True, role="Title")
-    txt(sl, 36, 285, 502, CUE, 18, INK, PF, True)
-    txt(sl, 36, 329, 462, "开源提交 · 未来盲测 · 逐字节无损验收", 14, SUB)
-    # Calibrated, editable cover figure. SmolLM2, zstd -3, bp_full, BitX, ULP.
-    left, right = 552, 924
-    rect(sl, left, 140, right - left, 1, INK)
-    for j in range(76):
-        rect(
-            sl,
-            left + j * (right - left) / 75,
-            141,
-            0.8 if j % 5 == 0 else 0.45,
-            13 if j % 5 == 0 else 6,
-            RULE,
-        )
-    rect(sl, left - 2, 139, 2, 262, INK, "Fixed jaw")
-    values = (269.1, 210.4, 192.2, 153.1, 140.7)
-    for j, val in enumerate(values):
-        length = (right - left) * val / 269.1
-        y = 186 + j * 48
-        rect(sl, left, y - 16, length, 32, (*STONES, G)[j], "Measured bytes")
-        txt(
-            sl,
-            left + 12,
-            y,
-            length - 18,
-            f"{val:.1f} MB",
-            15.5,
-            INK if j < 3 else WHITE,
-            MN,
-            True,
-        )
-    x = left + (right - left) * values[-1] / 269.1
-    rect(sl, x, 134, 2, 269, G, "Sliding jaw")
-    rect(sl, x - 18, 130, 38, 30, G, "Vernier")
-    for k in range(7):
-        rect(sl, x - 13 + 4.5 * k, 135, 0.7, 15 if k == 3 else 9, WHITE)
-    rect(sl, x - 11, 402, 13, 2, G)
-    txt(sl, 551, 432, 373, "SmolLM2-135M BF16", 12, SUB, MN)
-    rect(sl, 35, 464, 890, 0.6, RULE)
-    txt(sl, 35, 501, 504, "团队：Diffgolf（Beautifulremi）", 14, INK, PF, True)
-    txt(sl, 553, 501, 372, "SHA-256  逐字节一致", 13, G, MN, True, "r")
-
-
-def movie(sl, i, print_mode):
-    poster = ANIM / f"poster{i}_{NAMES[i - 1]}.png"
-    video = ANIM / f"anim{i}_{NAMES[i - 1]}.mp4"
-    bounds = (Pt(22), Pt(118), Pt(624), Pt(351))
-    if print_mode:
-        obj = sl.shapes.add_picture(str(poster), *bounds)
-    else:
-        obj = sl.shapes.add_movie(
-            str(video), *bounds, poster_frame_image=str(poster), mime_type="video/mp4"
-        )
-        # Only the command belongs on the click. The embedded media and legacy
-        # video relationships live on p14:media and a:videoFile respectively.
-        click = obj._element.xpath(".//a:hlinkClick")[0]
-        rid = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
-        if click.get("action") == "ppaction://media" and click.get(rid) == "":
-            del click.attrib[rid]
-    obj.name = video.stem
-    obj._element.xpath(".//p:cNvPr")[0].set(
-        "descr",
-        (
-            "全文件压缩对照",
-            "两批盲测与破纪录分红",
-            "有上限的方向预算",
-            "本地链 Yuma 发放记录",
-        )[i - 1],
-    )
-    rect(sl, 656, 141, 0.65, 306, HAIR)
-
-
-def films(sl, i, print_mode):
-    titles = (
-        "大模型越微调越费流量，传统去重直接失效",
-        "先交开源代码，再用未来新数据盲考发奖",
-        "大厂能指方向却绑架不了，子网防空缺饿死",
-        "30 笔真实链上结算 + 现场浏览器 3 步实操",
-    )
-    meta = ("模型更新", "未来盲测", "方向预算", "官方 Subtensor 本地链")
-    header(sl, i, titles[i - 1], meta[i - 1])
-    movie(sl, i, print_mode)
-    if i == 1:
-        for j, (s, n, c) in enumerate(
-            (("Pythia 分块命中率", "0%", R), ("比 BitX 再省", "8.10%", G))
-        ):
-            y = 167 + 165 * j
-            txt(sl, 684, y, 240, s, 16, INK, PF, True)
-            txt(sl, 681, y + 65, 242, n, 48, c, MN, True)
-        rect(sl, 684, 292, 241, 0.55, RULE)
-        footer(
-            sl,
-            "Pythia 固定 64 KiB 分块命中 0 / 1,791。SmolLM2 开源基线沿用 ULPack 思路。",
-        )
-    if i == 2:
-        for j, (label, number, c) in enumerate(
-            (
-                ("篡改 1 bit", "0%", R),
-                ("抄袭旧算法", "0%", R),
-                ("再省 0.94%", "45.5%", G),
-            )
-        ):
-            y = 159 + j * 109
-            txt(sl, 684, y, 238, label + " →", 15.5, INK, PF, True)
-            txt(
-                sl,
-                683,
-                y + 51,
-                241,
-                ("拿走 " if j == 2 else "") + number,
-                33 if j == 2 else 35,
-                c,
-                MN,
-                True,
-            )
-            if j < 2:
-                rect(sl, 684, y + 86, 241, 0.55, HAIR)
-        footer(
-            sl,
-            "两轮取低分。单科建议份额由实际节省量决定，链上另行结算。",
-        )
-    if i == 3:
-        txt(sl, 683, 179, 242, "70 / 30", 39, INK, MN, True)
-        txt(sl, 684, 235, 241, "基础保底，专项封顶", 16, INK, PF, True)
-        rect(sl, 684, 279, 241, 0.65, RULE)
-        txt(sl, 684, 332, 240, "新题不足 24 组", 16, INK, PF, True)
-        txt(sl, 684, 384, 242, "专项回拨基础盘", 21, G, PF, True)
-        footer(
-            sl,
-            "主网块 9,711,091    SN1 扣留 52.2%，0.72 TAO/日    SN114 扣留 0%，32.85 TAO/日",
-        )
-    if i == 4:
-        for j, s in enumerate(
-            ("运行压缩，查篡改", "切到分红，试抄袭", "拉高资金，拆百钱包")
-        ):
-            y = 175 + j * 112
-            txt(sl, 684, y, 240, f"0{j + 1}", 19, G, MN, True)
-            txt(sl, 684, y + 37, 240, s, 17, INK, PF, True)
-            if j < 2:
-                rect(sl, 684, y + 73, 241, 0.55, HAIR)
-        footer(
-            sl,
-            "30 笔交易含建网、提交和写入权重。浏览器在本机离线复算。",
-        )
-
-
-def table(
-    sl, x, y, widths, heights, rows, *, numeric=(), strong=(), marks=None, size=14
-):
-    """A native table. Only the top, heading and bottom rules are visible."""
-    marks = marks or {}
-    sh = sl.shapes.add_table(
-        len(rows), len(widths), Pt(x), Pt(y), Pt(sum(widths)), Pt(sum(heights))
-    )
-    sh.name = " · ".join(rows[0])
-    grid = sh.table
-    grid.first_row = grid.horz_banding = grid.vert_banding = False
-    for j, w in enumerate(widths):
-        grid.columns[j].width = Pt(w)
-    for i, row in enumerate(rows):
-        grid.rows[i].height = Pt(heights[i])
-        for j, val in enumerate(row):
-            cell = grid.cell(i, j)
-            cell.fill.solid()
-            cell.fill.fore_color.rgb = color(P)
-            ink = marks.get((i, j), SUB if not i else INK)
-            fmt(
-                cell.text_frame,
-                val,
-                12 if i == 0 else size,
-                ink,
-                MN if i and j in numeric and all(ord(c) < 0x2E80 for c in val) else PF,
-                bool(i and (j in strong or ink == G)),
-                "r" if j in numeric else "l",
-            )
-            cell.margin_left = Pt(
-                26 if j and j - 1 in numeric and j not in numeric else 6
-            )
-            cell.margin_right = Pt(7)
-            cell.margin_top = cell.margin_bottom = Pt(0)
-            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            props = cell._tc.get_or_add_tcPr()
-            for side in "BTRL":
-                line_color = None
-                if not i and side == "T":
-                    line_color = INK
-                if (not i and side == "B") or (i == 1 and side == "T"):
-                    line_color = RULE
-                if i == len(rows) - 1 and side == "B":
-                    line_color = INK
-                ln = element(
-                    "a:ln" + side, w=int(Pt(0.85 if line_color == INK else 0.5))
-                )
-                if line_color:
-                    fill = element("a:solidFill")
-                    fill.append(element("a:srgbClr", val=line_color))
-                    ln.append(fill)
-                else:
-                    ln.append(element("a:noFill"))
-                props.insert(0, ln)
-    return grid
-
-
-def finish(sl):
-    header(
-        sl,
-        5,
-        "已跑通 30 笔实链交易，三步走向开源压缩市场",
-        "官方 Subtensor 本地链    /    NetUID 2",
-    )
-    table(
-        sl,
-        35,
-        143,
-        [190, 235],
-        [36, 67, 67, 67],
-        [
-            ["赛场", "参赛任务"],
-            ["SN1   Apex", "静态维基文本预测"],
-            ["SN56   Gradients", "有损模型量化"],
-            ["Diffgolf", "逐字节无损增量"],
-        ],
-        strong=(0,),
-        marks={(3, 0): G, (3, 1): G},
-        size=16,
-    )
-    rect(sl, 517, 143, 408, 0.85, INK)
-    txt(sl, 522, 160, 360, "落地路线", 12, SUB)
-    rect(sl, 517, 179, 408, 0.5, RULE)
-    for j, s in enumerate(("开源基线公测", "按净省分成试点", "双机制主网上线")):
-        y = 212 + j * 67
-        txt(sl, 521, y, 55, f"0{j + 1}", 16, G, MN, True)
-        txt(sl, 592, y, 320, s, 17, INK, PF, True)
-    rect(sl, 517, 380, 408, 0.85, INK)
-    rect(sl, 0, 460, 960, 80, BLACK, "Closing quotation")
-    txt(sl, 20, 483, 920, "今天我们公开最强基线；", 16, BONE, PF, True, "c")
-    txt(
-        sl,
-        20,
-        516,
-        920,
-        [
-            ("明天任何人或 AI 只要在未来数据上", 20, BONE, PF, True),
-            ("多省下字节", 20, LIVE, PF, True),
-            ("，奖励就归你。", 20, BONE, PF, True),
-        ],
-        20,
-        a="c",
-    )
-
-
-def history(sl):
-    header(sl, 6, "小软件包已近极限，AI 权重才是无损增量的蓝海", "软件更新实测与经济账")
-    txt(
-        sl,
-        35,
-        135,
-        890,
-        "累计 1,641 对更新，含 968 对 wheel 与 673 对 deb",
-        15,
-        INK,
-        PF,
-        True,
-    )
-    table(
-        sl,
-        35,
-        166,
-        [258, 230, 212, 190],
-        [33, 48, 48, 48],
-        [
-            ["历史回放与计费场景", "样本或设备", "基准", "结果"],
-            ["公开工具压缩", "后两季 1,146 对", "190,167,996 B", "37,300,528 B"],
-            ["蜂窝计费，再省 3%", "1,000 台", "$0.03/MB", "$33.57"],
-            ["云端 CDN，再省 3%", "1,000 台", "$0.03/GB", "$0.0336"],
-        ],
-        numeric=(1, 2, 3),
-        strong=(3,),
-        size=14,
-    )
-    for j, (lab, info) in enumerate(
-        (
-            ("赛前冻结", "软件实测与分红规则"),
-            ("赛前调研", "模型全文件与主网审计"),
-            ("深圳现场", "双机制、网页与本地链"),
-        )
-    ):
-        x = 35 + 309 * j
-        txt(sl, x, 388, 265, lab, 14, G, PF, True)
-        txt(sl, x, 430, 265, info, 15)
-    footer(
-        sl,
-        "80.39% 降幅来自公开工具 Google Archive Patcher + zstd 与 debdelta。每台下载全部 1,146 包，旧件与解码器已就绪。",
-    )
-
-
-def mathpage(sl):
-    header(sl, 7, "公式严密可复算，已知博弈边界已有缓解路线", "计分规则与红队模拟")
-
-    def math(s, up=0):
-        return (s, 11.5 if up else 15, INK, MN, False, up)
-
-    equations = [
-        ["规则", "计算方法", "判定依据"],
-        ["S7   无损验收", "SHA-256  24/24", "至少 21 组达标"],
-        [
-            "M12   两轮取小",
-            [
-                math("min(S"),
-                math("1", -23000),
-                math(", S"),
-                math("2", -23000),
-                math(")"),
+def slides():
+    pages = [
+        {
+            "title": "Diffgolf",
+            "subtitle": "跨行业的无损增量压缩竞赛",
+            "hook": "Bittensor 子网随行业需求调整考题",
+            "cues": ["车机和大模型更新时，设备已经有旧版。能不能只下载一个小补丁，就把新版一字不差地还原出来？"],
+            "sources": [FACT + "2、4。行业场景用于说明需求。"],
+        },
+        {
+            "title": "企业各测各的，压缩经验很难跨行业复用",
+            "subtitle": "Diffgolf 用同一套规则比较不同更新，找出既能少传字节、又能完整还原的办法",
+            "lines": [
+                (256, "SmolLM2 全文件实测", 18, "ink", 1),
+                (318, "原件 269.1 MB", 17.5, "sub", 0),
+                (376, "补丁 140.7 MB", 24, "green", 1),
+                (482, "比工业基线 BitX 再省", 17.5, "sub", 0),
+                (558, f"+{ev.GAIN:.2%}", 48, "green", 1),
+                (629, "100% 逐字节还原", 17.5, "ink", 1),
             ],
-            "按较低节省率评判",
-        ],
-        [
-            "M3   新人份额",
-            [math("Δw = 1 − (1 − d)"), math("64", 36000)],
-            "d 为比冠军多省的比例，须大于零",
-        ],
-        [
-            "AI 单域预算",
-            [math("10% + 20% × S / (K + S)")],
-            "K = 10,000 TAO，S 为支持总额",
-        ],
+            "cues": [
+                "车载和物联网设备要更新固件，托管平台要分发模型，闭源大模型后训练还会产生许多版本。各家只测自己的文件，经验很难通用。",
+                "我们把不同文件放在一起比。用公开方法测小模型，补丁比 BitX 又小了百分之八点一。这就是下一轮的起点。",
+            ],
+            "sources": [
+                FACT
+                + "2。Apache-2.0 SmolLM2-135M Base 到 Instruct，BF16 全文件。原件 269,060,689 B，BitX 153,096,713 B，ULP ZigZag 140,702,329 B。",
+                "ULPack（arXiv:2610.14184）已研究该差分思路。这里是公开基线对比，三类行业为拟应用场景。",
+            ],
+        },
+        {
+            "title": "先锁定代码，再用新发布的版本盲测",
+            "subtitle": "验证者先用 SHA-256 比对文件指纹。还原完全一致，才比较补丁大小",
+            "lines": [
+                (260, "篡改 1 bit", 21, "ink", 1),
+                (348, "0.00%", 46, "red", 1),
+                (416, "指纹不符，得分归零", 17.5, "sub", 0),
+                (512, "照抄原纪录", 21, "ink", 1),
+                (587, "0%", 43, "ink", 1),
+                (648, "没有新增奖励", 17.5, "sub", 0),
+            ],
+            "cues": [
+                "先锁住代码，再等新版本发布，这样谁也不能看题改答案。看放大镜，长度没变，只翻转了一位，指纹就对不上了。",
+                "复制旧方案也没奖励。若两轮都比原纪录少传八百五十字节，新人的单科建议份额就接近一半。",
+            ],
+            "sources": [
+                FACT + "2、4。M3 手算按 1 − (89,150 / 90,000)⁶⁴ 得 45.5189%，属于科内建议份额。",
+                DUAL + "，verification_log 中机制 1 的 UID 4。两个 SHA-256 指纹均已用本地切片复算。",
+            ],
+        },
+        {
+            "title": "行业支持者质押 TAO，影响下一轮出题",
+            "subtitle": "质押支持模型压缩，模型题占比就会上升，提交算法的矿工也更有动力改进模型压缩",
+            "lines": [
+                (250, "单个领域的专项上限", 17.5, "sub", 0),
+                (321, "20 个百分点", 27, "ochre", 1),
+                (407, "同一笔质押", 18, "ink", 1),
+                (453, "拆成 100 个钱包", 18, "ink", 1),
+                (540, f"{ev.DRIFT:.4%}", 39, "green", 1),
+                (613, "出题占比偏差", 17.5, "sub", 0),
+            ],
+            "cues": [
+                "TAO 是网络里的代币。假设企业质押一万枚，支持模型更新。绿色的模型题从一成开始，每轮最多增加五个百分点，两轮后达到两成。",
+                "专项合计最多占三成，通用基础至少保留七成。同一个方向先合计质押，所以拆成一百个钱包也没有额外好处。",
+            ],
+            "sources": [
+                FACT
+                + "3、4。模拟签名偏好与质押快照，无真实钱包质押。质押本身不自动产生投票权。每格示意 5 个百分点，不代表实际题目数。",
+                "模型类基础占 10%，单域专项最多增加 20 个百分点。半饱和点 10,000 TAO 对应总占比 20%。",
+            ],
+        },
+        {
+            "title": "两次本地链实测，各有 30 笔交易成功",
+            "subtitle": "UID 是链上编号。Yuma 按验证结果分配奖励，矿工收到的代币叫 Alpha",
+            "lines": [
+                (242, "BF16 单项结算", 19, "ink", 1),
+                (310, f"{ev.INCENTIVES[3]:.1f}%", 43, "green", 1),
+                (377, "UID 3 的 ULP 激励份额", 16, "sub", 0),
+                (425, "UID 2 的 BitX 获 3.6%", 16, "sub", 0),
+                (468, "篡改者和 Owner 均为 0%", 16, "sub", 0),
+                (555, "离线 MVP 复验", 19, "ink", 1),
+                (610, "改 1 bit，再拆分钱包", 17, "sub", 0),
+            ],
+            "cues": [
+                "只比模型，三号拿到九成六。分开比，二号赢软件，三号赢模型。二号在模型项也得分，合计拿到百分之九十点三六。",
+                "切到离线网页，选 SmolLM2，点“立即压缩并双节点验收”。看篡改者得零。切到方向调节，把同一笔资金拆成一百个钱包，题目占比没变。",
+            ],
+            "sources": [
+                SINGLE
+                + "，v502，NetUID 2，30 笔成功，区块 #249。两机制用同一 BF16 题和同一权重。UID 3 为 96.4157%，UID 2 为 3.5828%，UID 4 与 UID 0 均为零。",
+                DUAL
+                + "，同版本、同网号的独立运行，另 30 笔成功，区块 #252。Mech 0 软件包 90%，Mech 1 模型 10%。矿工 Alpha 实收 UID 2 为 90.36%，UID 3 为 9.64%。排除验证者分红，最大误差 0.00000001 个百分点，四位小数显示 0.0000%。",
+                "两次均为 Localnet 固定样例，关闭提交揭示延迟和权重限频。网页只做离线复算。",
+            ],
+        },
+        {
+            "title": "下一步，邀请企业用真实更新包试测",
+            "subtitle": "先在公开样本上比算法，再用企业自己的更新验证节省了多少传输费用",
+            "plan": [
+                ["开源公测", "公开代码和样本，让开发者挑战现有纪录。"],
+                ["企业试点", "用实际单价核算节省额，试行按节省额分成。"],
+                ["主网计划", "验证成本与收益后，再评估双机制上线。"],
+            ],
+            "close": "有一对新旧文件，就可以先测出补丁能缩到多小。",
+            "cues": [
+                "我们想和车企、模型托管平台或后训练团队一起试测。只需要一对新旧文件，就能先验证压缩效果，再按真实流量单价算账。试点分成和主网上线都还在计划中。"
+            ],
+            "sources": [FACT + "1、3 及 §三。尚无签约客户或商业回款，尚未在公开主网或测试网注册子网。"],
+        },
+        {
+            "title": "小软件包能省下多少带宽费？",
+            "subtitle": "累计实测 1,641 对更新。以下只看后两季的 1,146 对，接收端已有旧件和解码器",
+            "table": [
+                ["传输方式", "总字节数"],
+                ["直接传送新版", "190,167,996 B"],
+                ["使用公开专用工具", "37,300,528 B"],
+            ],
+            "widths": [409, 320],
+            "highlight": [
+                "公开工具带来的降幅",
+                "80.39%",
+                "对比直接下载完整新版",
+                "若再省 3%，千台设备各下载全部样本，按每 GB 0.03 美元计仅省 0.0336 美元。",
+                "green",
+            ],
+            "cues": [
+                "已有工具就能让软件包少传八成。即使再省百分之三，按云端单价算，千台设备也只省几美分。这就是我们想试测大模型的原因。"
+            ],
+            "sources": [
+                FACT
+                + "1。968 对 wheel 与 673 对 deb。两季样本使用 Google Archive Patcher 加 zstd、debdelta 及原件回退，80.39% 来自这些现成工具。云端费用为假设情景。"
+            ],
+        },
+        {
+            "title": "同题比较能挡住哪些刷分手法？",
+            "subtitle": "模拟中，原冠军的成绩随题目波动 3%。如果两人答的题不同，靠运气也能分走奖励",
+            "table": [["其他模拟攻击", "攻击者获得的份额"], ["256 份同源试探", "40.62%"], ["4 份互补变体", "63.93%"]],
+            "widths": [364, 365],
+            "highlight": [
+                "同题比较后随机试探的份额",
+                "0.00%",
+                "原先为 50.74% 至 65.74%",
+                "同题比较能排除题目难度的影响，仍需检查相似代码和互补变体。",
+                "green",
+            ],
+            "cues": [
+                "冠军成绩有波动时，同题比较可以把噪声收益降到零。左边是另外两种模拟攻击，仍然能拿走奖励，后续还要查代码和变体。"
+            ],
+            "sources": [
+                FACT
+                + "4。冠军逐题波动 3% 时，未配对的噪声收益为 50.74% 至 65.74%。另两组独立模拟结果为 40.62% 和 63.93%。"
+            ],
+        },
+        {
+            "title": "模型和软件包各自适合什么压缩方法？",
+            "subtitle": "把同一套压缩方法用在两份未见过的模型数据上，再单独比较两种软件包压缩方法",
+            "table": [["模型切片", "比 BitX 再省"], ["SmolLM2 第 15 层", "8.09%"], ["Pythia-14m 检查点", "7.93%"]],
+            "widths": [452, 277],
+            "highlight": [
+                "软件包按内部结构对齐后",
+                "1,664 B",
+                "直接差分需要 7,891 B",
+                "通用元方法要能识别文件结构，再为这次更新选择合适的压缩算法。",
+                "green",
+            ],
+            "cues": [
+                "同一套配方在两种模型上都有效。换到软件包，先按内部结构对齐就能少传六千多字节。这正是跨行业竞赛要寻找的能力。谢谢。"
+            ],
+            "sources": [
+                FACT
+                + "2。第 9 步配方为 ulp_zigzag_bp 加 zlib-6。两个百分比均为切片结果。原创 MIT 软件包的两种补丁大小均不含 137 B 协议头。"
+            ],
+        },
     ]
-    table(
-        sl,
-        35,
-        131,
-        [187, 380, 323],
-        [31, 36, 36, 36, 36],
-        equations,
-        strong=(0,),
-        size=13.5,
-    )
-    table(
-        sl,
-        35,
-        330,
-        [252, 256, 382],
-        [29, 34, 34, 34],
-        [
-            ["红队模拟", "获得份额", "对应措施"],
-            ["256 份共因试探", "40.6%", "开源去重与代码消融审计"],
-            ["4 份互补变体", "63.9%", "引入注册烧毁成本"],
-            ["在位者逐题波动 3%", "50.74%–65.74%", "同题配对评分后降至 0.00%"],
-        ],
-        numeric=(1,),
-        marks={(1, 1): O, (2, 1): O, (3, 2): G},
-        size=13,
-    )
-    footer(sl, "配对结果对应逐题波动实验。共因试探和互补变体仍需独立验证。")
+    start = 0
+    for i, (page, duration) in enumerate(zip(pages, DURATIONS, strict=True)):
+        end = start + duration
+        timing = f"{start // 60}:{start % 60:02d}–{end // 60}:{end % 60:02d}"
+        if i in range(1, 5):
+            timing += f"  点击左侧播放 {film.LENGTHS[i - 1]} 秒动画，边播边讲。"
+        if i == 4:
+            timing += " 留约 20 秒切到离线 MVP 并返回。"
+        page["cues"].insert(0, timing)
+        start = end
+    return pages
 
 
-def search(sl):
-    header(
-        sl,
-        8,
-        "权重上有效的方法换到软件包会失效，所以必须分科评测",
-        "策略搜索与跨领域验证",
-    )
-    txt(sl, 35, 152, 197, "12 步策略搜索", 17, INK, PF, True)
-    txt(sl, 244, 152, 399, "第 9 步锁定 ULP-ZigZag + zlib-6", 14, SUB)
-    txt(sl, 635, 152, 290, "解压门槛 ≥ 80 MB/s", 15, R, PF, True, "r")
-    table(
-        sl,
-        35,
-        193,
-        [268, 176, 242, 204],
-        [37, 64, 64, 64],
-        [
-            ["未见数据与独立对照", "原件体积", "比较基准", "再省比例"],
-            ["SmolLM2 第 15 层", "524,684 B", "BitX · BF16", "+8.09%"],
-            ["Pythia-14m 跨机构", "229,779 B", "BitX · F16", "+7.93%"],
-            ["Python .whl 软件包", "121,181 B", "容器对齐差分", "−345.75%"],
-        ],
-        numeric=(1, 3),
-        strong=(3,),
-        marks={(1, 3): G, (2, 3): G, (3, 3): R},
-        size=15,
-    )
-    txt(
-        sl,
-        35,
-        455,
-        890,
-        "软件包另测裸 zstd 差分，需传 8,028 B。按容器结构对齐，只需 1,801 B。",
-        14,
-        INK,
-        PF,
-        True,
-    )
-    footer(
-        sl,
-        "两种软件包方案都含 137 B 协议头，交付量相差 6,227 B。两组权重盲测使用同一配方。",
-    )
+NS = {
+    "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+    "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+    "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+    "p14": "http://schemas.microsoft.com/office/powerpoint/2010/main",
+    "rels": "http://schemas.openxmlformats.org/package/2006/relationships",
+    "ct": "http://schemas.openxmlformats.org/package/2006/content-types",
+}
 
 
-def construct(print_mode=False):
-    doc = Presentation()
-    doc.slide_width, doc.slide_height = Pt(960), Pt(540)
-    doc.core_properties.title = "Diffgolf · 深圳 Track 1"
-    doc.core_properties.author = "Diffgolf（Beautifulremi）"
-    doc.core_properties.subject = "开源无损压缩算法赛场"
-    for i in range(9):
-        sl = doc.slides.add_slide(doc.slide_layouts[6])
-        bg = sl.background.fill
-        bg.solid()
-        bg.fore_color.rgb = color(P)
-        if i == 0:
-            cover(sl)
-        elif i <= 4:
-            films(sl, i, print_mode)
-        else:
-            (finish, history, mathpage, search)[i - 5](sl)
-        notes(sl, i)
-        for sh in sl.shapes:
-            if (
-                min(sh.left, sh.top) < 0
-                or sh.left + sh.width > doc.slide_width + 1
-                or sh.top + sh.height > doc.slide_height + 1
-            ):
-                raise ValueError((i + 1, sh.name))
-    return doc
+def tag(name):
+    ns, key = name.split(":")
+    return f"{{{NS[ns]}}}{key}"
 
 
-def check(file):
-    doc = Presentation(str(file))
-    assert len(doc.slides) == 9
-    with zipfile.ZipFile(file) as z:
+def add(el, name, **attr):
+    return ET.SubElement(el, tag(name), attr)
+
+
+def xml(el):
+    return ET.tostring(el, encoding="utf-8", xml_declaration=True, standalone=True)
+
+
+def files(stage):
+    with ZipFile(stage) as z:
         assert z.testzip() is None
-        videos = [f for f in z.namelist() if f.endswith(".mp4")]
-        assert len(videos) == 4
-        for i, sl in enumerate(doc.slides):
-            if i >= 5:
-                assert any(s.has_table for s in sl.shapes)
-            assert all(
-                line in sl.notes_slide.notes_text_frame.text
-                for group in NOTES[i]
-                for line in group
-            )
-            if i in (1, 2, 3, 4):
-                movie = [s for s in sl.shapes if s.name.startswith("anim")]
-                assert len(movie) == 1
-                blob = movie[0]._element
-                assert blob.xpath(".//a:hlinkClick[@action='ppaction://media']")
-                assert sl._element.xpath(
-                    f".//p:video//p:spTgt[@spid='{movie[0].shape_id}']"
-                )
-                media = blob.xpath(".//*[local-name()='media']")[0]
-                embed = media.get(
-                    "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}embed"
-                )
-                assert (
-                    sl.part.related_part(embed).blob
-                    == (ANIM / f"anim{i}_{NAMES[i - 1]}.mp4").read_bytes()
-                )
-                for key, tag, attr, suffix in [
-                    ("anim", "a:videoFile", "link", "mp4"),
-                    ("poster", "a:blip", "embed", "png"),
-                ]:
-                    el = blob.xpath(".//" + tag)[0]
-                    rid = el.get(
-                        "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
-                        + attr
-                    )
-                    assert (
-                        sl.part.related_part(rid).blob
-                        == (ANIM / f"{key}{i}_{NAMES[i - 1]}.{suffix}").read_bytes()
-                    )
-            xml = ET.fromstring(z.read(f"ppt/slides/slide{i + 1}.xml"))
-            for el in xml.iter():
-                if el.tag.endswith("}rPr") and el.get("sz"):
-                    assert int(el.get("sz")) >= 1100
-    print(
-        "9 slides, 9 notes, 4 native movies and matching original PNG covers, 180 s main talk."
-    )
+        return {name: z.read(name) for name in z.namelist()}
 
 
-def export_pdf(work, previews):
-    # Use the same PowerPoint layout with only video objects replaced by their posters.
-    # Some Linux/LibreOffice builds substitute a video player icon otherwise.
-    static = work / "Print.pptx"
-    construct(True).save(static)
-    office = shutil.which("soffice") or next(
-        str(f)
-        for f in (
-            Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
-            Path.home()
-            / ".cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override/soffice",
+def pack(stage, parts):
+    with ZipFile(stage, "w", ZIP_DEFLATED) as z:
+        for name, raw in parts.items():
+            z.writestr(name, raw)
+
+
+def embed(work):
+    # Keep the exact same picture and frame in the print and motion versions.
+    # Legacy video and Office 2010 media relationships target one internal MP4.
+    parts = files(work / "print.pptx")
+    # Keep producer metadata generic and identical in both delivery formats.
+    metadata = ET.fromstring(parts["docProps/core.xml"])
+    for key, value in (
+        ("creator", "Diffgolf"),
+        ("lastModifiedBy", "Diffgolf"),
+        ("title", "Diffgolf | 2026 Shenzhen Proof of Intelligence AI Ideathon"),
+    ):
+        metadata.find("{*}" + key).text = value
+    parts["docProps/core.xml"] = xml(metadata)
+    pack(work / "print.pptx", parts)
+    types = ET.fromstring(parts["[Content_Types].xml"])
+    for i in range(4):
+        name = f"ppt/slides/slide{i + 2}.xml"
+        link = f"ppt/slides/_rels/slide{i + 2}.xml.rels"
+        slide = ET.fromstring(parts[name])
+        relationships = ET.fromstring(parts[link])
+        (pic,) = slide.findall(".//p:pic", NS)
+        # Intentional exact stack. Headless viewers often omit the movie and
+        # its native cover together. Reuse its image part immediately behind
+        # the player, so those viewers retain the same full-size artwork.
+        fallback = deepcopy(pic)
+        backing = fallback.find("p:nvPicPr/p:cNvPr", NS)
+        backing.clear()
+        backing.set("id", str(1 + max(int(el.get("id")) for el in slide.findall(".//p:cNvPr", NS))))
+        backing.set("name", f"Static poster {i + 1}")
+        fallback.find(".//a:picLocks", NS).set("noSelect", "1")
+        pic.addprevious(fallback)
+        nv = pic.find("p:nvPicPr", NS)
+        props = nv.find("p:cNvPr", NS)
+        video = film.path(i)
+        props.set("name", video.stem)
+        props.set(
+            "descr", ("三个行业与模型压缩实测", "盲测验收和破纪录分红", "模型题占比调整模拟", "两次本地链结算实测")[i]
         )
-        if f.is_file()
-    )
-    config = work / "fonts.conf"
-    config.write_text(f"""<?xml version="1.0"?>
+        # CT_NonVisualDrawingProps requires the click before the extension list.
+        props.insert(0, ET.Element(tag("a:hlinkClick"), action="ppaction://media", nsmap={"a": NS["a"]}))
+        options = nv.find("p:nvPr", NS)
+        ET.SubElement(options, tag("a:videoFile"), {tag("r:link"): "rIdVideo"}, nsmap={"a": NS["a"], "r": NS["r"]})
+        ext = add(add(options, "p:extLst"), "p:ext", uri="{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}")
+        ET.SubElement(ext, tag("p14:media"), {tag("r:embed"): "rIdMedia"}, nsmap={"p14": NS["p14"], "r": NS["r"]})
+        target = f"../media/{video.name}"
+        add(relationships, "rels:Relationship", Id="rIdVideo", Type=NS["r"] + "/video", Target=target)
+        add(
+            relationships,
+            "rels:Relationship",
+            Id="rIdMedia",
+            Type="http://schemas.microsoft.com/office/2007/relationships/media",
+            Target=target,
+        )
+        parts["ppt/media/" + video.name] = video.read_bytes()
+        add(types, "ct:Override", PartName="/ppt/media/" + video.name, ContentType="video/mp4")
+        timing = ET.Element(tag("p:timing"))
+        end = slide.find("p:extLst", NS)
+        slide.insert(slide.index(end) if end is not None else len(slide), timing)
+        root = add(
+            add(add(timing, "p:tnLst"), "p:par"), "p:cTn", id="1", dur="indefinite", restart="never", nodeType="tmRoot"
+        )
+        node = add(add(add(root, "p:childTnLst"), "p:video"), "p:cMediaNode", vol="0")
+        cond = add(node, "p:cTn", id="2", fill="hold", display="0")
+        add(add(cond, "p:stCondLst"), "p:cond", delay="indefinite")
+        add(add(node, "p:tgtEl"), "p:spTgt", spid=props.get("id"))
+        parts[name] = xml(slide)
+        parts[link] = xml(relationships)
+    parts["[Content_Types].xml"] = xml(types)
+    pack(work / "candidate.pptx", parts)
+
+
+def check(stage, pages):
+    parts = files(stage)
+    assert sum(name.endswith(".mp4") for name in parts) == 4
+    assert len([n for n in parts if n.startswith("ppt/slides/slide") and n.endswith(".xml")]) == 9
+    for i, page in enumerate(pages, 1):
+        slide = ET.fromstring(parts[f"ppt/slides/slide{i}.xml"])
+        visible = slide.xpath("//a:t/text()", namespaces=NS)
+        assert page["title"] in visible and page["subtitle"] in visible
+        notes = ET.fromstring(parts[f"ppt/notesSlides/notesSlide{i}.xml"])
+        (body,) = notes.xpath("//p:sp[p:nvSpPr/p:nvPr/p:ph[@type='body']]/p:txBody", namespaces=NS)
+        paras = body.findall("a:p", NS)
+        expected = ["Notes", *page["cues"], "", "", "Sources", *page["sources"]]
+        values = ["".join(p.itertext()).strip() for p in paras]
+        assert values == expected, (i, values)
+        for p, copy in zip(paras, expected, strict=True):
+            if copy in ("Notes", "Sources"):
+                assert p.find(".//a:rPr", NS).get("b") in ("1", "true")
+            elif copy:
+                assert p.find(".//a:buChar", NS) is not None
+        if i >= 7:
+            assert [s.text for s in slide.findall(".//a:tc//a:t", NS)] == list(chain.from_iterable(page["table"]))
+        if i not in range(2, 6):
+            continue
+        rels = ET.fromstring(parts[f"ppt/slides/_rels/slide{i}.xml.rels"])
+        targets = {
+            el.get("Id"): posixpath.normpath(posixpath.join("ppt/slides", el.get("Target"))).lstrip("/") for el in rels
+        }
+        fallback, pic = slide.findall(".//p:pic", NS)
+        assert fallback.find(".//a:blip", NS).get(tag("r:embed")) == pic.find(".//a:blip", NS).get(tag("r:embed"))
+        assert all(
+            fallback.find(f".//a:xfrm/a:{key}", NS).attrib == pic.find(f".//a:xfrm/a:{key}", NS).attrib
+            for key in ("off", "ext")
+        )
+        assert fallback.find(".//a:hlinkClick", NS) is None
+        assert pic.find(".//a:hlinkClick", NS).get("action") == "ppaction://media"
+        assert pic.find(".//p:cNvPr", NS).get("id") == slide.find(".//p:video//p:spTgt", NS).get("spid")
+        for name, attr, poster in [
+            ("a:videoFile", "r:link", False),
+            ("p14:media", "r:embed", False),
+            ("a:blip", "r:embed", True),
+        ]:
+            key = pic.find(".//" + name, NS).get(tag(attr))
+            assert parts[targets[key]] == film.path(i - 2, poster).read_bytes()
+    print("Checked 9 slides and notes, 4 click targets, byte-identical movies and posters, 3 editable tables.")
+
+
+def export_pdf(work, previews, env, pages):
+    office = shutil.which("soffice") or RUNTIME / "bin/override/soffice"
+    conf = work / "fonts.conf"
+    conf.write_text(f"""<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-<fontconfig><dir>{PING.parent}</dir><dir>{FONTDIR}</dir><dir>/Library/Fonts</dir>
-<cachedir>{BUILD}/cache/fontconfig</cachedir></fontconfig>""")
-    env = dict(os.environ, FONTCONFIG_FILE=str(config), TMPDIR=str(work))
+<fontconfig><dir>{film.PF.parent}</dir><dir>{film.FONTS}</dir><dir>/Library/Fonts</dir>
+<cachedir>{work}/fc</cachedir></fontconfig>""")
+    env = dict(env, FONTCONFIG_FILE=str(conf), TMPDIR=str(work))
     subprocess.run(
         [
             office,
@@ -793,56 +395,92 @@ def export_pdf(work, previews):
             "--convert-to",
             'pdf:impress_pdf_Export:{"UseLosslessCompression":{"type":"boolean","value":"true"},"ReduceImageResolution":{"type":"boolean","value":"false"}}',
             "--outdir",
-            str(work),
-            str(static),
+            work,
+            work / "print.pptx",
         ],
         check=True,
         env=env,
     )
-    pdf = work / "Print.pdf"
+    pdf = work / "print.pdf"
     subprocess.run(
-        [
-            "pdftoppm",
-            "-png",
-            "-scale-to-x",
-            "1920",
-            "-scale-to-y",
-            "1080",
-            str(pdf),
-            str(work / "slide"),
-        ],
-        check=True,
-        env=env,
+        ["pdftoppm", "-png", "-scale-to-x", "1920", "-scale-to-y", "1080", pdf, work / "slide"], env=env, check=True
     )
-    images = sorted(work.glob("slide-*.png"))
-    assert len(images) == 9
-    previews.mkdir(exist_ok=True, parents=True)
-    for i, img in enumerate(images):
-        with Image.open(img) as im:
-            assert im.size == (1920, 1080) and im.getpixel((3, 3))[:3] == (
-                246,
-                244,
-                239,
-            )
-        img.replace(previews / f"slide-{i + 1}.png")
-    pdf.replace(FILE.with_suffix(".pdf"))
-    print("PDF and 9 full-HD renders:", previews)
+    previews.mkdir(parents=True, exist_ok=True)
+    pngs = sorted(work.glob("slide-*.png"))
+    assert len(pngs) == 9
+    for i, png in enumerate(pngs, 1):
+        with Image.open(png) as im:
+            assert im.size == (1920, 1080) and im.getpixel((3, 3))[:3] == (246, 244, 239)
+        shutil.copyfile(png, previews / f"slide-{i}.png")
+    extracted = subprocess.check_output(["pdftotext", "-layout", pdf, "-"]).decode().split("\f")
+    for i, page in enumerate(pages):
+        lines = [
+            page["title"],
+            page["subtitle"],
+            *[line[1] for line in page.get("lines", [])],
+            *chain.from_iterable(page.get("table", [])),
+        ]
+        for line in lines:
+            assert "".join(line.split()) in "".join(extracted[i].split()), (i + 1, line, extracted[i])
+    doc = ET.fromstring(subprocess.check_output(["pdftotext", "-bbox-layout", pdf, "-"]))
+    count = 0
+    for i, page in enumerate(doc.findall(".//{*}page"), 1):
+        boxes = []
+        for line in page.findall(".//{*}line"):
+            box = tuple(float(line.get(key)) for key in ("xMin", "yMin", "xMax", "yMax"))
+            a, b, c, d = box
+            assert 0 < a < c < float(page.get("width")) and 0 < b < d < float(page.get("height")), (i, box)
+            boxes.append(box)
+        count += len(boxes)
+        # Poster captions are checked in the film renderer. No editable line may
+        # cross into the poster's reserved 16:9 rectangle (PDF units are points).
+        if 2 <= i <= 5:
+            boxes.append((12, 141.75, 660, 506.25))
+        for (a, b, c, d), (x, y, u, v) in combinations(boxes, 2):
+            assert min(c, u) <= max(a, x) or min(d, v) <= max(b, y), (i, a, b, c, d, x, y, u, v)
+    print(f"Poppler checked {count} text lines. No overlap or clipping.")
+    return pdf
+
+
+def build(work, previews):
+    ev.verify()
+    pages = slides()
+    film.deck_artwork(work)
+    for i in range(4):
+        film.probe(film.path(i), film.LENGTHS[i])
+        shutil.copyfile(film.path(i, True), work / f"poster{i + 1}.png")
+    (work / "slides.json").write_text(json.dumps(pages, ensure_ascii=False))
+    skill = os.environ.get("PRESENTATIONS_HOME") or str(max(SKILLS.glob("*/skills/presentations")))
+    env = dict(
+        os.environ,
+        PRESENTATIONS_HOME=skill,
+        RUNTIME_NODE_MODULES=str(RUNTIME / "node/node_modules"),
+        RUNTIME_PYTHON=str(RUNTIME / "python/bin/python"),
+        PYTHONDONTWRITEBYTECODE="1",
+    )
+    (work / "node_modules").symlink_to(env["RUNTIME_NODE_MODULES"], target_is_directory=True)
+    shutil.copyfile(ROOT / "layout.mjs", work / "layout.mjs")
+    node = RUNTIME / "node/bin/node"
+    subprocess.run([node, "--check", "layout.mjs"], cwd=work, env=env, check=True)
+    subprocess.run([node, "layout.mjs"], cwd=work, env=env, check=True)
+    embed(work)
+    subprocess.run([node, "layout.mjs", "finalize"], cwd=work, env=env, check=True)
+    final = work / "out/deck.pptx"
+    check(final, pages)
+    if previews:
+        pdf = export_pdf(work, previews, env, pages)
+        shutil.copyfile(pdf, FILE.with_suffix(".pdf"))
+        print("PDF and 9 full-HD images verified.")
+    shutil.copyfile(final, FILE)
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--pdf", action="store_true")
-    ap.add_argument("--previews", type=Path, default=ROOT / "deck_previews")
-    opts = ap.parse_args()
-    BUILD.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=BUILD) as tmp:
-        work = Path(tmp)
-        stage = work / FILE.name
-        construct().save(stage)
-        check(stage)
-        if opts.pdf:
-            export_pdf(work, opts.previews)
-        stage.replace(FILE)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pdf", action="store_true")
+    parser.add_argument("--previews", type=Path, default=film.VERIFY)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="diffgolf-deck-") as tmp:
+        build(Path(tmp).resolve(), args.previews if args.pdf else None)
 
 
 if __name__ == "__main__":

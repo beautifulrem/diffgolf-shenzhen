@@ -1,26 +1,28 @@
-# Diffgolf：面向软件与 AI 模型无损增量更新的开放算法发现子网
+# Diffgolf：打破行业孤岛的通用无损增量压缩子网
 
-> **一句话定位**：Diffgolf 是 Bittensor 上的**开源无损压缩算法赛场**——谁写出更省流量的无损算法，并在未来新发布的模型和软件上通过逐字节验收，谁就持续拿奖。  
-> **核心交付**：真实离线交互 MVP + 官方 Subtensor Localnet **30 笔链上交易与 Yuma 实链结算（`NetUID 2`）** + 25 项自动化回归测试 + 7 页出版级学术白皮书 PDF（[Diffgolf_Proposal_Shenzhen.pdf](Diffgolf_Proposal_Shenzhen.pdf)）  
+> **一句话定位**：**车载 OTA / 物联网、开源模型托管平台、OpenAI 级闭源大模型后训练**都需要“100% 逐字节原样还原”的无痕增量压缩——Diffgolf 用 Bittensor 把分散的行业需求汇聚成持续进化的**通用压缩元方法**，并通过**有上限 TAO 质押**动态提高目标行业考题比例，引导全球矿工与 AI Agent 向对应领域倾斜研发。  
+> **核心交付**：真实离线交互 MVP + 官方 Subtensor Localnet **双套 30 笔链上交易与零误差双机制结算（`NetUID 2`）** + **98 项自动化测试** + **11 页全彩图解白皮书 PDF**（[Diffgolf_Proposal_Shenzhen.pdf](Diffgolf_Proposal_Shenzhen.pdf)，含 3 幅瑞士编辑插画与 4 幅矢量结构/实测图）  
 > **研究边界与溯源**：2026 深圳 Proof of Intelligence AI Ideathon · **Track 1: Build a Subnet** · 团队：Diffgolf（Beautifulremi）· 三阶段溯源与公开先例归属详见文末 [第 7 节](#7-研究范围先例归属与局限性scope-prior-art--limitations) 与 [docs/FACTS.md](FACTS.md)
 
 ---
 
-## 1. 引言（Introduction）
+## 1. 为什么各行各业都在寻找“无痕增量压缩”？
 
-### 1.1 全参数微调与高频软件发版的无损增量瓶颈
+### 1.1 三大高付费意愿场景与传统去重的失灵
 
-以大型开源模型托管与推理平台的典型分发场景为例，其每日需向全球 GPU 节点存储并同步数千个衍生微调模型与训练检查点。根据 NSDI '26 **ZipLLM** 统计，公开社区已沉淀超过 3,048 个全参数微调模型。在版本回溯、合规审计、确定性推理复现与安全供应链校验场景下，接收端必须**逐字节无损还原（Bit-Exact SHA-256）**目标 `safetensors` 文件——既不可由有损量化（如 FP8/W2A16）替代，也无法要求全部全参微调退化为 LoRA。
+- **车载系统与物联网（Connected Cars & IoT）**：设备分散在蜂窝网络边缘（按 MB 计费可达 `$0.03/MB` 即 `$30/GB`），高频固件与软件包 OTA 强依赖流量成本与弱网可靠性，错 1 bit 即存在变砖风险。
+- **开源模型托管与推理平台（如类 Hugging Face）**：根据 NSDI '26 **ZipLLM** 统计，公开社区已沉淀超过 3,048 个全参数微调模型。无痕增量压缩能够同时削减全球节点同步流量与 PB 级存储账单。
+- **闭源前沿大模型厂商（如 OpenAI 类实验室）**：巨型基模（Base Model）与成百上千个后训练版本（SFT / RL / 推理分支）之间若应用逐字节无损增量压缩，仅内部存储与跨机房分发即可释放量级可观的基础设施红利。
 
-现有工业方案在这一场景下面临两项明确的结构性缺口：
-- **内容定义分块去重在密集浮点更新上失效**：Hugging Face Xet 采用约 64 KiB 内容定义分块去重（CDC），对未修改块极为高效，但全参数梯度步会微扰几乎每一个 64 KiB 块。我们在 3 对真实 Apache-2.0 `EleutherAI/pythia`（合计 117.29 MB）检查点上实测 64 KiB 固定分块去重代理，块命中率为 **`0 / 1,791`（0.00%）**，整体退化为普通独立压缩。
+在版本回溯、合规审计、安全刷写与确定性推理复现场景下，接收端必须**逐字节无损还原（Bit-Exact SHA-256）**目标文件——不可由有损量化（FP8/W2A16）或 LoRA 替代。然而：
+- **内容定义分块去重在密集浮点更新上失效**：我们在 3 对真实 Apache-2.0 `EleutherAI/pythia`（合计 117.29 MB）检查点上实测 64 KiB 固定分块去重代理，块命中率为 **`0 / 1,791`（0.00%）**，退化为全量独立压缩。
 - **工业强基线之上仍存在可高速部署的压缩空间**：在真实 Apache-2.0 **BF16 Base→SFT 模型对** `HuggingFaceTB/SmolLM2-135M → SmolLM2-135M-Instruct`（269.06 MB 全文件）上，扣除独立字节平面转置（ZipNN 类无旧文件基线，省 28.56%）与工业逐张量 XOR 差分（`bitx_xor_bp`，再省 20.36%）后，采用有序整数 ZigZag 模差（`ulp_zigzag_bp`，与 2026-10 公开论文 ULPack 同谱系），在实用 `zstd -3` 档位（单核编码 **320.3 MB/s**、解码 **289.5 MB/s**）下可较 `bitx_xor_bp` 再净省 **`+8.10%`（12.39 MB）**，且全文件冷端自带 200 KiB 独立解码器仅占 **`0.15%`**。在 3 对 `pythia` F16 检查点上，`ulp_zigzag_bp` 亦较 `bitx_xor_bp` 分别再省 `+4.32%`、`+2.79%` 与 `+4.03%`。
 
-### 1.2 从行业孤岛到开放算法市场
+### 1.2 从行业孤岛到通用压缩“元方法”与 TAO 自适应倾斜
 
-商业机构天然受业务边界约束而各自为战：浏览器团队不会去研发 AI 模型权重的无损增量编码，大模型平台亦无动力打磨 Debian/Python 软件包的容器对齐差分。传统大厂虽具备研发通用算法的能力，却缺少跨行业共享的盲测题库与长期公开激励。
+每个行业只顾打磨自己领域的窄工具（车厂只管车机固件，模型平台只管权重，开源社区各自维护补丁），彼此隔绝。但信息论底层存在一套跨行业相通的**四级通用增量压缩元方法**：`结构对齐 → 表示变换 → 残差折叠 → 高速熵编码与 SHA-256 验身`。
 
-Diffgolf 将交易对象定义为**经未来真实数据连续复验、开源可审计、可跨版本复用的无损压缩算法及其自动组合元方法**。在统一客观度量（含协议头与解码器开销在内的完整交付字节数、100% SHA-256 逐字节还原及解码吞吐红线）下，不同数据域共享的容器对齐、字节平面、有序映射与熵编码原语汇入同一套持续演进的开放基准。任何公开的最强工具（包括历史软件专用工具与 ULPack 同谱系方案）均被直接吸收进下一届公共基线 $A$，激励全球开发者与 AI Agent 在更高起跑线上寻找新的可复用突破。
+Diffgolf 将分散的企业无法单独实现的通用元方法放进同一开放盲测赛场，并在此之上提供**自适应需求倾斜**：任何行业只要向对应方向质押 TAO，即可提高下一轮盲测题库中该行业考题的比例（专项封顶 **30%**、单域封顶 **20%**、**70%** 通用探索底座永久锁死），间接引导全球矿工与 AI Agent 让通用元方法向该行业偏向，同时持续反哺全网公共基线。
 
 ---
 
@@ -159,9 +161,11 @@ flowchart TB
 - **链上原生强制**：冷热钥鉴权、动态注册锁仓（主网约 150 TAO）、`max_allowed_uids * mechanism_count <= 256` 容量约束（双机制须先执行 `TrimSubnet(max_n=128)`）、通道承诺（`SetChannelCommitment`）、CRv4 权重提交、Yuma3 中位裁剪、双机制切分（7,200 块限频）与五槽排放上限（`miner ≥ 33%`, `burn+recycle ≤ 33%`）。
 - **链下统一约定与确定性复算**：历史快照聚合计算下届方向预算、未来新题抽样、隔离沙盒编解码、SHA-256 硬门校验、S7/M12/M3 计分与开源代码消融审计。
 
-### 6.1 Bittensor SDK v11 + `btcli` Localnet 30 笔实链端到端验证
+### 6.1 Bittensor SDK v11 + `btcli` Localnet 双套 30 笔实链端到端验证
 
-除实连公开测试网 `wss://test.finney.opentensor.ai:443` 读取最终块 **`8,649,763`**（创建费 `1.0 tTAO`）外，我们已在官方 Rao Foundation `Subtensor Localnet`（`4.0.0-dev-91ecc5cc1ee`，`spec_version=502`，与主网/测试网同版运行时）上通过 [subnet/run_localnet_e2e.sh](../subnet/run_localnet_e2e.sh) 完成 **30 笔真实链上交易端到端验证**（完整 JSON 证据见 [docs/localnet_e2e_evidence.json](localnet_e2e_evidence.json)）：
+除实连公开测试网 `wss://test.finney.opentensor.ai:443` 读取最终块 **`8,649,763`**（创建费 `1.0 tTAO`）外，我们已在官方 Rao Foundation `Subtensor Localnet`（`4.0.0-dev-91ecc5cc1ee`，`spec_version=502`，与主网/测试网同版运行时）上通过 [subnet/run_localnet_e2e.sh](../subnet/run_localnet_e2e.sh) 跑通**两套独立的 30 笔真实链上交易端到端验证**（全部 98 项自动化测试 `100%` 通过）：
+
+1. **实证① 单轨 BF16 实链结算**（[docs/localnet_e2e_evidence.json](localnet_e2e_evidence.json)）：
 
 | 链上角色（`NetUID 2 · Diffgolf`） | 链上提交 / 行为 | `btcli subnets metagraph 2` 实测激励 | 真实 Yuma 结算 Alpha 排放 |
 |---|---|---|---|
@@ -170,6 +174,8 @@ flowchart TB
 | **UID 2 (`miner_bitx`)** | 免常驻链上提交 `BitX` 摘要（324,836 B，验真通过） | `2348 / 65535`（`3.583%`） | **`0.146940 α`**（矿工池 `3.584%`） |
 | **UID 3 (`miner_ulp`)** | 免常驻链上提交 `ULP_ZigZag` 摘要（308,365 B，验真通过） | `63186 / 65535`（`96.416%`） | **`3.953083 α`**（矿工池 `96.416%`） |
 | **UID 4 (`miner_tamper`)** | 链上提交 1-bit 静默篡改补丁（SHA-256 拒收） | `0 / 65535`（`0.000%`） | **`0.000000 α`**（100% 链上清零） |
+
+2. **实证② 异质双机制分流实链对账**（[docs/localnet_dual_mech_evidence.json](localnet_dual_mech_evidence.json)）：在 `90% / 10%` 双机制切分下，`Mech 0 (.whl 90%)` 判 `UID 2 = 100%`，`Mech 1 (BF16 10%)` 判 `UID 3 = 96.42% / UID 2 = 3.58%`；链上真实 Yuma 结算总 Alpha 精确对账 **`UID 2 = 3.704684 α (90.3577%)`**、**`UID 3 = 0.395338 α (9.6423%)`**（理论与实发对账误差 **`0.0000%`**），`UID 4` 篡改与 `UID 0` Owner 均严格 **`0.000000 α`**。
 
 ---
 
@@ -181,7 +187,7 @@ flowchart TB
 |---|---|---|
 | **1. 赛前 N2 冻结基线** | 1,641 对真实软件更新实测（968 `wheel` + 673 `deb`）、`S7 + M12 + M3` 规范、51 项既有研究测试、公开工具补齐与反例分析 | 外部冻结归档 `SHA256SUMS` 307/307 完好、`verify.py` 全通过 |
 | **2. 赛前强化调研** | 串行赛历重算、主网块 `9,711,091` 只读 RPC 审计（SN1/13/56/114）、4 对真实 Apache-2.0 `SmolLM2` / `pythia` 全文件实测与红队消融 | 离线全文件实测日志与主网只读 RPC 记录 |
-| **3. 深圳现场新增交付** | 有上限需求调节与双机制引擎、离线微样例编解码与 1-bit 篡改拦截、双验证者交互 MVP、Bittensor v11 脚手架与 Localnet 30 笔实链验证、25 项回归测试与白皮书 | 本开源仓库代码、锁文件与 [localnet_e2e_evidence.json](localnet_e2e_evidence.json) |
+| **3. 深圳现场新增交付** | 有上限需求调节与双机制引擎、离线微样例编解码与 1-bit 篡改拦截、双验证者交互 MVP、Bittensor v11 脚手架与双套 30 笔 Localnet 实链验证、98 项自动化测试与 11 页图解白皮书 | 本开源仓库代码、锁文件与 [localnet_e2e_evidence.json](localnet_e2e_evidence.json) / [localnet_dual_mech_evidence.json](localnet_dual_mech_evidence.json) |
 
 **四项明确边界**：
 1. **公开工具与学术先例归属**：N2 后两季 1,146 对历史软件更新补齐现有公开专用工具（Google Archive Patcher + `zstd`、`debdelta`）后从 `190.17 MB` 降至 `37.30 MB`（`-80.39%`），该降幅归功于既有公开工具；`ulp_zigzag_bp` 对应 2026-10 公开论文 **ULPack**（`arXiv:2610.14184`）。两者在 Diffgolf 中均直接并入公共基线 $A$，不计作子网原创或矿工新增贡献。
