@@ -1,0 +1,25 @@
+# Local virtualenvs, caches & editor artifacts
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.serena/
+.DS_Store
+
+# Local scratchpad, audit logs & build intermediates (not for public release)
+.work/
+presentation/.build/
+media/.verify_frames/
+media/.tmp_frames/
+media/.render-*/
+delivery/Diffgolf_Shenzhen_Offline_Pack.zip
+
+# Secrets / credentials safety net
+.env
+.env.*
+*.pem
+*.key
+*mnemonic*
+*coldkey*
+*hotkey*

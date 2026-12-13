@@ -1,0 +1,63 @@
+{
+  "ai_bf16_train": {
+    "source_type": "real_apache2_slice",
+    "tensors": [
+      "model.layers.0.self_attn.q_proj.weight",
+      "model.layers.0.self_attn.o_proj.weight"
+    ],
+    "old_bytes": 524687,
+    "new_bytes": 524687,
+    "old_sha256": "c36449615b99d7d2719285b40885135c2006054e1232f5e895f166dd060bf758",
+    "new_sha256": "e149ceda85399d95b4083e16d5a7b9547d739bd2cb96fdf3dc84aeac3f093e1a",
+    "parent_old_sha256": "80521b40281d6ce7",
+    "parent_new_sha256": "5af571cbf074e6d2",
+    "license": "Apache-2.0",
+    "origin": "HuggingFaceTB/SmolLM2-135M -> SmolLM2-135M-Instruct (real BF16 Base->SFT slice)",
+    "dtype": "BF16",
+    "role": "ai_bf16_train"
+  },
+  "ai_bf16_holdout": {
+    "source_type": "real_apache2_slice",
+    "tensors": [
+      "model.layers.15.mlp.gate_proj.weight",
+      "model.layers.15.mlp.up_proj.weight"
+    ],
+    "old_bytes": 524684,
+    "new_bytes": 524684,
+    "old_sha256": "25da126863de99c20fc7130304690a5ae57d924856d56183442408cd4043f6e1",
+    "new_sha256": "cf840dafdf92af4295b5d5b5b4dcfcead72aa94204997c4e2825270440631ed2",
+    "parent_old_sha256": "80521b40281d6ce7",
+    "parent_new_sha256": "5af571cbf074e6d2",
+    "license": "Apache-2.0",
+    "origin": "HuggingFaceTB/SmolLM2-135M -> SmolLM2-135M-Instruct (unseen layer 15 BF16 slice)",
+    "dtype": "BF16",
+    "role": "ai_bf16_holdout"
+  },
+  "ai_f16_transfer": {
+    "source_type": "real_apache2_slice",
+    "tensors": [
+      "gpt_neox.layers.0.attention.query_key_value.weight",
+      "gpt_neox.layers.2.mlp.dense_h_to_4h.weight"
+    ],
+    "old_bytes": 229779,
+    "new_bytes": 229779,
+    "old_sha256": "701a71b0305c4961440f9f2bf6109e37c3c50088d24c25d56894ba731acea52f",
+    "new_sha256": "cba0a98cc2506ff5b2ed859fb693d98a77a4f6c129344cbea29610aac07feeb6",
+    "parent_old_sha256": "327ec8ced168e1be",
+    "parent_new_sha256": "5ac655e21f6d9e95",
+    "license": "Apache-2.0",
+    "origin": "EleutherAI/pythia-14m step130000 -> step140000 (real F16 10k-step slice)",
+    "dtype": "F16",
+    "role": "ai_f16_transfer"
+  },
+  "pkg_wheel": {
+    "source_type": "original_mit_wheel_fixture",
+    "license": "MIT",
+    "old_ver": "1.0.0",
+    "new_ver": "1.0.1",
+    "old_bytes": 120886,
+    "new_bytes": 121181,
+    "old_sha256": "430a48b53b5fad377d52be634bf090b08fd453de921f7408f1b706936927c09c",
+    "new_sha256": "e729f1bf845358cef9dfc0ee8c957f56d0a944efa1ddb89cb631df3e3ddaf818"
+  }
+}

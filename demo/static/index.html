@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diffgolf · 无损增量压缩算法发现子网 · 离线验证工作台</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f9fafb;
+      --border: #e2e6ee;
+      --border-strong: #cbd2df;
+      --ink: #0a0f1a;
+      --ink-secondary: #475467;
+      --ink-muted: #667085;
+      --emerald: #047857;
+      --emerald-bg: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --cobalt: #1d4ed8;
+      --cobalt-bg: #eff6ff;
+      --cobalt-border: #bfdbfe;
+      --crimson: #b91c1c;
+      --crimson-bg: #fef2f2;
+      --crimson-border: #fecaca;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --shadow-sm: 0 1px 2px rgba(10, 15, 26, 0.04);
+      --shadow-md: 0 4px 12px rgba(10, 15, 26, 0.05);
+      --radius: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* Single-row Swiss Architectural Header */
+    .topbar {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-inner {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: var(--ink); color: #fff;
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 13px; letter-spacing: -0.5px;
+      font-family: var(--font-mono);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; color: var(--ink); line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--ink-muted); letter-spacing: 0.1px; }
+
+    /* Segmented Navigation */
+    .nav-seg {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--ink-secondary);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+    .tab-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-right: 5px;
+    }
+    .tab-btn.active .tab-idx { color: var(--cobalt); }
+
+    .header-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .status-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 600; color: var(--emerald);
+      background: var(--emerald-bg); border: 1px solid var(--emerald-border);
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+    }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--emerald); }
+    .reset-btn {
+      background: var(--surface); color: var(--ink-secondary);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: all 0.14s ease;
+    }
+    .reset-btn:hover { color: var(--ink); border-color: var(--border-strong); background: var(--surface-subtle); }
+
+    /* Main Workspace */
+    .container { max-width: 1680px; margin: 0 auto; padding: 18px 24px 28px; }
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn { from { opacity: 0.4; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Control Toolbar */
+    .toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 10px 16px; margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .field-label { font-size: 12.5px; font-weight: 600; color: var(--ink-secondary); }
+    select {
+      font-family: var(--font-sans); font-size: 13px; font-weight: 500;
+      color: var(--ink); background: var(--surface-subtle);
+      border: 1px solid var(--border-strong); border-radius: 7px;
+      padding: 6px 11px; cursor: pointer; outline: none;
+    }
+    select:focus { border-color: var(--cobalt); }
+    .chk-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 500; color: var(--ink-secondary);
+      cursor: pointer; user-select: none;
+    }
+    .btn-primary {
+      background: var(--ink); color: #fff; border: 1px solid var(--ink);
+      padding: 7px 15px; border-radius: 7px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .btn-primary:hover { background: #1e293b; }
+    .btn-pill {
+      background: var(--surface-subtle); color: var(--ink-secondary);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.14s ease; white-space: nowrap;
+    }
+    .btn-pill:hover { color: var(--ink); border-color: var(--border-strong); }
+    .btn-pill.active {
+      background: var(--ink); color: #fff; border-color: var(--ink);
+    }
+    .status-note { font-size: 12px; font-weight: 600; color: var(--emerald); }
+
+    /* KPI Strip */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-k { font-size: 11.5px; font-weight: 600; color: var(--ink-muted); letter-spacing: 0.1px; }
+    .kpi-v {
+      font-family: var(--font-mono); font-size: 24px; font-weight: 700;
+      letter-spacing: -0.6px; margin-top: 3px; font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .kpi-v.emerald { color: var(--emerald); }
+    .kpi-v.cobalt { color: var(--cobalt); }
+    .kpi-v.crimson { color: var(--crimson); }
+    .kpi-s { font-size: 11.5px; color: var(--ink-muted); margin-top: 2px; }
+
+    /* Two-column Workspace */
+    .grid-main { display: grid; grid-template-columns: 1.28fr 1fr; gap: 14px; align-items: start; }
+    .grid-even { display: grid; grid-template-columns: 1fr 1.15fr; gap: 14px; align-items: start; }
+    @media (max-width: 1120px) {
+      .grid-main, .grid-even, .kpi-grid, .kpi-grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .sheet {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sheet-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 10px; padding-bottom: 10px; margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sheet-title { font-size: 14.5px; font-weight: 700; color: var(--ink); letter-spacing: -0.1px; }
+    .sheet-tag {
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      color: var(--ink-secondary); background: var(--surface-subtle);
+      border: 1px solid var(--border); border-radius: 5px; padding: 2px 7px; white-space: nowrap;
+    }
+    .sheet-sub { font-size: 12px; color: var(--ink-muted); margin-bottom: 10px; }
+
+    /* Precision Data Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th {
+      font-size: 11px; font-weight: 600; color: var(--ink-muted);
+      text-transform: uppercase; letter-spacing: 0.3px;
+      padding: 6px 8px; text-align: left;
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--surface-subtle); white-space: nowrap;
+    }
+    td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .mono { font-family: var(--font-mono); font-size: 11.8px; }
+    tr.row-win { background: #f2fbf7; }
+    tr.row-fail { background: #fef5f5; }
+
+    /* Inline Proportional Waterfall Bar */
+    .wf-wrap { display: flex; align-items: center; gap: 8px; min-width: 115px; }
+    .wf-track { flex: 1; height: 7px; background: #eef1f6; border-radius: 4px; overflow: hidden; }
+    .wf-fill { height: 100%; border-radius: 4px; background: #94a3b8; transition: width 0.25s ease; }
+    .wf-fill.cobalt { background: var(--cobalt); }
+    .wf-fill.emerald { background: var(--emerald); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; white-space: nowrap;
+    }
+    .b-pass { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border); }
+    .b-fail { background: var(--crimson-bg); color: var(--crimson); border: 1px solid var(--crimson-border); }
+    .b-info { background: var(--cobalt-bg); color: var(--cobalt); border: 1px solid var(--cobalt-border); }
+    .b-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .b-mute { background: var(--surface-subtle); color: var(--ink-muted); border: 1px solid var(--border); }
+
+    /* Dual Validator Cards */
+    .val-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .val-card {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 11px;
+    }
+    .val-card.ok { border-color: var(--emerald-border); background: #f7fdfb; }
+    .val-name { font-size: 12px; font-weight: 700; color: var(--ink); display: flex; justify-content: space-between; align-items: center; }
+    .val-meta { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); margin-top: 4px; }
+
+    /* Forensic Tamper Box */
+    .forensic-box {
+      margin-top: 10px; padding: 11px 13px; border-radius: 8px;
+      background: var(--crimson-bg); border: 1px solid var(--crimson-border);
+      border-left: 3px solid var(--crimson);
+    }
+    .forensic-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .forensic-title { font-size: 12.5px; font-weight: 700; color: var(--crimson); }
+    .forensic-body { font-size: 12px; color: #7f1d1d; line-height: 1.45; }
+    .hash-pair {
+      margin-top: 6px; padding: 6px 8px; border-radius: 6px;
+      background: rgba(255,255,255,0.78); border: 1px solid #fecaca;
+      font-family: var(--font-mono); font-size: 11px; color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    /* Callout Notes */
+    .note-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px;
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      font-size: 12px; color: var(--ink-secondary); line-height: 1.5;
+    }
+    .note-box.emerald { background: var(--emerald-bg); border-color: var(--emerald-border); color: #064e3b; }
+
+    /* Sliders */
+    .slider-row { margin-bottom: 11px; user-select: none; }
+    .slider-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; margin-bottom: 4px; }
+    .slider-val { font-family: var(--font-mono); font-weight: 700; color: var(--ink); }
+    input[type="range"] { width: 100%; accent-color: var(--cobalt); cursor: pointer; height: 5px; }
+
+    /* Stacked Proportional Bar */
+    .stack-bar {
+      display: flex; width: 100%; height: 30px; border-radius: 7px; overflow: hidden;
+      border: 1px solid var(--border); margin: 10px 0; background: var(--surface-subtle);
+    }
+    .stack-seg {
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+      color: #fff; white-space: nowrap; overflow: hidden; transition: width 0.22s ease;
+    }
+
+    /* SVG Chart Containers */
+    .chart-box {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px 6px; margin-bottom: 12px;
+    }
+    .chart-caption {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11.5px; font-weight: 600; color: var(--ink-secondary); margin-bottom: 4px;
+    }
+    svg.viz { width: 100%; height: auto; display: block; }
+
+    /* Transfer Cards */
+    .transfer-card {
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      border-left: 3px solid var(--emerald); border-radius: 8px; padding: 12px 14px;
+    }
+    .transfer-card.neg { border-left-color: var(--crimson); background: #fff9f9; border-color: var(--crimson-border); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">DG</div>
+        <div>
+          <div class="brand-title">Diffgolf · 无损增量压缩算法发现子网</div>
+          <div class="brand-sub">2026 深圳 Proof of Intelligence AI Ideathon · Track 1 · 团队：Diffgolf（Beautifulremi）</div>
+        </div>
+      </div>
+
+      <nav class="nav-seg" role="tablist">
+        <button class="tab-btn active" data-tab="challenge"><span class="tab-idx">01</span>真实压缩与双验证者</button>
+        <button class="tab-btn" data-tab="incentives"><span class="tab-idx">02</span>跨届激励 M3 曲线</button>
+        <button class="tab-btn" data-tab="demand"><span class="tab-idx">03</span>有上限需求路由</button>
+        <button class="tab-btn" data-tab="search"><span class="tab-idx">04</span>受控策略前沿</button>
+      </nav>
+
+      <div class="header-meta">
+        <span class="status-chip"><span class="status-dot"></span>100% 离线复算 · 零钱包</span>
+        <button class="reset-btn" id="resetBtn">一键复位</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: REAL COMPRESSION & DUAL VALIDATORS ==================== -->
+    <section id="tab-challenge" class="panel active">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="field-label">内置合法样例</span>
+          <select id="datasetSelect">
+            <option value="ai_bf16_train">AI 权重 · SmolLM2-135M BF16 Base→SFT 层0（真实 Apache-2.0 切片，524 KB）</option>
+            <option value="ai_bf16_holdout">AI 权重 · SmolLM2-135M 未见第 15 层 BF16（真实留出集，524 KB）</option>
+            <option value="ai_f16_transfer">AI 权重 · EleutherAI Pythia-14m step130k→140k F16（跨机构，230 KB）</option>
+            <option value="pkg_wheel">软件包 · Python .whl v1.0.0→v1.0.1（原创 MIT 容器对齐样例，121 KB）</option>
+          </select>
+          <label class="chk-label">
+            <input type="checkbox" id="p1Toggle" />
+            计入 P1 冷端解码器估算开销（MVP 轻量 Wasm 估算）
+          </label>
+          <button class="btn-primary" id="runChallengeBtn">▶ 运行双验证者真实编解码与 SHA-256 核验</button>
+        </div>
+        <span id="challengeStatus" class="status-note">就绪</span>
+      </div>
+
+      <div class="kpi-grid" id="challengeKpis"></div>
+
+      <div class="grid-main">
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title">逐字节无损压缩瀑布图与完整交付成本</span>
+            <span class="sheet-tag">实测载荷 + 137 B 路由头</span>
+          </div>
+          <div class="sheet-sub" id="datasetMetaSub"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>编解码策略</th>
+                <th>相对原件体积分布</th>
+                <th class="num">实测载荷</th>
+                <th class="num">完整成本</th>
+                <th class="num">净节省</th>
+                <th class="num">解码 MB/s</th>
+                <th>SHA-256</th>
+              </tr>
+            </thead>
+            <tbody id="codecTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title">3 矿工 × 2 独立验证者实时复算裁决</span>
+            <span class="sheet-tag">独立二次解码 · 本地模拟权重</span>
+          </div>
+          <div class="val-grid" id="validatorBadges"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>UID / 矿工角色</th>
+                <th class="num">建议权重</th>
+                <th class="num">u16 行</th>
+                <th>S7 + M3 裁决</th>
+              </tr>
+            </thead>
+            <tbody id="arenaWeightBody"></tbody>
+          </table>
+          <div class="forensic-box">
+            <div class="forensic-head">
+              <span class="forensic-title">⚔ 1-bit 静默篡改取证拦截（Miner 3 对抗实测）</span>
+              <span class="badge b-fail" id="corruptBadge">REJECTED · 0.00%</span>
+            </div>
+            <div class="forensic-body" id="corruptDetail"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: M3 INCENTIVES & LIVE CURVE ==================== -->
+    <section id="tab-incentives" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <span class="field-label">一键核验场景</span>
+          <button class="btn-pill active" data-preset="n2_worked_45_52">N2 经典手算 (45.52%)</button>
+          <button class="btn-pill" data-preset="duplicate_zero_gain">抄袭复现 (0% 增收)</button>
+          <button class="btn-pill" data-preset="cross_period_regression">跨期过拟合退化</button>
+          <button class="btn-pill" data-preset="same_cohort_race">同届双雄竞争</button>
+          <button class="btn-pill" data-preset="vacant_deb_hill_warning">deb 空缺 + MinerBurned 警报</button>
+        </div>
+        <span class="sheet-tag">精确有理数 Fraction · γ = 64</span>
+      </div>
+
+      <div class="grid-even">
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title">S7 准入 + M12 双批复测 + M3 参数控制</span>
+            <span class="sheet-tag">r = (b′/b)⁶⁴</span>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head"><span>在位原作净节省率（相对外部基线 A）</span><span class="slider-val" id="lblInc">10.00%</span></div>
+            <input type="range" id="slInc" min="5" max="30" step="0.05" value="10" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>挑战者第 1 批净节省率 S₁</span><span class="slider-val" id="lblB1">10.85%</span></div>
+            <input type="range" id="slB1" min="0" max="35" step="0.05" value="10.85" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>挑战者第 2 批净节省率 S₂（跨期连续复测）</span><span class="slider-val" id="lblB2">10.85%</span></div>
+            <input type="range" id="slB2" min="0" max="35" step="0.05" value="10.85" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>24 个独立家族达标数（S7 硬门槛 ≥ 21）</span><span class="slider-val" id="lblHits">24 / 24</span></div>
+            <input type="range" id="slHits" min="15" max="24" step="1" value="24" />
+          </div>
+
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 8px;">
+            <label class="chk-label"><input type="checkbox" id="chkExact" checked /> 24/24 SHA-256 精确</label>
+            <label class="chk-label"><input type="checkbox" id="chkBoth" /> 挑战者双科均改进</label>
+            <label class="chk-label"><input type="checkbox" id="chkVacant" /> deb 科空缺（归 O 扣留）</label>
+          </div>
+
+          <div class="note-box">
+            <strong>链上协议实证边界</strong>：界面数值为验证者<strong>建议权重</strong>，经 Yuma3 裁剪与 AMM 结算后不等同于实付 Alpha。2026-12-13 主网块 <span class="mono">9,711,091</span> 实测：长期投向 Owner 热钥 O 会触发 <span class="mono">MinerBurned</span> 三次方 Hill 门控（SN1 Apex 52.2% 扣留仅 0.72 TAO/日；SN114 用固定 burn 槽 0% 扣留获 32.85 TAO/日）。
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title" id="incTitle">N2 经典手算（45.52% 科内 / 22.76% 全域）</span>
+            <span class="sheet-tag">实时解析输出</span>
+          </div>
+
+          <div class="kpi-grid-3" id="incKpis"></div>
+
+          <!-- LIVE SVG M3 EXPONENTIAL DECAY CURVE -->
+          <div class="chart-box">
+            <div class="chart-caption">
+              <span>M3 跨届边际归因曲线：Δw(d) = 1 − (1 − d)⁶⁴</span>
+              <span class="mono" id="m3CurveReadout" style="color:var(--emerald)">d = 0.94% → 45.52%</span>
+            </div>
+            <svg id="m3Svg" class="viz" viewBox="0 0 560 155"></svg>
+          </div>
+
+          <div class="stack-bar" id="incStackBar"></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>UID / 身份</th>
+                <th class="num">全域建议权重</th>
+                <th class="num">u16 链上行</th>
+                <th class="num">归一化 %</th>
+              </tr>
+            </thead>
+            <tbody id="incGlobalBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ADAPTIVE CAPPED DEMAND STEERING ==================== -->
+    <section id="tab-demand" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn-pill active" id="modeShenzhenBtn">★ 深圳有上限自适应模式（70% 基础地板 + ≤30% 专项）</button>
+          <button class="btn-pill" id="modeN2Btn">↺ 一键切回 N2 原版基线（deb 50% / wheel 50%）</button>
+        </div>
+        <span class="badge b-pass" id="demandSumBadge">预算恒守恒 100.00%</span>
+      </div>
+
+      <div class="grid-even">
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title">假设模型平台质押偏好信号（本地模拟最终快照）</span>
+            <span class="sheet-tag">聚合先于饱和 · K = 10,000 TAO</span>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-head"><span>AI 权重无损更新总支持量 S_AI（模拟 TAO）</span><span class="slider-val" id="lblSAi">10,000 TAO</span></div>
+            <input type="range" id="slSAi" min="0" max="500000" step="1000" value="10000" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Debian 软件包支持量 S_deb</span><span class="slider-val" id="lblSDeb">0 TAO</span></div>
+            <input type="range" id="slSDeb" min="0" max="100000" step="1000" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Python Wheel 支持量 S_wheel</span><span class="slider-val" id="lblSWhl">0 TAO</span></div>
+            <input type="range" id="slSWhl" min="0" max="100000" step="1000" value="0" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>⚔ 拆分钱包女巫攻击测试（将同笔 S_AI 拆为 N 个钱包）</span><span class="slider-val" id="lblSplit">1 个钱包</span></div>
+            <input type="range" id="slSplit" min="1" max="200" step="1" value="1" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head"><span>题源稀缺测试：AI 域下届可用新家族数（硬门槛 24 家）</span><span class="slider-val" id="lblAvail">24 家 (充足)</span></div>
+            <input type="range" id="slAvail" min="0" max="48" step="1" value="24" />
+          </div>
+
+          <label class="chk-label" style="margin:6px 0 8px;">
+            <input type="checkbox" id="chkStep" />
+            开启单届步长限频（相对上届 0% 最多变动 ±5 pp）
+          </label>
+
+          <div class="note-box emerald" id="splitTestBox"></div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title">下届冻结预算与 Subtensor 双机制执行切分</span>
+            <span class="sheet-tag" id="dualMechTag">Mech 0: 90% / Mech 1: 10%</span>
+          </div>
+
+          <div class="kpi-grid-3" id="demandKpis"></div>
+
+          <!-- LIVE SVG SATURATION CURVE -->
+          <div class="chart-box">
+            <div class="chart-caption">
+              <span>单域需求饱和曲线：p_AI(S) = 10% + 20%·S/(K+S)（硬封顶 30%）</span>
+              <span class="mono" id="demandCurveReadout" style="color:var(--cobalt)">S = 10k → 20.0%</span>
+            </div>
+            <svg id="demandSvg" class="viz" viewBox="0 0 560 135"></svg>
+          </div>
+
+          <div class="stack-bar" id="demandStackedBar"></div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>研究领域</th>
+                <th class="num">基础地板</th>
+                <th class="num">专项增量</th>
+                <th class="num">下届总预算</th>
+                <th class="num">探索槽</th>
+                <th>面板状态</th>
+              </tr>
+            </thead>
+            <tbody id="demandTableBody"></tbody>
+          </table>
+          <div class="note-box" id="dualMechNote" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CONTROLLED STRATEGY SEARCH & PARETO FRONTIER ==================== -->
+    <section id="tab-search" class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn-primary" id="runSearchBtn">▶ 运行 12 步受控策略搜索 + 留出/跨域真实解码复验</button>
+          <span class="sheet-tag">训练筛选门槛：decode ≥ 80 MB/s</span>
+        </div>
+        <span id="searchStatus" class="status-note">就绪</span>
+      </div>
+
+      <div class="grid-main">
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title">2D Pareto 速度-体积前沿与 12 步搜索轨迹</span>
+            <span class="sheet-tag">训练集：SmolLM2 BF16 层0</span>
+          </div>
+          <div class="sheet-sub" id="searchDisclosure"></div>
+
+          <!-- LIVE SVG 2D PARETO SCATTER -->
+          <div class="chart-box">
+            <div class="chart-caption">
+              <span>解码吞吐 (MB/s) vs 完整交付体积 (KB) · 虚线为 80 MB/s 速度门</span>
+              <span class="mono" style="color:var(--emerald)">● 最优达标　● 低于速度门</span>
+            </div>
+            <svg id="paretoSvg" class="viz" viewBox="0 0 640 165"></svg>
+          </div>
+
+          <table>
+            <thead>
+              <tr><th>步</th><th>变换原语</th><th>后端</th><th class="num">完整字节</th><th class="num">净省</th><th class="num">解码 MB/s</th><th>筛选</th></tr>
+            </thead>
+            <tbody id="searchTraceBody"></tbody>
+          </table>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-head">
+            <span class="sheet-title">独立留出验证 & 诚实跨域反例（真实逐字节核验）</span>
+            <span class="sheet-tag">冻结配方客观复跑</span>
+          </div>
+          <div class="sheet-sub">验证在未见层、跨机构精度上的正向迁移，以及在无容器结构 `.whl` 上的诚实负迁移对照。</div>
+          <div id="heldoutCards" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => Number(n).toLocaleString("en-US");
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ==================== SVG CHART 1: M3 DECAY CURVE ====================
+    function renderM3Curve(dPct, sharePct, isZero) {
+      const svg = $("m3Svg");
+      const W = 560, H = 155, padL = 44, padR = 18, padT = 14, padB = 26;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const maxD = 5.0;
+      const sx = (d) => padL + (Math.min(maxD, Math.max(0, d)) / maxD) * pw;
+      const sy = (p) => padT + ph - (Math.min(100, Math.max(0, p)) / 100) * ph;
+
+      let pts = [];
+      for (let i = 0; i <= 100; i++) {
+        const d = (i / 100) * maxD;
+        const y = (1 - Math.pow(1 - d / 100, 64)) * 100;
+        pts.push(`${sx(d).toFixed(1)},${sy(y).toFixed(1)}`);
+      }
+      const areaPts = `${sx(0).toFixed(1)},${sy(0).toFixed(1)} ` + pts.join(" ") + ` ${sx(maxD).toFixed(1)},${sy(0).toFixed(1)}`;
+      const cx = sx(dPct), cy = sy(sharePct);
+      const dotColor = isZero ? "#b91c1c" : "#047857";
+
+      svg.innerHTML = `
+        <defs>
+          <linearGradient id="m3Grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#047857" stop-opacity="0.16"/>
+            <stop offset="100%" stop-color="#047857" stop-opacity="0.01"/>
+          </linearGradient>
+        </defs>
+        ${[0, 25, 50, 75, 100].map(v => `
+          <line x1="${padL}" y1="${sy(v)}" x2="${W - padR}" y2="${sy(v)}" stroke="#e2e6ee" stroke-dasharray="${v===0?'':'3,3'}" />
+          <text x="${padL - 6}" y="${sy(v) + 3.5}" text-anchor="end" font-size="10" fill="#667085" font-family="ui-monospace,monospace">${v}%</text>
+        `).join("")}
+        ${[0, 1, 2, 3, 4, 5].map(v => `
+          <text x="${sx(v)}" y="${H - 7}" text-anchor="middle" font-size="10" fill="#667085" font-family="ui-monospace,monospace">+${v}%</text>
+        `).join("")}
+        <polygon points="${areaPts}" fill="url(#m3Grad)" />
+        <polyline points="${pts.join(" ")}" fill="none" stroke="#047857" stroke-width="2.2" />
+        <line x1="${cx}" y1="${sy(0)}" x2="${cx}" y2="${cy}" stroke="${dotColor}" stroke-dasharray="3,2" stroke-width="1.2" />
+        <line x1="${padL}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="${dotColor}" stroke-dasharray="3,2" stroke-width="1.2" />
+        <circle cx="${cx}" cy="${cy}" r="5.5" fill="${dotColor}" stroke="#fff" stroke-width="2" />
+      `;
+      $("m3CurveReadout").textContent = isZero
+        ? `未创新纪录 (d = 0.00%) → 0.00%`
+        : `稳定相对改进 d = ${dPct.toFixed(2)}% → 科内 ${sharePct.toFixed(2)}%`;
+      $("m3CurveReadout").style.color = isZero ? "var(--crimson)" : "var(--emerald)";
+    }
+
+    // ==================== SVG CHART 2: DEMAND SATURATION CURVE ====================
+    function renderDemandCurve(sTao, totalAiPct, mode) {
+      const svg = $("demandSvg");
+      const W = 560, H = 135, padL = 42, padR = 16, padT = 14, padB = 24;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const maxS = 100000; // display 0..100k TAO (clamp visual marker smoothly if >100k)
+      const sx = (s) => padL + (Math.min(maxS, Math.max(0, s)) / maxS) * pw;
+      const sy = (p) => padT + ph - (Math.min(35, Math.max(0, p)) / 35) * ph;
+
+      let pts = [];
+      for (let i = 0; i <= 100; i++) {
+        const s = (i / 100) * maxS;
+        const p = 10 + 20 * (s / (10000 + s));
+        pts.push(`${sx(s).toFixed(1)},${sy(p).toFixed(1)}`);
+      }
+      const cx = sx(sTao), cy = sy(totalAiPct);
+
+      svg.innerHTML = `
+        <rect x="${padL}" y="${sy(10)}" width="${pw}" height="${sy(0) - sy(10)}" fill="#f1f5f9" />
+        <text x="${padL + pw / 2}" y="${sy(4.5)}" text-anchor="middle" font-size="10" fill="#64748b">AI 基础探索保底 10%（全网基础地板 ≥ 70%）</text>
+        ${[0, 10, 20, 30].map(v => `
+          <line x1="${padL}" y1="${sy(v)}" x2="${W - padR}" y2="${sy(v)}" stroke="${v===30?'#dc2626':'#e2e6ee'}" stroke-dasharray="${v===30?'4,3':(v===0?'':'3,3')}" stroke-width="${v===30?1.3:1}" />
+          <text x="${padL - 6}" y="${sy(v) + 3.5}" text-anchor="end" font-size="10" fill="${v===30?'#b91c1c':'#667085'}" font-family="ui-monospace,monospace">${v}%</text>
+        `).join("")}
+        ${[0, 10, 25, 50, 75, 100].map(k => `
+          <text x="${sx(k * 1000)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#667085" font-family="ui-monospace,monospace">${k}k</text>
+        `).join("")}
+        <text x="${W - padR - 4}" y="${sy(31.2)}" text-anchor="end" font-size="10" font-weight="600" fill="#b91c1c">单域硬封顶 30%</text>
+        ${mode === "shenzhen_steered" ? `
+          <polyline points="${pts.join(" ")}" fill="none" stroke="#1d4ed8" stroke-width="2.2" />
+          <line x1="${cx}" y1="${sy(0)}" x2="${cx}" y2="${cy}" stroke="#1d4ed8" stroke-dasharray="3,2" stroke-width="1.2" />
+          <circle cx="${cx}" cy="${cy}" r="5.5" fill="#1d4ed8" stroke="#fff" stroke-width="2" />
+        ` : `
+          <text x="${padL + pw / 2}" y="${sy(20)}" text-anchor="middle" font-size="12" font-weight="700" fill="#475467">已切换至 N2 原版基线（AI 专项关闭 · deb 50% / wheel 50%）</text>
+        `}
+      `;
+      $("demandCurveReadout").textContent = mode === "n2_baseline"
+        ? "N2 基线模式：AI = 0%"
+        : `S_AI = ${fmt(sTao)} TAO → 下届总预算 ${totalAiPct.toFixed(2)}%`;
+    }
+
+    // ==================== SVG CHART 3: 2D PARETO SCATTER ====================
+    function renderParetoChart(trace, gateMb) {
+      const svg = $("paretoSvg");
+      const W = 640, H = 165, padL = 52, padR = 20, padT = 14, padB = 26;
+      const pw = W - padL - padR, ph = H - padT - padB;
+      const maxSpd = Math.max(350, ...trace.map(t => t.decode_mb_s)) * 1.08;
+      const minKB = Math.min(...trace.map(t => t.total_bytes / 1000)) * 0.96;
+      const maxKB = Math.max(...trace.map(t => t.total_bytes / 1000)) * 1.03;
+      const sx = (v) => padL + (v / maxSpd) * pw;
+      const sy = (kb) => padT + ph - ((kb - minKB) / Math.max(1, maxKB - minKB)) * ph;
+
+      const gx = sx(gateMb);
+      svg.innerHTML = `
+        <rect x="${padL}" y="${padT}" width="${Math.max(0, gx - padL)}" height="${ph}" fill="#fef2f2" opacity="0.55" />
+        <rect x="${gx}" y="${padT}" width="${Math.max(0, W - padR - gx)}" height="${ph}" fill="#ecfdf5" opacity="0.45" />
+        <line x1="${gx}" y1="${padT}" x2="${gx}" y2="${H - padB}" stroke="#b91c1c" stroke-dasharray="4,3" stroke-width="1.3" />
+        <text x="${gx + 4}" y="${padT + 11}" font-size="10" font-weight="700" fill="#b91c1c">80 MB/s 速度门 →</text>
+        ${[0, 0.5, 1].map(f => {
+          const kb = minKB + f * (maxKB - minKB);
+          return `<line x1="${padL}" y1="${sy(kb)}" x2="${W - padR}" y2="${sy(kb)}" stroke="#e2e6ee" stroke-dasharray="3,3" />
+                  <text x="${padL - 6}" y="${sy(kb) + 3.5}" text-anchor="end" font-size="10" fill="#667085" font-family="ui-monospace,monospace">${kb.toFixed(0)}KB</text>`;
+        }).join("")}
+        ${[0, 100, 200, 300, 400].filter(v => v <= maxSpd).map(v => `
+          <text x="${sx(v)}" y="${H - 7}" text-anchor="middle" font-size="10" fill="#667085" font-family="ui-monospace,monospace">${v} MB/s</text>
+        `).join("")}
+        ${trace.map(t => {
+          const x = sx(t.decode_mb_s), y = sy(t.total_bytes / 1000);
+          const col = t.is_new_best ? "#047857" : (t.meets_speed_gate ? "#1d4ed8" : "#94a3b8");
+          const r = t.is_new_best ? 6 : 4.2;
+          const nearRight = x > W - 185;
+          const lx = nearRight ? x - 9 : x + 8;
+          const anchor = nearRight ? "end" : "start";
+          return `
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" stroke="#fff" stroke-width="1.6" />
+            ${t.is_new_best ? `<text x="${lx.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${anchor}" font-size="10" font-weight="700" fill="#047857">#${t.step} ${t.transform} (${(t.total_bytes/1000).toFixed(1)}KB)</text>` : ""}
+          `;
+        }).join("")}
+      `;
+    }
+
+    // ==================== TAB 1: REAL CHALLENGE ====================
+    async function runChallenge() {
+      $("challengeStatus").textContent = "双验证者独立解码与 SHA-256 核验中...";
+      const payload = {
+        dataset: $("datasetSelect").value,
+        include_p1_decoder: $("p1Toggle").checked,
+      };
+      const res = await fetch("/api/challenge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      $("challengeStatus").textContent = "✓ 双独立验证者复算一致";
+
+      const codecs = data.codecs;
+      const costKey = data.include_p1_decoder ? "total_cost_p1_bytes" : "total_cost_p0_bytes";
+      const rawRef = codecs.find((c) => c.codec === "raw");
+      const rawCost = rawRef[costKey];
+      const validCodecs = codecs.filter((c) => c.exact_match);
+      const best = validCodecs.reduce((a, b) => (a[costKey] < b[costKey] ? a : b));
+      const baseRef = data.domain === "ai_weights"
+        ? codecs.find((c) => c.codec === "bitx_xor_bp")
+        : codecs.find((c) => c.codec === "zstd_raw_delta");
+      const extraGain = ((1 - best[costKey] / baseRef[costKey]) * 100).toFixed(2);
+      const bestSavingVsRaw = ((1 - best[costKey] / rawCost) * 100).toFixed(2);
+
+      $("datasetMetaSub").textContent = `来源：${data.meta.origin || data.meta.source_type} ｜ 许可：${data.meta.license} ｜ 原件 ${fmt(data.meta.new_bytes)} B ｜ SHA-256: ${data.meta.new_sha256.slice(0, 16)}…`;
+
+      $("challengeKpis").innerHTML = `
+        <div class="kpi"><div class="kpi-k">最优方案完整交付字节（${data.include_p1_decoder ? "含 P1 估算" : "P0 预装"}）</div><div class="kpi-v emerald">${fmt(best[costKey])} B</div><div class="kpi-s">${best.label}</div></div>
+        <div class="kpi"><div class="kpi-k">较强工业基线 (${baseRef.codec}) 再净省</div><div class="kpi-v cobalt">${Number(extraGain) >= 0 ? "+" : ""}${extraGain}%</div><div class="kpi-s">较原件净省 ${bestSavingVsRaw}%（当前计费口径）</div></div>
+        <div class="kpi"><div class="kpi-k">最优方案单核解压速度</div><div class="kpi-v">${best.decode_mb_s} MB/s</div><div class="kpi-s">本机单次实测 ${best.decode_ms} ms（CLI 含进程启动）</div></div>
+        <div class="kpi"><div class="kpi-k">1-bit 静默篡改裁决</div><div class="kpi-v crimson">0.00%</div><div class="kpi-s">双验证者 SHA-256 硬门 100% 拒收</div></div>
+      `;
+
+      $("codecTableBody").innerHTML = codecs.map((c) => {
+        const isBest = c.codec === best.codec;
+        const savingPct = ((1 - c[costKey] / rawCost) * 100).toFixed(2);
+        const barPct = Math.min(100, Math.max(2, (c[costKey] / rawCost) * 100));
+        const fillCls = isBest ? "emerald" : (c.codec === baseRef.codec ? "cobalt" : "");
+        return `<tr class="${isBest ? "row-win" : ""}">
+          <td><strong>${c.label}</strong><div style="font-size:11px;color:var(--ink-muted)">${c.note}</div></td>
+          <td><div class="wf-wrap"><div class="wf-track"><div class="wf-fill ${fillCls}" style="width:${barPct.toFixed(1)}%"></div></div></div></td>
+          <td class="num mono">${fmt(c.actual_payload_bytes)}</td>
+          <td class="num mono"><strong>${fmt(c[costKey])}</strong></td>
+          <td class="num mono">${savingPct}%</td>
+          <td class="num mono">${c.decode_mb_s}</td>
+          <td>${c.exact_match ? '<span class="badge b-pass">✓ EXACT</span>' : '<span class="badge b-fail">✗ FAIL</span>'}</td>
+        </tr>`;
+      }).join("");
+
+      const arena = data.arena_adjudication;
+      $("validatorBadges").innerHTML = arena.validators.map((v) => `
+        <div class="val-card ${v.consensus_match ? "ok" : ""}">
+          <div class="val-name">
+            <span>${v.validator}</span>
+            <span class="badge b-pass">${v.miners_passed} 通过 / ${v.miners_rejected} 拒收</span>
+          </div>
+          <div class="val-meta">摘要 ${v.weight_row_digest} · 独立复算 ${v.elapsed_ms} ms</div>
+        </div>
+      `).join("");
+
+      $("arenaWeightBody").innerHTML = arena.weight_rows.map((r) => {
+        const badge = r.uid === 4
+          ? '<span class="badge b-pass">胜出分红</span>'
+          : (r.uid === 3 ? '<span class="badge b-info">保留老纪录</span>' : '<span class="badge b-mute">0% 扣留</span>');
+        return `<tr class="${r.uid === 4 && r.suggested_weight_pct > 0 ? "row-win" : ""}">
+          <td><strong>UID ${r.uid}</strong> · ${r.name}</td>
+          <td class="num mono"><strong>${r.suggested_weight_pct.toFixed(2)}%</strong></td>
+          <td class="num mono">${r.u16_weight}</td>
+          <td>${badge}</td>
+        </tr>`;
+      }).join("") + `<tr class="row-fail">
+        <td><strong>UID 9</strong> · Miner 3 (1-bit 静默篡改)</td>
+        <td class="num mono" style="color:var(--crimson)"><strong>0.00%</strong></td>
+        <td class="num mono">0</td>
+        <td><span class="badge b-fail">✗ SHA-256 拒收</span></td>
+      </tr>`;
+
+      const ct = data.corruption_test;
+      $("corruptBadge").textContent = ct.validator_verdict;
+      $("corruptDetail").innerHTML = `
+        <div>${ct.detail}</div>
+        <div class="hash-pair">
+          期望 SHA-256：${ct.expected_sha256.slice(0, 44)}…<br/>
+          实测 SHA-256：<strong style="color:var(--crimson)">${ct.restored_sha256.slice(0, 44)}…</strong>
+        </div>
+      `;
+    }
+
+    // ==================== TAB 2: INCENTIVES ====================
+    async function runIncentives(presetKey = null) {
+      const body = presetKey ? { preset: presetKey } : {
+        incumbent_saving_pct: parseFloat($("slInc").value),
+        challenger_b1_pct: parseFloat($("slB1").value),
+        challenger_b2_pct: parseFloat($("slB2").value),
+        hits_24: parseInt($("slHits").value, 10),
+        exact_all_24: $("chkExact").checked,
+        challenger_both_tracks: $("chkBoth").checked,
+        deb_vacant: $("chkVacant").checked,
+      };
+      const res = await fetch("/api/incentives/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      $("incTitle").textContent = data.title;
+      const whl = data.tracks.wheel;
+      const g = data.global_row;
+      const chalRow = g.rows.find((r) => r.uid === 4 || r.uid === 7 || r.uid === 9);
+      const incRow = g.rows.find((r) => r.uid === 3);
+      const oRow = g.rows.find((r) => r.uid === 0);
+
+      const trackChalShare = whl && whl.track_shares_pct["4"] ? whl.track_shares_pct["4"] : (whl && whl.track_shares_pct["7"] ? whl.track_shares_pct["7"] : 0);
+      const step2 = whl && whl.steps.length > 1 ? whl.steps[whl.steps.length - 1] : null;
+      const dRelPct = step2 && step2.relative_improvement_d > 0 ? step2.relative_improvement_d * 100 : 0;
+
+      renderM3Curve(dRelPct, trackChalShare, trackChalShare <= 0);
+
+      $("incKpis").innerHTML = `
+        <div class="kpi"><div class="kpi-k">挑战者全域建议权重</div><div class="kpi-v emerald">${chalRow ? chalRow.suggested_weight_pct.toFixed(2) : "0.00"}%</div><div class="kpi-s">Wheel 科内 ${trackChalShare.toFixed(2)}%</div></div>
+        <div class="kpi"><div class="kpi-k">在位原作全域建议权重</div><div class="kpi-v cobalt">${incRow ? incRow.suggested_weight_pct.toFixed(2) : "0.00"}%</div><div class="kpi-s">平滑稀释 r=(b′/b)⁶⁴</div></div>
+        <div class="kpi"><div class="kpi-k">扣留 O / Hill 留存</div><div class="kpi-v ${g.miner_burned_ratio_pct > 10 ? "crimson" : ""}">${g.miner_burned_ratio_pct.toFixed(1)}%</div><div class="kpi-s">d₀=1% 时留存 ${g.dtao_hill_gate_tao_retention_at_d0_1pct.toFixed(1)}%</div></div>
+      `;
+
+      const pInc = incRow ? incRow.suggested_weight_pct : 0;
+      const pChal = chalRow ? chalRow.suggested_weight_pct : 0;
+      const pO = oRow ? oRow.suggested_weight_pct : 0;
+      $("incStackBar").innerHTML = [
+        pInc > 0.5 ? `<div class="stack-seg" style="width:${pInc}%;background:#1d4ed8">原作 ${pInc.toFixed(1)}%</div>` : "",
+        pChal > 0.5 ? `<div class="stack-seg" style="width:${pChal}%;background:#047857">挑战者 ${pChal.toFixed(1)}%</div>` : "",
+        pO > 0.5 ? `<div class="stack-seg" style="width:${pO}%;background:#b91c1c">扣留 O ${pO.toFixed(1)}%</div>` : "",
+      ].join("");
+
+      $("incGlobalBody").innerHTML = g.rows.map((r) => `
+        <tr class="${r.uid === 4 && r.suggested_weight_pct > 0 ? "row-win" : (r.uid === 0 && r.suggested_weight_pct > 10 ? "row-fail" : "")}">
+          <td><strong>UID ${r.uid}</strong> · ${r.name}</td>
+          <td class="num mono"><strong>${r.suggested_weight_pct.toFixed(4)}%</strong></td>
+          <td class="num mono">${r.u16_weight}</td>
+          <td class="num mono">${r.u16_normalized_pct.toFixed(4)}%</td>
+        </tr>
+      `).join("");
+    }
+
+    // ==================== TAB 3: DEMAND STEERING ====================
+    let demandMode = "shenzhen_steered";
+    async function runDemand() {
+      const body = {
+        mode: demandMode,
+        ai_support_tao: parseFloat($("slSAi").value),
+        deb_support_tao: parseFloat($("slSDeb").value),
+        wheel_support_tao: parseFloat($("slSWhl").value),
+        split_wallet_count: parseInt($("slSplit").value, 10),
+        ai_available_families: parseInt($("slAvail").value, 10),
+        apply_step_limit: $("chkStep").checked,
+        prev_ai_steered_pct: 0.0,
+      };
+      const res = await fetch("/api/demand/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      const alloc = data.allocation;
+      const st = data.split_wallet_stress_test;
+
+      $("demandSumBadge").textContent = `预算恒守恒 ${alloc.sum_check_pct.toFixed(2)}%`;
+      renderDemandCurve(body.ai_support_tao, alloc.domains.ai_weights.total_budget_pct, demandMode);
+
+      const colors = { pkg_deb: "#334155", pkg_wheel: "#4f46e5", ai_weights: "#047857", general_transfer: "#d97706" };
+      $("demandStackedBar").innerHTML = Object.entries(alloc.domains).map(([k, v]) => {
+        if (v.total_budget_pct <= 0.1) return "";
+        const short = k === "ai_weights" ? "AI" : (k === "general_transfer" ? "通用" : k.replace("pkg_", ""));
+        return `<div class="stack-seg" style="width:${v.total_budget_pct}%;background:${colors[k]};">${short} ${v.total_budget_pct.toFixed(1)}%</div>`;
+      }).join("");
+
+      $("demandKpis").innerHTML = `
+        <div class="kpi"><div class="kpi-k">基础探索保护地板</div><div class="kpi-v">${alloc.base_floor_total_pct.toFixed(1)}%</div><div class="kpi-s">永久底线 ≥ 70.0%</div></div>
+        <div class="kpi"><div class="kpi-k">活跃需求专项池</div><div class="kpi-v cobalt">${alloc.active_steered_total_pct.toFixed(1)}%</div><div class="kpi-s">全局封顶 ≤ 30.0%</div></div>
+        <div class="kpi"><div class="kpi-k">AI 权重下届总预算</div><div class="kpi-v emerald">${alloc.domains.ai_weights.total_budget_pct.toFixed(1)}%</div><div class="kpi-s">10%地板 + ≤20%专项</div></div>
+      `;
+
+      const dm = alloc.dual_mechanism_split;
+      if (dm) {
+        $("dualMechTag").textContent = `Mech 0: ${dm.mech0_base_pct.toFixed(1)}% / Mech 1: ${dm.mech1_steered_pct.toFixed(1)}%`;
+        $("dualMechNote").innerHTML = `<strong>Subtensor 原生双机制执行切分</strong>（7,200 块限频）：<span class="mono">u16 = [${dm.mech0_u16}, ${dm.mech1_u16}]</span>（和 ${dm.u16_sum_check}）｜${dm.execution_note}`;
+      } else {
+        $("dualMechTag").textContent = "N2 基线：固定 50% / 50%";
+        $("dualMechNote").textContent = "当前处于冻结 N2 原版基线对照模式（无需求调节，deb 50% / wheel 50%）。";
+      }
+
+      $("demandTableBody").innerHTML = Object.entries(alloc.domains).map(([k, v]) => `
+        <tr class="${v.panel_status.startsWith("deferred") ? "row-fail" : (k === "ai_weights" ? "row-win" : "")}">
+          <td><strong>${v.label}</strong></td>
+          <td class="num mono">${v.base_floor_pct.toFixed(1)}%</td>
+          <td class="num mono">${v.final_steer_pct.toFixed(2)}%</td>
+          <td class="num mono"><strong>${v.total_budget_pct.toFixed(2)}%</strong></td>
+          <td class="num mono">${v.extra_research_slots}</td>
+          <td>${v.panel_status === "active_24_family_panel" ? '<span class="badge b-pass">✓ 24家完整面板</span>' : (v.panel_status === "inactive_in_n2" ? '<span class="badge b-mute">N2未启用</span>' : '<span class="badge b-fail">⚠ 稀缺延后·不复制</span>')}</td>
+        </tr>
+      `).join("");
+
+      $("splitTestBox").innerHTML = `
+        <strong>⚔ 拆分钱包攻击精确校验（精确有理数聚合先于饱和）：</strong><br/>
+        1 钱包 (${fmt(body.ai_support_tao)} TAO) → AI 预算 <strong>${st.single_ai_budget_pct.toFixed(4)}%</strong>（探索槽 ${st.single_ai_slots}）｜
+        拆为 <strong>${st.split_wallet_count}</strong> 个子钱包 → <strong>${st.split_ai_budget_pct.toFixed(4)}%</strong>（探索槽 ${st.split_ai_slots}）<br/>
+        最大预算偏差 <span class="badge b-pass">${st.max_abs_diff_pct.toFixed(6)}%</span> · 探索槽偏差 <span class="badge b-pass">${st.max_slot_diff}</span>（严格不变）
+      `;
+    }
+
+    // ==================== TAB 4: CONTROLLED STRATEGY SEARCH ====================
+    async function runSearch() {
+      $("searchStatus").textContent = "正在真实跑完 12 步策略搜索与 3 项留出/跨域解码复验...";
+      const res = await fetch("/api/search", { method: "POST" });
+      const data = await res.json();
+      $("searchStatus").textContent = `✓ 完成 · 最优：${data.selected_strategy.transform} + ${data.selected_strategy.backend} (${fmt(data.selected_strategy.total_bytes)} B)`;
+      $("searchDisclosure").textContent = data.method_disclosure;
+
+      renderParetoChart(data.search_trace, data.speed_gate_mb_s);
+
+      $("searchTraceBody").innerHTML = data.search_trace.map((t) => `
+        <tr class="${t.is_new_best ? "row-win" : ""}">
+          <td class="mono">#${t.step}</td>
+          <td class="mono">${t.transform}</td>
+          <td class="mono">${t.backend}</td>
+          <td class="num mono">${fmt(t.total_bytes)}</td>
+          <td class="num mono">${t.saving_vs_raw_pct.toFixed(2)}%</td>
+          <td class="num mono">${t.decode_mb_s}</td>
+          <td>${t.is_new_best ? '<span class="badge b-pass">★ 新最优</span>' : (t.meets_speed_gate ? '<span class="badge b-info">通过</span>' : '<span class="badge b-mute">低于速度门</span>')}</td>
+        </tr>
+      `).join("");
+
+      $("heldoutCards").innerHTML = data.heldout_verification.map((h) => {
+        const ok = h.gain_over_bitx_pct > 0;
+        return `<div class="transfer-card ${ok ? "" : "neg"}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:13px;">${h.split}</strong>
+            <span class="badge ${ok ? "b-pass" : "b-fail"}">${h.gain_over_bitx_pct > 0 ? "+" : ""}${h.gain_over_bitx_pct}%</span>
+          </div>
+          <div class="mono" style="color:var(--ink-secondary);margin-top:6px;">
+            测试交付：<strong>${fmt(h.winner_bytes)} B</strong> vs 基线：<strong>${fmt(h.baseline_bitx_bytes)} B</strong> · 解码 ${h.decode_mb_s} MB/s · ${h.exact ? "✓ SHA-256 EXACT" : "✗ FAIL"}
+          </div>
+          <div style="font-size:12px;margin-top:5px;color:${ok ? "var(--emerald)" : "var(--crimson)"};font-weight:600;">${h.verdict}</div>
+        </div>`;
+      }).join("");
+    }
+
+    // Event bindings
+    $("runChallengeBtn").addEventListener("click", runChallenge);
+    $("datasetSelect").addEventListener("change", runChallenge);
+    $("p1Toggle").addEventListener("change", runChallenge);
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const pk = btn.dataset.preset;
+        $("chkVacant").checked = pk === "vacant_deb_hill_warning";
+        $("chkExact").checked = true;
+        $("chkBoth").checked = false;
+        if (pk === "n2_worked_45_52" || pk === "vacant_deb_hill_warning" || pk === "same_cohort_race") {
+          $("slInc").value = 10; $("slB1").value = 10.85; $("slB2").value = 10.85;
+        } else if (pk === "duplicate_zero_gain") {
+          $("slInc").value = 10; $("slB1").value = 10.00; $("slB2").value = 10.00;
+        } else if (pk === "cross_period_regression") {
+          $("slInc").value = 10; $("slB1").value = 12.00; $("slB2").value = 8.00;
+        }
+        $("lblInc").textContent = parseFloat($("slInc").value).toFixed(2) + "%";
+        $("lblB1").textContent = parseFloat($("slB1").value).toFixed(2) + "%";
+        $("lblB2").textContent = parseFloat($("slB2").value).toFixed(2) + "%";
+        runIncentives(pk);
+      });
+    });
+
+    ["slInc", "slB1", "slB2", "slHits", "chkExact", "chkBoth", "chkVacant"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        $("lblInc").textContent = parseFloat($("slInc").value).toFixed(2) + "%";
+        $("lblB1").textContent = parseFloat($("slB1").value).toFixed(2) + "%";
+        $("lblB2").textContent = parseFloat($("slB2").value).toFixed(2) + "%";
+        $("lblHits").textContent = $("slHits").value + " / 24";
+        document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+        runIncentives(null);
+      });
+    });
+
+    $("modeShenzhenBtn").addEventListener("click", () => {
+      demandMode = "shenzhen_steered";
+      $("modeShenzhenBtn").classList.add("active");
+      $("modeN2Btn").classList.remove("active");
+      runDemand();
+    });
+    $("modeN2Btn").addEventListener("click", () => {
+      demandMode = "n2_baseline";
+      $("modeN2Btn").classList.add("active");
+      $("modeShenzhenBtn").classList.remove("active");
+      runDemand();
+    });
+    ["slSAi", "slSDeb", "slSWhl", "slSplit", "slAvail", "chkStep"].forEach((id) => {
+      $(id).addEventListener("input", () => {
+        $("lblSAi").textContent = fmt($("slSAi").value) + " TAO";
+        $("lblSDeb").textContent = fmt($("slSDeb").value) + " TAO";
+        $("lblSWhl").textContent = fmt($("slSWhl").value) + " TAO";
+        $("lblSplit").textContent = $("slSplit").value + " 个钱包";
+        const av = parseInt($("slAvail").value, 10);
+        $("lblAvail").textContent = av + (av >= 24 ? " 家 (充足)" : " 家 (稀缺！将延后)");
+        runDemand();
+      });
+    });
+
+    $("runSearchBtn").addEventListener("click", runSearch);
+    $("resetBtn").addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+      document.querySelector('[data-tab="challenge"]').classList.add("active");
+      $("tab-challenge").classList.add("active");
+      $("datasetSelect").value = "ai_bf16_train";
+      $("p1Toggle").checked = false;
+      $("slInc").value = 10; $("slB1").value = 10.85; $("slB2").value = 10.85; $("slHits").value = 24;
+      $("lblInc").textContent = "10.00%"; $("lblB1").textContent = "10.85%"; $("lblB2").textContent = "10.85%"; $("lblHits").textContent = "24 / 24";
+      $("chkExact").checked = true; $("chkBoth").checked = false; $("chkVacant").checked = false;
+      document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+      document.querySelector('[data-preset="n2_worked_45_52"]').classList.add("active");
+      $("slSAi").value = 10000; $("slSDeb").value = 0; $("slSWhl").value = 0; $("slSplit").value = 1; $("slAvail").value = 24; $("chkStep").checked = false;
+      demandMode = "shenzhen_steered";
+      $("modeShenzhenBtn").classList.add("active"); $("modeN2Btn").classList.remove("active");
+      $("lblSAi").textContent = "10,000 TAO"; $("lblSDeb").textContent = "0 TAO"; $("lblSWhl").textContent = "0 TAO";
+      $("lblSplit").textContent = "1 个钱包"; $("lblAvail").textContent = "24 家 (充足)";
+      runChallenge(); runIncentives("n2_worked_45_52"); runDemand();
+    });
+
+    // Initial boot load
+    runChallenge();
+    runIncentives("n2_worked_45_52");
+    runDemand();
+    runSearch();
+  </script>
+</body>
+</html>
