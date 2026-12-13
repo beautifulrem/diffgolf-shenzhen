@@ -6,244 +6,486 @@
   <title>Diffgolf · 自适应市场的通用无损增量压缩子网</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ccircle cx='64' cy='64' r='64' fill='%230B6B52'/%3E%3Cpath fill='%23FFFFFF' d='M22 31H73A33 33 0 0 1 73 97H35V78H71L81 69Q86 64 81 59L71 50H22ZM29 57H71V71H29Z'/%3E%3C/svg%3E" />
   <style>
+    /* =====================================================================
+       WINC.SI EDITORIAL ARCHITECTURAL SYSTEM × DIFFGOLF PRECISION VERIDIAN
+       Zero external CDNs · Pure offline system serif + mono · Light & Night
+       ===================================================================== */
     :root {
-      --bg-paper: #f6f4ef;
+      --paper: #f7f6f1;
+      --paper-2: #efede5;
+      --card: #faf9f6;
       --surface: #ffffff;
-      --surface-tint: #ece9e1;
-      --rule: #ddd9ce;
-      --rule-strong: #b8b3a6;
-      --ink: #121417;
-      --ink-sec: #494e57;
-      --ink-muted: #787d86;
+      --ink: #1a1a18;
+      --soft: #5f5f59;
+      --quiet: #75746d;
+      --rule: rgba(26, 26, 24, 0.14);
+      --rule-strong: rgba(26, 26, 24, 0.24);
+      --hatch-line: rgba(26, 26, 24, 0.11);
       --brand: #0b6b52;
-      --brand-hi: #118a6b;
-      --brand-bg: #e8f3ef;
-      --brand-rule: #a5d5c6;
-      --danger: #c83226;
-      --danger-bg: #fceceb;
-      --danger-rule: #f0b5b0;
-      --ochre: #a65e0a;
-      --ochre-bg: #fdf5e6;
-      --ochre-rule: #ebd09d;
-      --obsidian: #14171c;
-      --obsidian-ink: #f2f0ea;
-      --obsidian-green: #38c19a;
-      --obsidian-red: #f06459;
-      --radius: 4px;
-      --radius-sm: 2px;
-      --font-display: "Avenir Next", "PingFang SC", -apple-system, sans-serif;
+      --brand-hi: #128769;
+      --brand-bg: rgba(11, 107, 82, 0.085);
+      --brand-rule: rgba(11, 107, 82, 0.30);
+      --danger: #cf3f2c;
+      --danger-bg: rgba(207, 63, 44, 0.08);
+      --danger-rule: rgba(207, 63, 44, 0.30);
+      --ochre: #b5652a;
+      --ochre-bg: rgba(181, 101, 42, 0.09);
+      --select: #0d99ff;
+      --select-fill: rgba(13, 153, 255, 0.055);
+      --guide: rgba(242, 72, 34, 0.62);
+      --panel-dark: #161614;
+      --panel-dark-ink: #f2efe6;
+      --panel-dark-soft: #a8a79f;
+      --panel-dark-rule: rgba(255, 255, 255, 0.12);
+      --win-shadow: 0 0 0 1px rgba(26, 26, 24, 0.11), 0 36px 86px -28px rgba(30, 30, 20, 0.30);
+      --font-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
       --font-sans: -apple-system, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
-      --font-mono: "JetBrainsMono Nerd Font Mono", "SF Mono", Menlo, ui-monospace, monospace;
+      --font-mono: "JetBrainsMono Nerd Font Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+      --gutter: clamp(18px, 3.2vw, 44px);
+    }
+
+    :root[data-theme="night"] {
+      --paper: #000000;
+      --paper-2: #0c0c0b;
+      --card: #111110;
+      --surface: #151513;
+      --ink: #eeebe2;
+      --soft: #a3a39c;
+      --quiet: #7d7d76;
+      --rule: rgba(238, 235, 226, 0.14);
+      --rule-strong: rgba(238, 235, 226, 0.25);
+      --hatch-line: rgba(238, 235, 226, 0.10);
+      --brand: #38c19a;
+      --brand-hi: #55d6b0;
+      --brand-bg: rgba(56, 193, 154, 0.12);
+      --brand-rule: rgba(56, 193, 154, 0.35);
+      --danger: #f27e66;
+      --danger-bg: rgba(242, 126, 102, 0.12);
+      --danger-rule: rgba(242, 126, 102, 0.35);
+      --ochre: #f2a66b;
+      --ochre-bg: rgba(242, 166, 107, 0.12);
+      --panel-dark: #111110;
+      --panel-dark-ink: #eeebe2;
+      --panel-dark-soft: #9e9d95;
+      --panel-dark-rule: rgba(255, 255, 255, 0.14);
+      --win-shadow: 0 0 0 1px rgba(238, 235, 226, 0.14), 0 38px 90px -24px rgba(0, 0, 0, 0.85);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: var(--font-sans);
-      background: var(--bg-paper);
+      background: var(--paper);
       color: var(--ink);
-      line-height: 1.5;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
       -webkit-font-smoothing: antialiased;
-      min-height: 100vh;
+      transition: background-color 0.45s ease, color 0.45s ease;
+      overflow-x: hidden;
     }
 
-    /* Architectural Topbar (Vercel/Editorial Underline Nav — Zero Pill Clutter) */
-    .topbar {
-      background: var(--surface);
+    /* Architectural Framed Gutters (Signature winc.si 135deg Hatch Frame) */
+    .frame-shell {
+      position: relative;
+      max-width: 1368px;
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+    .frame-shell::before,
+    .frame-shell::after {
+      content: "";
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: var(--gutter);
+      background-image: repeating-linear-gradient(135deg, var(--hatch-line) 0 1px, transparent 1px 7px);
+      pointer-events: none;
+      z-index: 2;
+    }
+    .frame-shell::before {
+      left: max(0px, calc(50% - 684px));
+      border-right: 1px solid var(--rule);
+    }
+    .frame-shell::after {
+      right: max(0px, calc(50% - 684px));
+      border-left: 1px solid var(--rule);
+    }
+
+    /* Horizontal Hatched Section Divider Band */
+    .hband {
+      height: 22px;
+      margin: 0 calc(var(--gutter) * -1);
+      padding: 0 var(--gutter);
+      border-top: 1px solid var(--rule);
       border-bottom: 1px solid var(--rule);
+      background-image: repeating-linear-gradient(135deg, var(--hatch-line) 0 1px, transparent 1px 7px);
+      position: relative;
+    }
+
+    /* Sticky Frosted Navbar (.bar) */
+    .bar {
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
+      height: 56px;
+      background: color-mix(in srgb, var(--paper) 84%, transparent);
+      backdrop-filter: saturate(1.4) blur(14px);
+      -webkit-backdrop-filter: saturate(1.4) blur(14px);
+      border-bottom: 1px solid var(--rule);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
     }
-    .topbar-inner {
-      max-width: 1640px;
+    .bar-inner {
+      max-width: 1280px;
       margin: 0 auto;
-      padding: 0 28px;
-      height: 58px;
+      height: 100%;
+      padding: 0 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
-    .brand-title {
-      font-family: var(--font-display);
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      color: var(--ink);
-      line-height: 1.15;
-    }
-    .brand-sub { font-size: 11.5px; color: var(--ink-muted); letter-spacing: 0.01em; }
-
-    .nav-tabs {
-      display: flex;
-      align-items: stretch;
-      height: 58px;
-      gap: 4px;
-    }
-    .tab-btn {
-      position: relative;
-      background: transparent;
-      border: none;
-      color: var(--ink-sec);
-      padding: 0 14px;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
+    .brand-link {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      transition: color 0.14s ease;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
     }
-    .tab-btn::after {
-      content: "";
-      position: absolute;
-      left: 10px;
-      right: 10px;
-      bottom: -1px;
-      height: 2px;
-      background: transparent;
-      transition: background 0.14s ease;
+    .brand-word {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
     }
-    .tab-btn:hover { color: var(--ink); }
-    .tab-btn.active { color: var(--ink); }
-    .tab-btn.active::after { background: var(--brand); }
-    .tab-idx {
+    .brand-tag {
       font-family: var(--font-mono);
       font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
+      color: var(--quiet);
+      padding-left: 10px;
+      border-left: 1px solid var(--rule);
+      white-space: nowrap;
     }
-    .tab-btn.active .tab-idx { color: var(--brand); }
-
-    .header-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .chain-pill {
+    .bar-nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .bar-nav a {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      color: var(--soft);
+      text-decoration: none;
+      transition: color 0.16s ease;
+      white-space: nowrap;
+    }
+    .bar-nav a:hover { color: var(--ink); }
+    .bar-div { width: 1px; height: 16px; background: var(--rule); }
+    .bar-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--brand);
       background: var(--brand-bg);
       border: 1px solid var(--brand-rule);
-      padding: 4px 10px;
-      border-radius: var(--radius-sm);
+      border-radius: 999px;
+      padding: 4px 11px;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.14s ease;
+      transition: transform 0.15s ease, background 0.15s ease;
     }
-    .chain-pill:hover { background: #daece6; }
-    .reset-btn {
-      background: var(--surface);
-      color: var(--ink-sec);
+    .bar-pill:hover { transform: translateY(-1px); }
+    .bar-icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: transparent;
+      color: var(--soft);
       border: 1px solid var(--rule-strong);
-      border-radius: var(--radius-sm);
-      padding: 5px 11px;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .bar-icon-btn:hover { color: var(--ink); border-color: var(--ink); }
+
+    /* Hero Section + Opening Logo Splash */
+    .stage {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    .hero {
+      padding: 32px 0 34px;
+      text-align: center;
+      position: relative;
+    }
+    .hero-emblem {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 14px 5px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--card);
+      margin-bottom: 14px;
+      animation: splashIn 0.85s cubic-bezier(.33, 1, .68, 1) both;
+    }
+    @keyframes splashIn {
+      0% { opacity: 0; transform: scale(0.90) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .hero-emblem-txt {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--soft);
+      letter-spacing: 0.02em;
+    }
+    .hero-emblem-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: 0 0 0 3px var(--brand-bg);
+      animation: livePulse 2.4s ease-in-out infinite;
+    }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(1.22); }
+    }
+    .hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2.05rem, 3.5vw, 3.15rem);
+      font-weight: 600;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      max-width: 900px;
+      margin: 0 auto 12px;
+      animation: fadeUp 0.7s 0.08s cubic-bezier(.33, 1, .68, 1) both;
+    }
+    .hero-sub {
+      font-family: var(--font-serif);
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--soft);
+      max-width: 760px;
+      margin: 0 auto 18px;
+      animation: fadeUp 0.7s 0.16s cubic-bezier(.33, 1, .68, 1) both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 24px;
+      animation: fadeUp 0.7s 0.22s cubic-bezier(.33, 1, .68, 1) both;
+    }
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
+    }
+    .pill-btn:hover { transform: translateY(-1px); }
+    .pill-solid { background: var(--ink); color: var(--paper); }
+    .pill-ghost { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
+    .pill-ghost:hover { border-color: var(--ink); }
+
+    /* =====================================================================
+       MACOS FLOATING WORKBENCH FRAME (Signature winc.si Hero Showcase!)
+       Contains the 100% REAL live interactive 4-tab Diffgolf workbench
+       ===================================================================== */
+    .mac-wrap {
+      position: relative;
+      text-align: left;
+      animation: fadeUp 0.8s 0.26s cubic-bezier(.33, 1, .68, 1) both;
+    }
+    /* Subtle Figma-style blueprint reveal chrome on first scroll / hover */
+    .rv-box {
+      position: relative;
+    }
+    .rv-box.rv-animating::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border: 1.5px solid var(--select);
+      background: var(--select-fill);
+      border-radius: 14px;
+      pointer-events: none;
+      z-index: 20;
+      animation: figmaBoxFade 0.85s ease forwards;
+    }
+    .rv-cursor-tag {
+      position: absolute;
+      top: -12px;
+      right: 14px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: var(--select);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      pointer-events: none;
+      z-index: 22;
+      opacity: 0;
+      transform: translate(12px, -6px);
+    }
+    .rv-box.rv-animating .rv-cursor-tag {
+      animation: figmaTagFade 0.95s ease forwards;
+    }
+    @keyframes figmaBoxFade {
+      0% { opacity: 0; }
+      22% { opacity: 1; }
+      75% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    @keyframes figmaTagFade {
+      0% { opacity: 0; transform: translate(14px, -6px); }
+      25% { opacity: 1; transform: translate(0, 0); }
+      78% { opacity: 1; transform: translate(0, 0); }
+      100% { opacity: 0; transform: translate(-4px, -2px); }
+    }
+
+    .mac-window {
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: var(--win-shadow);
+      overflow: hidden;
+      transition: background-color 0.45s ease;
+    }
+    .mac-titlebar {
+      height: 44px;
+      padding: 0 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .mac-lights {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .mac-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .mac-dot.r { background: #ff5f57; }
+    .mac-dot.y { background: #febc2e; }
+    .mac-dot.g { background: #28c840; }
+
+    .mac-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      color: var(--soft);
+      padding: 5px 12px;
+      font-family: var(--font-sans);
       font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      transition: all 0.14s ease;
+      gap: 6px;
+      transition: all 0.16s ease;
     }
-    .reset-btn:hover { color: var(--ink); border-color: var(--ink); background: var(--bg-paper); }
-
-    /* Compact 1-Row Visual Story Ribbon (Icons > Words, Zero AI Slop) */
-    .story-ribbon {
+    .tab-btn:hover { color: var(--ink); background: var(--paper-2); }
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    .tab-idx {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.72;
+    }
+    .mac-win-right {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: var(--radius);
-      padding: 8px 14px;
-      margin-bottom: 12px;
-      overflow-x: auto;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--quiet);
+      flex-shrink: 0;
     }
-    .sr-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .sr-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 9px;
-      background: var(--bg-paper);
-      border: 1px solid var(--rule);
-      border-radius: var(--radius-sm);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--ink);
-      white-space: nowrap;
+    .mac-body {
+      padding: 16px 20px 20px;
+      background: var(--paper);
+      transition: background-color 0.45s ease;
     }
-    .sr-chip small { font-weight: 500; color: var(--ink-muted); font-size: 11px; }
-    .sr-chip.is-brand {
-      background: var(--brand-bg);
-      border-color: var(--brand-rule);
-      color: var(--brand);
-    }
-    .sr-chip.is-ochre {
-      background: var(--ochre-bg);
-      border-color: var(--ochre-rule);
-      color: var(--ochre);
-    }
-    .sr-arrow { color: var(--rule-strong); font-family: var(--font-mono); font-size: 13px; flex-shrink: 0; }
-
-    /* Workspace Container */
-    .container { max-width: 1640px; margin: 0 auto; padding: 14px 28px 28px; }
     .panel { display: none; }
-    .panel.active { display: block; }
+    .panel.active { display: block; animation: panelIn 0.25s ease; }
+    @keyframes panelIn { from { opacity: 0.35; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 
-    /* Guided Watchpoint Strip (1-line plain Chinese orientation) */
+    /* Workbench Controls & Tables (Clean, High-Contrast, Light + Night Ready) */
     .cue-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      padding: 0 0 12px;
-      font-size: 13.5px;
-      color: var(--ink-sec);
+      gap: 12px;
+      padding: 0 0 11px;
+      font-size: 13px;
+      color: var(--soft);
     }
-    .cue-bar strong { color: var(--ink); font-weight: 700; }
+    .cue-bar strong { color: var(--ink); }
     .cue-key {
       font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-muted);
+      font-size: 10.5px;
+      color: var(--quiet);
       letter-spacing: 0.05em;
-      text-transform: uppercase;
       white-space: nowrap;
     }
-
-    /* Flat Control Strip (No shadows, 4px radius) */
     .toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       background: var(--surface);
       border: 1px solid var(--rule);
-      border-radius: var(--radius);
-      padding: 10px 16px;
-      margin-bottom: 14px;
+      border-radius: 8px;
+      padding: 9px 14px;
+      margin-bottom: 12px;
     }
-    .toolbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .field-label { font-size: 12.5px; font-weight: 600; color: var(--ink-sec); }
+    .toolbar-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .field-label { font-size: 12px; font-weight: 600; color: var(--soft); }
     select {
       font-family: var(--font-sans);
-      font-size: 13px;
-      font-weight: 500;
+      font-size: 12.5px;
       color: var(--ink);
-      background: var(--bg-paper);
+      background: var(--card);
       border: 1px solid var(--rule-strong);
-      border-radius: var(--radius-sm);
-      padding: 6px 11px;
+      border-radius: 6px;
+      padding: 5px 10px;
       cursor: pointer;
       outline: none;
     }
@@ -252,115 +494,98 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--ink-sec);
+      font-size: 12px;
+      color: var(--soft);
       cursor: pointer;
       user-select: none;
     }
     .chk-label input { accent-color: var(--brand); cursor: pointer; }
-
     .btn-primary {
-      background: var(--ink);
+      background: var(--brand);
       color: #ffffff;
-      border: 1px solid var(--ink);
-      padding: 7px 15px;
-      border-radius: var(--radius-sm);
-      font-size: 13px;
+      border: none;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       white-space: nowrap;
-      transition: background 0.14s ease, border-color 0.14s ease;
+      transition: transform 0.14s ease, background 0.14s ease;
     }
-    .btn-primary:hover { background: var(--brand); border-color: var(--brand); }
+    .btn-primary:hover { background: var(--brand-hi); transform: translateY(-1px); }
     .btn-seg {
-      background: var(--bg-paper);
-      color: var(--ink-sec);
+      background: var(--card);
+      color: var(--soft);
       border: 1px solid var(--rule);
-      border-radius: var(--radius-sm);
-      padding: 5px 12px;
-      font-size: 12.5px;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
       transition: all 0.14s ease;
     }
     .btn-seg:hover { color: var(--ink); border-color: var(--rule-strong); }
-    .btn-seg.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+    .btn-seg.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
     .status-note {
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 600;
       color: var(--brand);
     }
 
-    /* Hairline KPI Strip (Zero nested cards, zero shadows) */
     .kpi-band {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       background: var(--surface);
       border: 1px solid var(--rule);
-      border-radius: var(--radius);
-      margin-bottom: 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
       overflow: hidden;
     }
     .kpi-band-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      background: var(--bg-paper);
+      background: var(--card);
       border: 1px solid var(--rule);
-      border-radius: var(--radius-sm);
-      margin-bottom: 12px;
+      border-radius: 6px;
+      margin-bottom: 11px;
       overflow: hidden;
     }
-    .kpi-cell {
-      padding: 13px 18px;
-      border-right: 1px solid var(--rule);
-    }
+    .kpi-cell { padding: 11px 15px; border-right: 1px solid var(--rule); }
     .kpi-cell:last-child { border-right: none; }
-    .kpi-band-3 .kpi-cell { padding: 10px 14px; }
-    .kpi-k {
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      letter-spacing: 0.02em;
-    }
+    .kpi-k { font-size: 11px; font-weight: 600; color: var(--quiet); }
     .kpi-v {
       font-family: var(--font-mono);
-      font-size: 27px;
+      font-size: 23px;
       font-weight: 700;
-      letter-spacing: -0.03em;
-      margin-top: 3px;
+      letter-spacing: -0.025em;
+      margin-top: 2px;
       font-variant-numeric: tabular-nums;
       color: var(--ink);
       line-height: 1.15;
     }
-    .kpi-band-3 .kpi-v { font-size: 23px; }
+    .kpi-band-3 .kpi-v { font-size: 20px; }
     .kpi-v.brand { color: var(--brand); }
     .kpi-v.danger { color: var(--danger); }
-    .kpi-s { font-size: 11.5px; color: var(--ink-sec); margin-top: 3px; }
+    .kpi-s { font-size: 11px; color: var(--soft); margin-top: 2px; }
 
-    /* Two-column Architectural Grid */
-    .grid-main { display: grid; grid-template-columns: 1.32fr 1fr; gap: 16px; align-items: stretch; }
-    .grid-even { display: grid; grid-template-columns: 1fr 1.18fr; gap: 16px; align-items: stretch; }
-    @media (max-width: 1120px) {
+    .grid-main { display: grid; grid-template-columns: 1.32fr 1fr; gap: 14px; align-items: stretch; }
+    .grid-even { display: grid; grid-template-columns: 1fr 1.16fr; gap: 14px; align-items: stretch; }
+    @media (max-width: 1040px) {
       .grid-main, .grid-even, .kpi-band, .kpi-band-3 { grid-template-columns: 1fr; }
       .kpi-cell { border-right: none; border-bottom: 1px solid var(--rule); }
       .kpi-cell:last-child { border-bottom: none; }
     }
 
-    /* Flat Sheet (Max nesting = 1) */
     .sheet {
       background: var(--surface);
       border: 1px solid var(--rule);
-      border-radius: var(--radius);
-      padding: 16px 20px;
+      border-radius: 8px;
+      padding: 14px 16px;
       display: flex;
       flex-direction: column;
     }
@@ -368,772 +593,1161 @@
       display: flex;
       align-items: baseline;
       justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 10px;
-      margin-bottom: 12px;
+      gap: 10px;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
       border-bottom: 1px solid var(--rule);
     }
-    .sheet-title {
-      font-family: var(--font-display);
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--ink);
-      letter-spacing: -0.015em;
-    }
-    .sheet-meta {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      white-space: nowrap;
-    }
-    .sheet-sub { font-size: 12.5px; color: var(--ink-sec); margin-bottom: 11px; }
+    .sheet-title { font-family: var(--font-serif); font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .sheet-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--quiet); white-space: nowrap; }
+    .sheet-sub { font-size: 12px; color: var(--soft); margin-bottom: 9px; }
 
-    /* Precision Tables (Larger 13px typography, crisp 1px horizontal rules) */
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
     th {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
-      color: var(--ink-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      padding: 7px 9px;
+      color: var(--quiet);
+      padding: 6px 8px;
       text-align: left;
       border-bottom: 1px solid var(--rule-strong);
-      background: var(--bg-paper);
       white-space: nowrap;
     }
     td {
-      padding: 9px 9px;
+      padding: 6.5px 8px;
       border-bottom: 1px solid var(--rule);
       vertical-align: middle;
+      color: var(--ink);
     }
     tr:last-child td { border-bottom: none; }
-    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .mono { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
     tr.row-win { background: var(--brand-bg); }
     tr.row-fail { background: var(--danger-bg); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-    /* Caliper Waterfall Bar (Graphite scale + single Veridian hero) */
-    .wf-track { width: 116px; height: 8px; background: var(--surface-tint); border-radius: 2px; overflow: hidden; }
-    .wf-fill { height: 100%; border-radius: 1px; background: #aba79d; transition: width 0.24s ease; }
-    .wf-fill.base { background: #3a3e46; }
+    .wf-track { width: 100%; min-width: 96px; height: 7px; background: var(--paper-2); border-radius: 99px; overflow: hidden; }
+    .wf-fill { height: 100%; border-radius: 99px; background: var(--quiet); transition: width 0.45s cubic-bezier(.22, 1, .36, 1); }
+    .wf-fill.base { background: var(--ink); }
     .wf-fill.brand { background: var(--brand); }
 
-    /* Restrained Semantic Markers (Only where state matters) */
+    .status-plain { font-size: 11.5px; font-weight: 600; color: var(--soft); white-space: nowrap; }
+    .status-plain.ok { color: var(--brand); }
     .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
+      display: inline-block;
       padding: 2px 7px;
-      border-radius: var(--radius-sm);
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
       white-space: nowrap;
     }
     .t-brand { background: var(--brand-bg); color: var(--brand); border: 1px solid var(--brand-rule); }
     .t-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-rule); }
-    .t-ochre { background: var(--ochre-bg); color: var(--ochre); border: 1px solid var(--ochre-rule); }
-    .t-neutral { background: var(--bg-paper); color: var(--ink-sec); border: 1px solid var(--rule); }
-    .status-plain { font-size: 12px; color: var(--ink-sec); white-space: nowrap; }
-    .status-plain.ok::before { content: "● "; color: var(--brand); font-size: 9px; }
+    .t-neutral { background: var(--paper-2); color: var(--soft); border: 1px solid var(--rule); }
 
-    /* Dual Validator Hairline Band (No nested rounded boxes) */
-    .val-strip {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border: 1px solid var(--rule);
-      border-radius: var(--radius-sm);
-      background: var(--bg-paper);
-      margin-bottom: 12px;
-    }
-    .val-col { padding: 9px 12px; }
-    .val-col:first-child { border-right: 1px solid var(--rule); }
-    .val-top { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; font-weight: 700; }
-    .val-sub { font-family: var(--font-mono); font-size: 11px; color: var(--ink-sec); margin-top: 3px; }
-
-    /* Obsidian Ballast Forensic SHA-256 Terminal (<=15% screen centerpiece) */
-    .forensic-terminal {
-      margin-top: auto;
-      padding: 13px 15px;
-      border-radius: var(--radius);
-      background: var(--obsidian);
-      color: var(--obsidian-ink);
-    }
-    .forensic-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 8px;
-      margin-bottom: 8px;
-      border-bottom: 1px solid #2b303a;
-    }
-    .forensic-title {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--obsidian-ink);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .forensic-pill {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      color: #ffffff;
-      background: var(--danger);
-      padding: 2px 8px;
-      border-radius: var(--radius-sm);
-    }
-    .forensic-desc { font-size: 12px; color: #c7cbd4; line-height: 1.5; margin-bottom: 8px; }
-    .forensic-hash {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      line-height: 1.65;
-      background: #0c0e12;
-      border: 1px solid #272c36;
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      overflow-x: auto;
-    }
-    .h-lbl { color: #8c93a0; display: inline-block; width: 64px; }
-    .h-ok { color: var(--obsidian-green); }
-    .h-bad { color: var(--obsidian-red); font-weight: 700; }
-
-    /* Micro Byte Composition Ruler (bottom of Tab 1 left sheet) */
     .caliper-foot {
       margin-top: auto;
-      padding-top: 12px;
+      padding-top: 9px;
       border-top: 1px solid var(--rule);
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 10px;
-      font-size: 12px;
-      color: var(--ink-sec);
+      font-size: 11.5px;
+      color: var(--soft);
     }
-
-    /* Callout Notes (Flat tint, no thick left stripe slop) */
-    .note-box {
-      margin-top: auto;
-      padding: 11px 13px;
-      border-radius: var(--radius-sm);
-      background: var(--bg-paper);
+    .val-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       border: 1px solid var(--rule);
-      font-size: 12.5px;
-      color: var(--ink-sec);
+      border-radius: 6px;
+      background: var(--card);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .val-col { padding: 8px 11px; border-right: 1px solid var(--rule); }
+    .val-col:last-child { border-right: none; }
+    .val-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+    .val-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--quiet); margin-top: 2px; }
+
+    /* Tamper Terminal Card with winc.si rv-clash micro-shake */
+    .tamper-card {
+      margin-top: auto;
+      background: var(--panel-dark);
+      color: var(--panel-dark-ink);
+      border-radius: 8px;
+      padding: 12px 14px;
+      border: 1px solid var(--panel-dark-rule);
+    }
+    .tamper-card.clash { animation: rvClash 0.36s ease; }
+    @keyframes rvClash {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-3px); }
+      45% { transform: translateX(3px); }
+      70% { transform: translateX(-2px); }
+    }
+    .tamper-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tamper-title { font-size: 12px; font-weight: 700; color: #f27e66; }
+    .tamper-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(242, 126, 102, 0.16);
+      color: #f27e66;
+      border: 1px solid rgba(242, 126, 102, 0.35);
+    }
+    .tamper-desc { font-size: 11.5px; color: var(--panel-dark-soft); margin-bottom: 7px; line-height: 1.5; }
+    .hash-term {
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--panel-dark-rule);
+      border-radius: 5px;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .h-lbl { color: #8c9099; margin-right: 7px; display: inline-block; min-width: 52px; }
+    .h-ok { color: #38c19a; }
+    .h-bad { color: #f27e66; font-weight: 700; text-decoration: underline; }
+
+    /* Sliders & Charts inside Workbench */
+    .slider-row { margin-bottom: 11px; }
+    .slider-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; margin-bottom: 4px; }
+    .slider-top span:first-child { color: var(--soft); font-weight: 500; }
+    .slider-val { font-family: var(--font-mono); font-weight: 700; color: var(--ink); }
+    input[type="range"] { width: 100%; accent-color: var(--brand); cursor: pointer; }
+    .check-row { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 11px; padding-top: 9px; border-top: 1px solid var(--rule); }
+    .note-box {
+      padding: 9px 12px;
+      border-radius: 6px;
+      background: var(--card);
+      border: 1px solid var(--rule);
+      font-size: 12px;
+      color: var(--soft);
       line-height: 1.55;
     }
-    .note-box strong { color: var(--ink); }
-    .note-box.is-brand { background: var(--brand-bg); border-color: var(--brand-rule); color: #094434; }
-    .note-box.is-ochre { background: var(--ochre-bg); border-color: var(--ochre-rule); color: #6e3d05; }
+    .note-box.is-brand { background: var(--brand-bg); border-color: var(--brand-rule); color: var(--ink); }
+    .note-box.is-ochre { background: var(--ochre-bg); border-color: rgba(181, 101, 42, 0.32); color: var(--ink); }
 
-    /* Custom Architectural Sliders (No default browser blue!) */
-    .slider-row { margin-bottom: 13px; user-select: none; }
-    .slider-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; margin-bottom: 6px; }
-    .slider-val { font-family: var(--font-mono); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 3px;
-      background: var(--rule-strong);
-      border-radius: 1px;
-      outline: none;
-      cursor: pointer;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 13px;
-      height: 16px;
-      border-radius: 2px;
-      background: var(--ink);
-      border: 1px solid var(--surface);
-      cursor: pointer;
-      transition: background 0.14s ease, transform 0.12s ease;
-    }
-    input[type="range"]::-webkit-slider-thumb:hover { background: var(--brand); transform: scaleY(1.1); }
-
-    /* Stacked Allocation Bar + Caliper Bracket Ruler */
     .stack-bar {
       display: flex;
-      width: 100%;
-      height: 30px;
-      border-radius: var(--radius-sm);
+      height: 24px;
+      border-radius: 5px;
       overflow: hidden;
-      border: 1px solid var(--rule-strong);
-      margin: 10px 0 6px;
-      background: var(--surface-tint);
+      border: 1px solid var(--rule);
+      margin-bottom: 7px;
+      background: var(--paper-2);
     }
     .stack-seg {
       display: flex;
       align-items: center;
       justify-content: center;
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 700;
       color: #ffffff;
       white-space: nowrap;
       overflow: hidden;
-      transition: width 0.22s ease;
+      transition: width 0.35s ease;
     }
-    .bracket-ruler {
-      display: flex;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--ink-sec);
-      margin-bottom: 12px;
-    }
-    .bracket-floor {
-      width: 70%;
-      border-top: 1px solid var(--ink);
-      border-left: 1px solid var(--ink);
-      border-right: 1px solid var(--ink);
-      padding-top: 3px;
-      text-align: center;
-    }
-    .bracket-steer {
-      width: 30%;
-      border-top: 1px solid var(--brand);
-      border-right: 1px solid var(--brand);
-      padding-top: 3px;
-      text-align: center;
-      color: var(--brand);
-      font-weight: 600;
-    }
+    .bracket-row { display: flex; font-family: var(--font-mono); font-size: 10px; color: var(--quiet); margin-bottom: 10px; }
+    .bracket-floor { width: 70%; border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); border-right: 1px solid var(--ink); padding-top: 2px; text-align: center; }
+    .bracket-steer { width: 30%; border-top: 1px solid var(--brand); border-right: 1px solid var(--brand); padding-top: 2px; text-align: center; color: var(--brand); font-weight: 600; }
 
-    /* SVG Chart Containers */
     .chart-box {
-      background: var(--bg-paper);
+      background: var(--card);
       border: 1px solid var(--rule);
-      border-radius: var(--radius-sm);
-      padding: 11px 14px 8px;
-      margin-bottom: 12px;
+      border-radius: 6px;
+      padding: 9px 12px 6px;
+      margin-bottom: 10px;
     }
     .chart-caption {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      font-size: 12px;
+      gap: 8px;
+      font-size: 11.5px;
       font-weight: 600;
-      color: var(--ink-sec);
-      margin-bottom: 6px;
+      color: var(--soft);
+      margin-bottom: 5px;
     }
     svg.viz { width: 100%; height: auto; display: block; }
 
-    /* Transfer Verification Rows (Clean flat hairline cards — zero thick colored left stripe!) */
-    .transfer-list { display: flex; flex-direction: column; gap: 10px; }
-    .transfer-item {
-      padding: 13px 15px;
-      border: 1px solid var(--rule);
-      border-radius: var(--radius-sm);
-      background: var(--bg-paper);
-    }
+    .transfer-list { display: flex; flex-direction: column; gap: 8px; }
+    .transfer-item { padding: 10px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); }
     .transfer-item.neg { background: var(--danger-bg); border-color: var(--danger-rule); }
-    .transfer-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-    .transfer-name { font-size: 13.5px; font-weight: 700; color: var(--ink); }
-    .transfer-delta {
-      font-family: var(--font-mono);
-      font-size: 20px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--brand);
-    }
+    .transfer-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .transfer-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .transfer-delta { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--brand); }
     .transfer-item.neg .transfer-delta { color: var(--danger); }
-    .transfer-nums { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-sec); margin-top: 4px; }
-    .transfer-verdict { font-size: 12.5px; color: var(--ink); margin-top: 5px; font-weight: 500; }
+    .transfer-nums { font-family: var(--font-mono); font-size: 11px; color: var(--soft); margin-top: 3px; }
+    .transfer-verdict { font-size: 12px; color: var(--ink); margin-top: 4px; }
+    .domain-compare { margin-top: auto; padding-top: 11px; border-top: 1px solid var(--rule); }
+    .dc-title { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 7px; }
+    .dc-row { display: grid; grid-template-columns: 145px 1fr 72px; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 11.5px; }
+    .dc-track { height: 10px; background: var(--paper-2); border-radius: 99px; overflow: hidden; }
+    .dc-bar { height: 100%; border-radius: 99px; }
 
-    /* Tab 4 Bottom Cross-Domain 4.46x Visual Comparison (Eliminates whitespace void!) */
-    .domain-compare {
-      margin-top: auto;
-      padding-top: 14px;
-      border-top: 1px solid var(--rule);
+    /* =====================================================================
+       SECTION HEADS (winc.si 2-Column Editorial Rhythm)
+       ===================================================================== */
+    .sec { padding: 54px 0 52px; }
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brand);
+      margin-bottom: 10px;
     }
-    .dc-title { font-size: 12.5px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
-    .dc-row { display: grid; grid-template-columns: 150px 1fr 78px; align-items: center; gap: 10px; margin-bottom: 7px; font-size: 12px; }
-    .dc-track { height: 12px; background: var(--surface-tint); border-radius: 2px; overflow: hidden; }
-    .dc-bar { height: 100%; border-radius: 1px; }
-
-    /* Footer Expandable Transparency & Localnet Proof Drawer */
-    .footer-drawer {
-      margin-top: 18px;
-      border: 1px solid var(--rule);
-      border-radius: var(--radius);
-      background: var(--surface);
-      overflow: hidden;
+    .sec-head {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 28px;
+      align-items: end;
+      margin-bottom: 30px;
     }
-    .footer-drawer summary {
-      padding: 10px 18px;
-      font-size: 12.5px;
+    .sec-head h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.7rem, 2.5vw, 2.3rem);
       font-weight: 600;
-      color: var(--ink-sec);
-      cursor: pointer;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+    .sec-aside {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--soft);
+    }
+    @media (max-width: 860px) { .sec-head { grid-template-columns: 1fr; gap: 12px; } }
+
+    /* =====================================================================
+       PERFORMANCE CARDS (winc.si #performance 01-04 + Animated Loop Charts!)
+       ===================================================================== */
+    .perf-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 860px) { .perf-grid { grid-template-columns: 1fr; } }
+    .perf-card {
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .perf-card:hover { border-color: var(--rule-strong); transform: translateY(-2px); }
+    .perf-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .perf-num { font-family: var(--font-mono); font-size: 12px; color: var(--quiet); }
+    .perf-tag { font-family: var(--font-mono); font-size: 11px; color: var(--brand); }
+    .perf-metric {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3vw, 2.7rem);
+      font-weight: 600;
+      line-height: 1.05;
+      color: var(--ink);
+      font-variant-numeric: lining-nums;
+    }
+    .perf-metric small { font-family: var(--font-mono); font-size: 14px; color: var(--brand); font-weight: 600; margin-left: 6px; }
+    .perf-desc { font-size: 13.5px; color: var(--soft); line-height: 1.6; }
+
+    /* Animated Micro-Charts inside Performance Cards */
+    .micro-stage {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--soft);
+    }
+    .loop-bar-row { display: grid; grid-template-columns: 78px 1fr 56px; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .loop-bar-row:last-child { margin-bottom: 0; }
+    .loop-track { height: 8px; background: var(--paper-2); border-radius: 99px; overflow: hidden; }
+    .loop-fill { height: 100%; border-radius: 99px; transform-origin: left center; }
+    .loop-fill.a1 { width: 100%; background: var(--quiet); opacity: 0.45; }
+    .loop-fill.a2 { width: 56.9%; background: var(--ink); animation: barSweep 5s ease-in-out infinite; }
+    .loop-fill.a3 { width: 52.3%; background: var(--brand); animation: barSweepHero 5s ease-in-out infinite; }
+    @keyframes barSweep { 0%, 12% { transform: scaleX(0.05); } 35%, 88% { transform: scaleX(1); } 100% { transform: scaleX(0.05); } }
+    @keyframes barSweepHero { 0%, 24% { transform: scaleX(0.05); } 50%, 88% { transform: scaleX(1); } 100% { transform: scaleX(0.05); } }
+
+    /* Live Playhead Scan Bar */
+    .scan-box { position: relative; height: 34px; background: var(--paper-2); border-radius: 6px; overflow: hidden; display: flex; align-items: center; padding: 0 12px; justify-content: space-between; }
+    .scan-gate { position: absolute; left: 27%; top: 0; bottom: 0; border-left: 1.5px dashed var(--danger); }
+    .scan-beam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 28%;
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brand) 26%, transparent), var(--brand));
+      animation: scanRun 3.8s cubic-bezier(.4, 0, .2, 1) infinite;
+      opacity: 0.72;
+    }
+    @keyframes scanRun { 0% { left: -28%; } 70%, 100% { left: 100%; } }
+
+    /* 30-Block Ledger Tick Strip */
+    .tx-ticks { display: grid; grid-template-columns: repeat(30, 1fr); gap: 3px; margin-bottom: 8px; }
+    .tx-tick { height: 18px; border-radius: 2px; background: var(--brand); opacity: 0.25; animation: txPop 3.6s ease-in-out infinite; }
+    @keyframes txPop { 0%, 100% { opacity: 0.25; transform: scaleY(0.75); } 45%, 65% { opacity: 1; transform: scaleY(1); } }
+
+    /* =====================================================================
+       6-COLUMN BENTO GRID (winc.si #features with Recessed Animated Previews)
+       ===================================================================== */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+    }
+    .b-card {
+      background: var(--card);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: border-color 0.2s ease;
+    }
+    .b-card:hover { border-color: var(--rule-strong); }
+    .span-3 { grid-column: span 3; }
+    .span-2 { grid-column: span 2; }
+    @media (max-width: 960px) { .span-3, .span-2 { grid-column: span 6; } }
+
+    .b-preview {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      height: 158px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+    .b-card h3 {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .b-card p { font-size: 13px; color: var(--soft); line-height: 1.6; }
+
+    /* Animated SVG Bezier Flow Ribbons (winc.si inspired!) */
+    .flow-dash {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.8s linear infinite;
+    }
+    @keyframes dashFlow { to { stroke-dashoffset: -24; } }
+
+    /* Adaptive 20-Tile Benchmark Grid Animation */
+    .tile-grid-wrap { display: flex; align-items: center; gap: 18px; width: 100%; justify-content: center; }
+    .tile-grid { display: grid; grid-template-columns: repeat(5, 22px); gap: 5px; }
+    .t-sq { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--rule-strong); background: var(--surface); }
+    .t-sq.locked { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+    .t-sq.steer { background: var(--brand); border-color: var(--brand); }
+    .t-sq.pulse-tile { animation: tileShift 4.5s ease-in-out infinite; }
+    @keyframes tileShift {
+      0%, 20% { background: var(--surface); border-color: var(--rule-strong); }
+      45%, 80% { background: var(--brand); border-color: var(--brand); }
+      100% { background: var(--surface); border-color: var(--rule-strong); }
+    }
+
+    /* =====================================================================
+       INVERTED DARK CTA & REPRO PANEL (winc.si .dl-panel, radius 28px)
+       ===================================================================== */
+    .dl-panel {
+      background: var(--panel-dark);
+      color: var(--panel-dark-ink);
+      border-radius: 24px;
+      padding: 36px 34px;
+      margin: 12px 0 46px;
+      border: 1px solid var(--panel-dark-rule);
+    }
+    .dl-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      list-style: none;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 24px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--panel-dark-rule);
     }
-    .footer-drawer summary::-webkit-details-marker { display: none; }
-    .footer-drawer summary:hover { background: var(--bg-paper); color: var(--ink); }
-    .drawer-grid {
+    .dl-brand { display: flex; align-items: center; gap: 14px; }
+    .dl-brand h2 { font-family: var(--font-serif); font-size: 26px; font-weight: 600; color: var(--panel-dark-ink); line-height: 1.2; }
+    .dl-brand p { font-size: 13.5px; color: var(--panel-dark-soft); margin-top: 3px; }
+    .dl-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      border-top: 1px solid var(--rule);
-      background: var(--bg-paper);
+      gap: 16px;
     }
-    @media (max-width: 1000px) { .drawer-grid { grid-template-columns: 1fr; } }
-    .drawer-col { padding: 14px 18px; border-right: 1px solid var(--rule); font-size: 12px; color: var(--ink-sec); line-height: 1.6; }
-    .drawer-col:last-child { border-right: none; }
-    .drawer-col h4 { font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
-    .chain-strip-mini {
-      background: var(--obsidian);
-      color: var(--obsidian-ink);
-      padding: 8px 10px;
-      border-radius: var(--radius-sm);
+    @media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr; } }
+    .dl-slot {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--panel-dark-rule);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dl-slot-k { font-family: var(--font-mono); font-size: 11px; color: #38c19a; font-weight: 600; }
+    .dl-slot h4 { font-family: var(--font-serif); font-size: 16px; font-weight: 600; color: var(--panel-dark-ink); }
+    .dl-cmd {
       font-family: var(--font-mono);
-      font-size: 11px;
-      line-height: 1.6;
-      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--panel-dark-ink);
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--panel-dark-rule);
+      border-radius: 6px;
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: var(--panel-dark-soft);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { color: #ffffff; border-color: #38c19a; }
+    .dl-slot-note { font-size: 12px; color: var(--panel-dark-soft); line-height: 1.55; }
+
+    /* Minimal winc.si 2-Row Footer */
+    .foot {
+      padding: 24px 0 38px;
+      font-size: 13px;
+      color: var(--quiet);
+    }
+    .foot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .foot-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .foot-links a { color: var(--soft); text-decoration: none; }
+    .foot-links a:hover { color: var(--ink); }
+    .foot-sub { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-family: var(--font-mono); font-size: 11.5px; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <!-- Official Diffgolf Brand Mark -->
-        <svg width="28" height="28" viewBox="0 0 128 128" role="img" aria-label="Diffgolf">
-          <g fill="#0B6B52"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
+  <!-- Sticky Frosted Editorial Navbar -->
+  <header class="bar">
+    <div class="bar-inner">
+      <a class="brand-link" href="#top">
+        <!-- Official Diffgolf Brand Mark (#0B6B52 / adaptive) -->
+        <svg width="26" height="26" viewBox="0 0 128 128" role="img" aria-label="Diffgolf">
+          <g fill="var(--brand)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
         </svg>
-        <div>
-          <div class="brand-title">Diffgolf</div>
-          <div class="brand-sub">自适应市场的通用无损增量压缩子网 · 2026 深圳 Track 1</div>
-        </div>
-      </div>
+        <span class="brand-word">Diffgolf</span>
+        <span class="brand-tag">Bittensor Track 1 · 深圳</span>
+      </a>
 
-      <nav class="nav-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="challenge"><span class="tab-idx">01</span>真机压缩与抓贼</button>
-        <button class="tab-btn" data-tab="incentives"><span class="tab-idx">02</span>破纪录分红机制</button>
-        <button class="tab-btn" data-tab="demand"><span class="tab-idx">03</span>70/30 方向与防绑架</button>
-        <button class="tab-btn" data-tab="search"><span class="tab-idx">04</span>AI 自动搜策略与跨界检验</button>
+      <nav class="bar-nav">
+        <a href="#workbench">实时赛场</a>
+        <a href="#performance">实测指标</a>
+        <a href="#features">元方法与自适应</a>
+        <a href="#reproduce">实链复现</a>
+        <span class="bar-div"></span>
+        <button class="bar-pill" id="openReproBtn" title="查看官方 Subtensor Localnet 60 笔实链验证">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.7 9L10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Localnet 60 笔实链通过
+        </button>
+        <button class="bar-icon-btn" id="themeBtn" title="切换日间 / 夜间纸张主题">夜间模式</button>
+        <button class="bar-icon-btn" id="resetBtn">复位</button>
       </nav>
-
-      <div class="header-meta">
-        <button class="chain-pill" id="openDrawerBtn" title="查看官方 Subtensor Localnet 30 笔交易实链验证结果">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.7 9L10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Localnet 30 笔实链 Yuma 通过
-        </button>
-        <button class="reset-btn" id="resetBtn">
-          <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2.2 7a4.8 4.8 0 1 0 1.4-3.4L2 5.2M2 2.2v3h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          复位
-        </button>
-      </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Compact Visual Story Ribbon: 3 Industries -> Universal Meta-Method -> Adaptive TAO Steering -->
-    <div class="story-ribbon" aria-label="Diffgolf 核心故事线">
-      <div class="sr-group">
-        <span class="sr-chip">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><path d="M2.5 10.5h11l-1.2-3.5a1.5 1.5 0 0 0-1.4-1H5.1a1.5 1.5 0 0 0-1.4 1l-1.2 3.5Z"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="11.2" cy="12" r="1.1"/><path d="M6 3.5a3 3 0 0 1 4 0"/></svg>
-          车载 OTA / IoT <small>省蜂窝流量</small>
-        </span>
-        <span class="sr-chip">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="2.5" y="2.5" width="11" height="4.2" rx="1"/><rect x="2.5" y="9.3" width="11" height="4.2" rx="1"/><circle cx="5" cy="4.6" r="0.6" fill="currentColor"/><circle cx="5" cy="11.4" r="0.6" fill="currentColor"/></svg>
-          模型托管平台 <small>省流量+PB存储</small>
-        </span>
-        <span class="sr-chip">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="2" y="5" width="4.5" height="6" rx="0.8"/><rect x="10.5" y="2" width="3.5" height="3.5" rx="0.6"/><rect x="10.5" y="6.3" width="3.5" height="3.5" rx="0.6"/><rect x="10.5" y="10.5" width="3.5" height="3.5" rx="0.6"/><path d="M6.5 8h4M8.5 8V3.7h2M8.5 8v4.2h2"/></svg>
-          闭源大模型后训练 <small>基模→SFT/RL差分</small>
-        </span>
-      </div>
-      <span class="sr-arrow">→</span>
-      <span class="sr-chip is-brand">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.2h7M2.5 8h5.2M2.5 11.8h3.6M12.5 2.5v11"/></svg>
-        通用无损压缩元方法 <small style="color:var(--brand)">100% SHA-256</small>
-      </span>
-      <span class="sr-arrow">→</span>
-      <span class="sr-chip is-ochre">
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 8l3-3M8 2.5v1.6"/></svg>
-        质押 TAO 调高本域考题占比 <small style="color:var(--ochre)">70%通用锁死 · ≤30%定向</small>
-      </span>
+  <div class="frame-shell" id="top">
+    <div class="stage">
+      <!-- ==================== HERO + FLOATING MACOS LIVE WORKBENCH ==================== -->
+      <section class="hero">
+        <div class="hero-emblem">
+          <svg width="18" height="18" viewBox="0 0 128 128" aria-hidden="true">
+            <g fill="var(--brand)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
+          </svg>
+          <span class="hero-emblem-txt">Diffgolf v2 · NetUID 2 Localnet (spec 502) · 98 Tests Passing</span>
+          <span class="hero-emblem-dot"></span>
+        </div>
+
+        <h1>自适应市场的通用无损增量压缩子网</h1>
+        <p class="hero-sub">
+          让车载 OTA、模型托管平台与闭源大模型后训练共享一套逐字节无损压缩元方法。开发者离线提交开源代码，未来真实数据盲测裁决，行业通过质押 TAO 在 30% 上限内自适应调整下届考题。
+        </p>
+
+        <div class="hero-actions">
+          <a class="pill-btn pill-solid" href="#workbench">体验本机实时盲测赛场 ↓</a>
+          <a class="pill-btn pill-ghost" href="#features">看懂 70/30 自适应机制</a>
+        </div>
+
+        <!-- Floating macOS App Frame containing ALL 4 REAL Interactive Workbench Tabs -->
+        <div class="mac-wrap rv-box" id="workbench" data-cursor="Validator · 1280×680">
+          <span class="rv-cursor-tag">Validator · Live Sandbox</span>
+          <div class="mac-window">
+            <div class="mac-titlebar">
+              <div class="mac-lights" aria-hidden="true">
+                <span class="mac-dot r"></span>
+                <span class="mac-dot y"></span>
+                <span class="mac-dot g"></span>
+              </div>
+
+              <div class="mac-tabs" role="tablist">
+                <button class="tab-btn active" data-tab="challenge"><span class="tab-idx">01</span>真机压缩与抓贼</button>
+                <button class="tab-btn" data-tab="incentives"><span class="tab-idx">02</span>破纪录分红</button>
+                <button class="tab-btn" data-tab="demand"><span class="tab-idx">03</span>70/30 TAO 倾斜出题</button>
+                <button class="tab-btn" data-tab="search"><span class="tab-idx">04</span>AI 策略搜索与跨界</button>
+              </div>
+
+              <div class="mac-win-right">
+                <svg width="14" height="14" viewBox="0 0 128 128" aria-hidden="true">
+                  <g fill="var(--brand)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
+                </svg>
+                <span>OFFLINE · BIT-EXACT</span>
+              </div>
+            </div>
+
+            <div class="mac-body">
+              <!-- TAB 1: REAL COMPRESSION & TAMPER CATCH -->
+              <section id="tab-challenge" class="panel active">
+                <div class="cue-bar">
+                  <span><strong>实时沙盒</strong>：在本机对真实模型权重与软件包执行逐字节无损压缩，看双独立验证者将<strong>仅翻转 1 bit 的作弊补丁即刻清零</strong>。</span>
+                  <span class="cue-key">SHA-256 · DUAL VALIDATOR</span>
+                </div>
+
+                <div class="toolbar">
+                  <div class="toolbar-left">
+                    <span class="field-label">测试样本</span>
+                    <select id="datasetSelect">
+                      <option value="ai_bf16_train">AI 模型权重 · SmolLM2-135M 微调更新（BF16，524 KB）</option>
+                      <option value="ai_bf16_holdout">AI 模型权重 · SmolLM2 未见第 15 层盲测（BF16，524 KB）</option>
+                      <option value="ai_f16_transfer">跨机构模型 · Pythia-14m 检查点（F16，230 KB）</option>
+                      <option value="pkg_wheel">软件安装包 · Python .whl 版本升级（121 KB）</option>
+                    </select>
+                    <label class="chk-label" title="开启后计入轻量 Wasm 独立解码器的估算字节开销（P1 口径）">
+                      <input type="checkbox" id="p1Toggle" />
+                      计入冷端解码器体积
+                    </label>
+                    <button class="btn-primary" id="runChallengeBtn">
+                      <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.8L10 6L2.5 10.2V1.8Z"/></svg>
+                      立即压缩并双节点验收
+                    </button>
+                  </div>
+                  <span id="challengeStatus" class="status-note">就绪</span>
+                </div>
+
+                <div class="kpi-band" id="challengeKpis"></div>
+
+                <div class="grid-main">
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">7 种方案体积实测对比</span>
+                      <span class="sheet-meta">逐字节无损还原 · 含 137 B 路由头</span>
+                    </div>
+                    <div class="sheet-sub" id="datasetMetaSub"></div>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>压缩算法</th>
+                          <th>相对原件体积</th>
+                          <th class="num">补丁载荷</th>
+                          <th class="num">总交付字节</th>
+                          <th class="num">净省率</th>
+                          <th class="num">解压 MB/s</th>
+                          <th>无损验真</th>
+                        </tr>
+                      </thead>
+                      <tbody id="codecTableBody"></tbody>
+                    </table>
+                    <div class="caliper-foot" id="caliperFoot"></div>
+                  </div>
+
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">双验证者独立复算裁决</span>
+                      <span class="sheet-meta">两节点各自独立解码核验</span>
+                    </div>
+                    <div class="val-strip" id="validatorBadges"></div>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>矿工角色</th>
+                          <th class="num">建议份额</th>
+                          <th class="num">u16 权重</th>
+                          <th>验收结果</th>
+                        </tr>
+                      </thead>
+                      <tbody id="arenaWeightBody"></tbody>
+                    </table>
+
+                    <div class="tamper-card" id="tamperCard">
+                      <div class="tamper-head">
+                        <span class="tamper-title">作弊拦截实测：翻转 1 bit，即刻归零</span>
+                        <span class="tamper-badge" id="corruptBadge">REJECTED</span>
+                      </div>
+                      <div class="tamper-desc" id="corruptDetail"></div>
+                      <div class="hash-term" id="corruptHashTerm"></div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- TAB 2: M3 BREAKTHROUGH REWARDS -->
+              <section id="tab-incentives" class="panel">
+                <div class="cue-bar">
+                  <span><strong>激励演练</strong>：只有连续两轮在未来新题上打破历史纪录才分红；<strong>照抄老冠军或单轮过拟合严格拿 0%</strong>。</span>
+                  <span class="cue-key">M12 TWO-ROUND · M3 (b'/b)^64</span>
+                </div>
+
+                <div class="toolbar">
+                  <div class="toolbar-left">
+                    <span class="field-label">快捷场景</span>
+                    <button class="btn-seg active" data-preset="n2_worked_45_52">破纪录示范（45.52%）</button>
+                    <button class="btn-seg" data-preset="duplicate_zero_gain">抄袭旧代码（0%）</button>
+                    <button class="btn-seg" data-preset="cross_period_regression">单轮碰运气过拟合（0%）</button>
+                    <button class="btn-seg" data-preset="vacant_deb_hill_warning">空缺打 Owner 触发罚没</button>
+                  </div>
+                  <span id="incTitle" class="status-note">破纪录示范</span>
+                </div>
+
+                <div class="grid-even">
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">参数调节（实时精确分数复算）</span>
+                      <span class="sheet-meta">Fraction 无浮点误差</span>
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>老冠军当前稳定节省率（相对基线 A）</span><span class="slider-val" id="lblInc">10.00%</span></div>
+                      <input type="range" id="slInc" min="0" max="20" step="0.05" value="10" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>新人第 1 轮未来盲测节省率</span><span class="slider-val" id="lblB1">10.85%</span></div>
+                      <input type="range" id="slB1" min="0" max="25" step="0.05" value="10.85" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>新人第 2 轮未来盲测节省率（两轮取低）</span><span class="slider-val" id="lblB2">10.85%</span></div>
+                      <input type="range" id="slB2" min="0" max="25" step="0.05" value="10.85" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>24 个独立家族达标数（S7 硬门槛 ≥ 21）</span><span class="slider-val" id="lblHits">24 / 24</span></div>
+                      <input type="range" id="slHits" min="15" max="24" step="1" value="24" />
+                    </div>
+                    <div class="check-row">
+                      <label class="chk-label"><input type="checkbox" id="chkExact" checked /> 24 题全部 SHA-256 精确</label>
+                      <label class="chk-label"><input type="checkbox" id="chkBoth" /> 两科同时打破纪录</label>
+                      <label class="chk-label"><input type="checkbox" id="chkVacant" /> 模拟空缺投 Owner 触发 Hill 罚没</label>
+                    </div>
+                    <div class="note-box is-brand" style="margin-top:auto;">
+                      <strong>经典解析算例</strong>：老冠军压到 `90,000 B`（省 10%），新人连续两轮稳定压到 `89,150 B`（仅再省 `0.9444%`），即获科内建议权重 <strong>45.5189%</strong>；照抄老代码新增权重为 <strong>0.0000%</strong>。
+                    </div>
+                  </div>
+
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">跨届破纪录曲线与建议权重</span>
+                      <span class="sheet-meta" id="m3CurveReadout"></span>
+                    </div>
+                    <div class="chart-box">
+                      <div class="chart-caption">
+                        <span>相对原纪录稳定改进 d (%) → 新人单科建议权重 (%)</span>
+                        <span class="mono">γ = 64</span>
+                      </div>
+                      <svg id="m3Svg" class="viz" viewBox="0 0 560 158"></svg>
+                    </div>
+                    <div class="kpi-band-3" id="incKpis"></div>
+                    <div class="stack-bar" id="incStackBar"></div>
+                    <table>
+                      <thead>
+                        <tr><th>节点角色</th><th class="num">建议份额</th><th class="num">u16 权重</th><th class="num">归一化</th></tr>
+                      </thead>
+                      <tbody id="incGlobalBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+
+              <!-- TAB 3: 70/30 DEMAND STEERING -->
+              <section id="tab-demand" class="panel">
+                <div class="cue-bar">
+                  <span><strong>自适应方向调节</strong>：质押 TAO 拉高 AI 权重出题比例，但<strong>基础研究 ≥70% 锁定、单域专项封顶 +20 pp</strong>，把一笔钱拆成 100 个钱包偏差精确为 0。</span>
+                  <span class="cue-key">70% FLOOR · ≤30% CAP · SPLIT-PROOF</span>
+                </div>
+
+                <div class="toolbar">
+                  <div class="toolbar-left">
+                    <span class="field-label">运行模式</span>
+                    <button class="btn-seg active" id="modeShenzhenBtn">自适应 70/30 模式</button>
+                    <button class="btn-seg" id="modeN2Btn">静态 50/50 旧模式</button>
+                    <label class="chk-label" style="margin-left:4px;"><input type="checkbox" id="chkStep" /> 开启每届 ±5 pp 限速</label>
+                  </div>
+                  <span class="status-note" id="demandSumBadge">总预算守恒 100.00%</span>
+                </div>
+
+                <div class="grid-even">
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">行业质押支持与防拆钱包压测</span>
+                      <span class="sheet-meta">半饱和 K = 10,000 TAO</span>
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>AI 模型权重方向有效质押</span><span class="slider-val" id="lblSAi">10,000 TAO</span></div>
+                      <input type="range" id="slSAi" min="0" max="100000" step="1000" value="10000" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>Linux 系统包（deb）方向有效质押</span><span class="slider-val" id="lblSDeb">0 TAO</span></div>
+                      <input type="range" id="slSDeb" min="0" max="100000" step="1000" value="0" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>Python 安装包（wheel）方向有效质押</span><span class="slider-val" id="lblSWhl">0 TAO</span></div>
+                      <input type="range" id="slSWhl" min="0" max="100000" step="1000" value="0" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>拆钱包刷票测试（把同笔资金拆为多个地址）</span><span class="slider-val" id="lblSplit">1 个钱包</span></div>
+                      <input type="range" id="slSplit" min="1" max="100" step="1" value="1" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-top"><span>AI 赛道本轮可用独立新家族（需 ≥ 24 组）</span><span class="slider-val" id="lblAvail">24 组（就绪）</span></div>
+                      <input type="range" id="slAvail" min="10" max="30" step="1" value="24" />
+                    </div>
+                    <div class="note-box is-brand" id="splitTestBox" style="margin-top:auto;"></div>
+                  </div>
+
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">下届考题预算切分与双机制映射</span>
+                      <span class="sheet-meta" id="dualMechTag"></span>
+                    </div>
+                    <div class="chart-box">
+                      <div class="chart-caption">
+                        <span>AI 有效质押 → 目标预算占比（限速前）</span>
+                        <span class="mono" id="demandCurveReadout"></span>
+                      </div>
+                      <svg id="demandSvg" class="viz" viewBox="0 0 560 138"></svg>
+                    </div>
+                    <div class="stack-bar" id="demandStackedBar"></div>
+                    <div class="bracket-row">
+                      <div class="bracket-floor">基础探索地板 ≥ 70%（通用元方法永久保护）</div>
+                      <div class="bracket-steer">专项池 ≤ 30%</div>
+                    </div>
+                    <div class="kpi-band-3" id="demandKpis"></div>
+                    <table>
+                      <thead>
+                        <tr><th>研究领域</th><th class="num">基础保底</th><th class="num">专项增量</th><th class="num">下届总预算</th><th class="num">探索槽</th><th>题源状态</th></tr>
+                      </thead>
+                      <tbody id="demandTableBody"></tbody>
+                    </table>
+                    <div class="note-box" id="dualMechNote" style="margin-top:9px;"></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- TAB 4: AI STRATEGY SEARCH & CROSS-DOMAIN -->
+              <section id="tab-search" class="panel">
+                <div class="cue-bar">
+                  <span><strong>自动搜策略与跨界检验</strong>：在 <strong>decode ≥ 80 MB/s</strong> 速度红线下自动搜出最优配方，并展示为何跨文件结构必须由通用元方法自适应选型。</span>
+                  <span class="cue-key">PARETO FRONTIER · CROSS-DOMAIN</span>
+                </div>
+
+                <div class="toolbar">
+                  <div class="toolbar-left">
+                    <button class="btn-primary" id="runSearchBtn">
+                      <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.8L10 6L2.5 10.2V1.8Z"/></svg>
+                      启动 12 步策略搜索并跨界复验
+                    </button>
+                    <span class="sheet-meta">速度门槛：decode ≥ 80 MB/s</span>
+                  </div>
+                  <span id="searchStatus" class="status-note">就绪</span>
+                </div>
+
+                <div class="grid-main">
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">速度 vs 体积 Pareto 前沿</span>
+                      <span class="sheet-meta">训练集：SmolLM2 第 0 层 BF16</span>
+                    </div>
+                    <div class="sheet-sub" id="searchDisclosure"></div>
+                    <div class="chart-box">
+                      <div class="chart-caption">
+                        <span>解压速度 (MB/s) vs 总交付体积 (KB)</span>
+                        <span class="mono" style="color:var(--brand)">● 最优前沿　● 达标　● 低于 80 MB/s</span>
+                      </div>
+                      <svg id="paretoSvg" class="viz" viewBox="0 0 640 178"></svg>
+                    </div>
+                    <table>
+                      <thead>
+                        <tr><th>步</th><th>变换原语</th><th>熵后端</th><th class="num">总字节</th><th class="num">净省</th><th class="num">解压 MB/s</th><th>筛选</th></tr>
+                      </thead>
+                      <tbody id="searchTraceBody"></tbody>
+                    </table>
+                  </div>
+
+                  <div class="sheet">
+                    <div class="sheet-head">
+                      <span class="sheet-title">盲测泛化与跨领域对照</span>
+                      <span class="sheet-meta">同一锁定配方直接测 3 组未见数据</span>
+                    </div>
+                    <div class="sheet-sub">验证在同模型未见层、跨机构 F16 模型上的正向迁移，以及直接套用于 `.whl` 软件包时的结构负迁移。</div>
+                    <div class="transfer-list" id="heldoutCards"></div>
+                    <div class="domain-compare" id="domainCompareBox"></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Architectural Hatched Divider -->
+      <div class="hband"></div>
+
+      <!-- ==================== PERFORMANCE SECTION (winc.si 01-04 + Loop Charts) ==================== -->
+      <section class="sec" id="performance">
+        <div class="sec-kicker">01 / EMPIRICAL BENCHMARKS & ON-CHAIN PROOF</div>
+        <div class="sec-head">
+          <h2>每个数字都能离线逐字节复算</h2>
+          <p class="sec-aside">不依赖云端演示环境或预设动画脚本。下方四项核心实测分别对应公开开源模型权重、本机解压吞吐、1-bit 篡改拦截以及官方 Subtensor Localnet 双套 30 笔真实结算。</p>
+        </div>
+
+        <div class="perf-grid">
+          <article class="perf-card rv-box" data-cursor="Benchmark · 01">
+            <span class="rv-cursor-tag">SmolLM2 · 269.06 MB</span>
+            <div>
+              <div class="perf-top"><span class="perf-num">01</span><span class="perf-tag">APACHE-2.0 FULL FILE</span></div>
+              <div class="perf-metric">140.70 MB <small>−8.10% vs BitX</small></div>
+              <p class="perf-desc" style="margin-top:6px;">在真实开源 SmolLM2-135M（基模到指令微调版）全文件上，有序浮点差分较工业异或差分少传 12.39 MB，还原与原文件逐字节一致。</p>
+            </div>
+            <div class="micro-stage">
+              <div class="loop-bar-row"><span>原件 BF16</span><div class="loop-track"><div class="loop-fill a1"></div></div><span class="num">269.1M</span></div>
+              <div class="loop-bar-row"><span>BitX 异或</span><div class="loop-track"><div class="loop-fill a2"></div></div><span class="num">153.1M</span></div>
+              <div class="loop-bar-row"><span style="color:var(--brand);font-weight:700">ULP-ZigZag</span><div class="loop-track"><div class="loop-fill a3"></div></div><span class="num" style="color:var(--brand);font-weight:700">140.7M</span></div>
+            </div>
+          </article>
+
+          <article class="perf-card rv-box" data-cursor="Throughput · 02">
+            <span class="rv-cursor-tag">libzstd · Single Core</span>
+            <div>
+              <div class="perf-top"><span class="perf-num">02</span><span class="perf-tag">DEPLOYABLE SPEED GATE</span></div>
+              <div class="perf-metric">289.5 MB/s <small>解码吞吐</small></div>
+              <p class="perf-desc" style="margin-top:6px;">单核编码 320.3 MB/s、解码 289.5 MB/s；即便接收端冷启动自带独立解码器（估算 200 KiB），也仅占交付体积约 0.15%。</p>
+            </div>
+            <div class="micro-stage">
+              <div class="scan-box">
+                <div class="scan-gate" title="80 MB/s 演示速度门槛"></div>
+                <div class="scan-beam"></div>
+                <span style="position:relative;z-index:2;color:var(--danger);font-weight:700">门槛 80 MB/s</span>
+                <span style="position:relative;z-index:2;color:var(--brand);font-weight:700">实测 289.5 MB/s ✓</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="perf-card rv-box" data-cursor="Tamper Gate · 03">
+            <span class="rv-cursor-tag">SHA-256 · Bit-Exact</span>
+            <div>
+              <div class="perf-top"><span class="perf-num">03</span><span class="perf-tag">ZERO TOLERANCE INTEGRITY</span></div>
+              <div class="perf-metric">0.00% <small>改 1 bit 即归零</small></div>
+              <p class="perf-desc" style="margin-top:6px;">文件长度完全一致、仅末尾翻转 1 个比特的恶意补丁，在沙盒独立解码后即刻被 SHA-256 指纹拒收，本地链实测激励严格归零。</p>
+            </div>
+            <div class="micro-stage">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>期望指纹</span><span style="color:var(--brand)">e149ceda85399d95b4083e16...</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>1-bit 篡改</span><span style="color:var(--danger);font-weight:700">a8184195e0d94972d3977f1e... → 0.000 α</span></div>
+            </div>
+          </article>
+
+          <article class="perf-card rv-box" data-cursor="Yuma3 · 04">
+            <span class="rv-cursor-tag">NetUID 2 · 60 TXs</span>
+            <div>
+              <div class="perf-top"><span class="perf-num">04</span><span class="perf-tag">DUAL-MECHANISM LOCALNET</span></div>
+              <div class="perf-metric">90.36% / 9.64% <small>偏差 1e-8 pp</small></div>
+              <p class="perf-desc" style="margin-top:6px;">官方 Subtensor Localnet v502 完成两组各 30 笔交易：异质双机制分流（.whl 约 90% + BF16 约 10%）矿工实收 Alpha 对账偏差 0.00000001 个百分点。</p>
+            </div>
+            <div class="micro-stage">
+              <div class="tx-ticks" id="txTicks"></div>
+              <div style="display:flex;justify-content:space-between;"><span>30/30 Extrinsics · #252</span><span style="color:var(--brand);font-weight:700">Owner 0.000 α · 零罚没</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Architectural Hatched Divider -->
+      <div class="hband"></div>
+
+      <!-- ==================== BENTO FEATURES GRID (winc.si 6-col Bento) ==================== -->
+      <section class="sec" id="features">
+        <div class="sec-kicker">02 / UNIVERSAL META-METHOD & ADAPTIVE MARKET</div>
+        <div class="sec-head">
+          <h2>从行业孤岛到自适应压缩市场</h2>
+          <p class="sec-aside">不同行业的文件外壳不同，但底层“对齐、变换、折叠残差、无损熵编码”四步高度相通。Diffgolf 用开放盲测汇聚通用底座，再让市场通过 TAO 质押温柔拉动定向演进。</p>
+        </div>
+
+        <div class="bento">
+          <!-- Card 1 (3-col): 3 Industries -> Animated Bezier Ribbons -> Official Diffgolf Logo -->
+          <div class="b-card span-3 rv-box" data-cursor="Meta-Method">
+            <span class="rv-cursor-tag">Universal Pipeline</span>
+            <div class="b-preview">
+              <svg viewBox="0 0 460 132" width="100%" height="100%" aria-label="三大行业汇入通用压缩元方法">
+                <!-- Left 3 industry chips -->
+                <rect x="8" y="10" width="136" height="30" rx="6" fill="var(--surface)" stroke="var(--rule-strong)" />
+                <text x="76" y="29" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">车载 OTA / 物联网</text>
+                <rect x="8" y="51" width="136" height="30" rx="6" fill="var(--surface)" stroke="var(--rule-strong)" />
+                <text x="76" y="70" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">开源模型托管平台</text>
+                <rect x="8" y="92" width="136" height="30" rx="6" fill="var(--surface)" stroke="var(--rule-strong)" />
+                <text x="76" y="111" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">闭源大模型后训练</text>
+
+                <!-- Animated Bezier Hunk Ribbons (winc.si inspired!) -->
+                <path d="M 144 25 C 215 25, 225 66, 305 66" fill="none" stroke="var(--brand)" stroke-width="2" class="flow-dash" />
+                <path d="M 144 66 C 215 66, 225 66, 305 66" fill="none" stroke="var(--brand)" stroke-width="2.2" class="flow-dash" />
+                <path d="M 144 107 C 215 107, 225 66, 305 66" fill="none" stroke="var(--brand)" stroke-width="2" class="flow-dash" />
+
+                <!-- Right: Official Diffgolf Logo Dial -->
+                <circle cx="372" cy="66" r="48" fill="var(--surface)" stroke="var(--brand)" stroke-width="2" />
+                <circle cx="372" cy="66" r="41" fill="none" stroke="var(--rule)" stroke-dasharray="3 4" stroke-width="3" />
+                <g transform="translate(342, 36) scale(0.47)">
+                  <path fill="var(--brand)" d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/>
+                </g>
+              </svg>
+            </div>
+            <h3>跨行业共享一套通用压缩元方法</h3>
+            <p>车企不会去研发 AI 浮点权重差分，大模型平台也不会打磨软件容器对齐。统一盲测将四级通用原语沉淀为公共基线，所有公开强工具直接成为下一届起跑线。</p>
+          </div>
+
+          <!-- Card 2 (3-col): Adaptive 70/30 TAO Tilting Tile Grid -->
+          <div class="b-card span-3 rv-box" data-cursor="TAO Steering">
+            <span class="rv-cursor-tag">70% Floor · ≤30% Cap</span>
+            <div class="b-preview">
+              <div class="tile-grid-wrap">
+                <div style="text-align:left;font-family:var(--font-mono);font-size:11px;line-height:1.7;">
+                  <div style="color:var(--ochre);font-weight:700;">τ 10,000 TAO 质押</div>
+                  <div style="color:var(--ink);">基础探索 ≥ 70% 锁死</div>
+                  <div style="color:var(--brand);font-weight:700;">AI 考题 10% → 20%</div>
+                  <div style="color:var(--quiet);">拆 100 钱包偏差 0.00%</div>
+                </div>
+                <div class="tile-grid" aria-label="下届考题占比动态网格">
+                  <div class="t-sq steer"></div><div class="t-sq steer"></div><div class="t-sq pulse-tile"></div><div class="t-sq pulse-tile"></div><div class="t-sq"></div>
+                  <div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div>
+                  <div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div>
+                  <div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div><div class="t-sq locked"></div>
+                </div>
+              </div>
+            </div>
+            <h3>质押 TAO 动态调整下届考题比例</h3>
+            <p>企业通过质押支持特定赛道，可在 30% 专项封顶与每届 ±5 pp 限速内调高本域考题占比，间接把全球矿工与 AI 智能体导向该领域，且先聚合后饱和免疫拆钱包套利。</p>
+          </div>
+
+          <!-- Card 3 (2-col): Axon-less Offline Submission -->
+          <div class="b-card span-2">
+            <div class="b-preview">
+              <div style="font-family:var(--font-mono);font-size:11px;line-height:1.8;width:100%;color:var(--soft);">
+                <div style="color:var(--brand);font-weight:700;">$ python subnet/miner.py</div>
+                <div>✓ local SHA-256 preflight</div>
+                <div>✓ codec: ulp_zigzag_bp</div>
+                <div>✓ commit RawN (≤128 B)</div>
+                <div style="color:var(--ink);font-weight:600;">→ 0 台 24/7 在线服务器</div>
+              </div>
+            </div>
+            <h3>免养机离线提交</h3>
+            <p>借鉴 SN120 Affine，人类工程师与 AI Agent 只需本地预检后提交不可变开源代码包，零常驻 GPU 运维门槛。</p>
+          </div>
+
+          <!-- Card 4 (2-col): Paired Relative-to-Incumbent Anti-Gaming -->
+          <div class="b-card span-2">
+            <div class="b-preview">
+              <div style="width:100%;font-family:var(--font-mono);font-size:11px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>非配对噪声误发</span><span style="color:var(--danger);font-weight:700;">50.7%–65.7%</span></div>
+                <div class="loop-track" style="margin-bottom:14px;"><div style="width:62%;height:100%;background:var(--danger);border-radius:99px;"></div></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>同题配对相对在位者</span><span style="color:var(--brand);font-weight:700;">0.00%</span></div>
+                <div class="loop-track"><div style="width:3%;height:100%;background:var(--brand);border-radius:99px;"></div></div>
+              </div>
+            </div>
+            <h3>同题配对与红队演进</h3>
+            <p>连续两轮盲测拦截单轮过拟合；生产演进版引入同题配对相对在位者评分与代码消融去重，将共享波动噪声压至 0.00%。</p>
+          </div>
+
+          <!-- Card 5 (2-col): Dual-Mechanism Burn-Trap Avoidance -->
+          <div class="b-card span-2">
+            <div class="b-preview">
+              <div style="width:100%;font-family:var(--font-mono);font-size:11px;">
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>SN1 (MinerBurned 52.2%)</span><span style="color:var(--danger);">0.72 TAO/日</span></div>
+                <div class="loop-track" style="margin-bottom:12px;"><div style="width:4%;height:100%;background:var(--danger);border-radius:99px;"></div></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>SN114 (固定 burn 槽 0%)</span><span style="color:var(--brand);font-weight:700;">32.85 TAO/日</span></div>
+                <div class="loop-track"><div style="width:94%;height:100%;background:var(--brand);border-radius:99px;"></div></div>
+              </div>
+            </div>
+            <h3>双机制空缺回拨</h3>
+            <p>审计 Subtensor v502 源码后，专项无赢家或题源不足时按 7,200 块限频回拨至基础机制 0，避开 Owner 热钥触发 Hill 门控。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Architectural Hatched Divider -->
+      <div class="hband"></div>
+
+      <!-- ==================== INVERTED DARK REPRO PANEL (winc.si .dl-panel) ==================== -->
+      <section class="sec" id="reproduce" style="padding-bottom:10px;">
+        <div class="dl-panel">
+          <div class="dl-top">
+            <div class="dl-brand">
+              <svg width="42" height="42" viewBox="0 0 128 128" aria-label="Diffgolf">
+                <circle cx="64" cy="64" r="64" fill="#0B6B52"/>
+                <path fill="#FFFFFF" d="M22 31H73A33 33 0 0 1 73 97H35V78H71L81 69Q86 64 81 59L71 50H22ZM29 57H71V71H29Z"/>
+              </svg>
+              <div>
+                <h2>全部算法、测试与本地链证据均已开源可复算</h2>
+                <p>离线零外部依赖 · Subtensor Localnet v502 (NetUID 2) 两组 30 笔交易实证 · 9 页图解白皮书</p>
+              </div>
+            </div>
+            <div style="font-family:var(--font-mono);font-size:12px;color:#38c19a;">github.com/beautifulrem/diffgolf-shenzhen</div>
+          </div>
+
+          <div class="dl-grid">
+            <div class="dl-slot">
+              <span class="dl-slot-k">01 / OFFLINE SUITE</span>
+              <h4>98 项核心与协议测试</h4>
+              <div class="dl-cmd">
+                <span>uv run --offline pytest -q tests/</span>
+                <button class="copy-btn" data-copy="uv run --offline pytest -q tests/">复制</button>
+              </div>
+              <p class="dl-slot-note">覆盖无损编解码、1-bit 篡改拦截、M3 精确分数、70/30 拆 100 钱包 0 偏差及本地链证据断言。</p>
+            </div>
+
+            <div class="dl-slot">
+              <span class="dl-slot-k">02 / LIVE SANDBOX</span>
+              <h4>离线交互式双验证者原型</h4>
+              <div class="dl-cmd">
+                <span>PORT=8765 ./run_demo.sh</span>
+                <button class="copy-btn" data-copy="PORT=8765 ./run_demo.sh">复制</button>
+              </div>
+              <p class="dl-slot-note">本机实时执行真实权重与 `.whl` 字节压缩与 SHA-256 核验，不连接外部钱包或远端 CDN。</p>
+            </div>
+
+            <div class="dl-slot">
+              <span class="dl-slot-k">03 / SUBTENSOR LOCALNET</span>
+              <h4>官方本地链 30 笔实链结算</h4>
+              <div class="dl-cmd">
+                <span>./subnet/run_localnet_e2e.sh</span>
+                <button class="copy-btn" data-copy="./subnet/run_localnet_e2e.sh">复制</button>
+              </div>
+              <p class="dl-slot-note">实验① BF16 同轨 `96.42% / 3.58%`；实验② `.whl 90% + BF16 10%` 总 Alpha 对账 `90.36% / 9.64%`（偏差 `0.00000001 pp`），篡改与 Owner 均为 `0.000 α`。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Editorial Footer -->
+      <footer class="foot">
+        <div class="foot-row">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <svg width="20" height="20" viewBox="0 0 128 128" aria-hidden="true">
+              <g fill="var(--brand)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
+            </svg>
+            <strong style="font-family:var(--font-serif);color:var(--ink);font-size:15px;">Diffgolf</strong>
+            <span>自适应市场的通用无损增量压缩子网</span>
+          </div>
+          <div class="foot-links">
+            <a href="#workbench">实时赛场</a>
+            <a href="#performance">实测指标</a>
+            <a href="#features">元方法</a>
+            <a href="#reproduce">复现命令</a>
+          </div>
+        </div>
+        <div class="foot-sub">
+          <span>团队：Diffgolf (Beautifulremi) · 2026 深圳 Proof of Intelligence AI Ideathon · Track 1</span>
+          <span>说明：ULP-ZigZag 归功于 ULPack (arXiv:2610.14184) 作为公开基线；当前已完成 Localnet 实链验证，公开主网尚未注册 NetUID</span>
+        </div>
+      </footer>
     </div>
-
-    <!-- ==================== TAB 1: REAL COMPRESSION & TAMPER CATCH ==================== -->
-    <section id="tab-challenge" class="panel active">
-      <div class="cue-bar">
-        <span><strong>看点</strong>：在本机对真实模型权重与软件包执行逐字节无损压缩，亲眼看两位独立验证者如何把<strong>悄悄改了 1 bit 的作弊补丁瞬间清零</strong>。</span>
-        <span class="cue-key">BIT-EXACT SHA-256 · DUAL VALIDATOR</span>
-      </div>
-
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <span class="field-label">测试数据</span>
-          <select id="datasetSelect">
-            <option value="ai_bf16_train">AI 模型权重 · SmolLM2-135M 微调更新（BF16，524 KB）</option>
-            <option value="ai_bf16_holdout">AI 模型权重 · SmolLM2 未见第 15 层盲测（BF16，524 KB）</option>
-            <option value="ai_f16_transfer">跨机构模型 · Pythia-14m 训练检查点（F16，230 KB）</option>
-            <option value="pkg_wheel">软件安装包 · Python .whl 版本升级（121 KB）</option>
-          </select>
-          <label class="chk-label" title="开启后计入轻量 Wasm 独立解码器的估算字节开销（P1 口径）">
-            <input type="checkbox" id="p1Toggle" />
-            把解码器体积也算进总成本
-          </label>
-          <button class="btn-primary" id="runChallengeBtn">
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.8L10 6L2.5 10.2V1.8Z"/></svg>
-            立即压缩并双节点验收
-          </button>
-        </div>
-        <span id="challengeStatus" class="status-note">就绪</span>
-      </div>
-
-      <div class="kpi-band" id="challengeKpis"></div>
-
-      <div class="grid-main">
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title">7 种方案体积实测对比</span>
-            <span class="sheet-meta">全部逐字节无损还原 · 含 137 B 协议头</span>
-          </div>
-          <div class="sheet-sub" id="datasetMetaSub"></div>
-          <table>
-            <thead>
-              <tr>
-                <th>压缩算法</th>
-                <th>相对原件体积</th>
-                <th class="num">补丁载荷</th>
-                <th class="num">总交付字节</th>
-                <th class="num">净省率</th>
-                <th class="num">解压 MB/s</th>
-                <th>无损验真</th>
-              </tr>
-            </thead>
-            <tbody id="codecTableBody"></tbody>
-          </table>
-          <div class="caliper-foot" id="caliperFoot"></div>
-        </div>
-
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title">双验证者独立复算裁决</span>
-            <span class="sheet-meta">两节点各自独立解码核验</span>
-          </div>
-          <div class="val-strip" id="validatorBadges"></div>
-          <table>
-            <thead>
-              <tr>
-                <th>矿工角色</th>
-                <th class="num">协议分红份额</th>
-                <th class="num">链上权重 (u16)</th>
-                <th>验收结果</th>
-              </tr>
-            </thead>
-            <tbody id="arenaWeightBody"></tbody>
-          </table>
-
-          <!-- Obsidian Ballast Forensic Terminal -->
-          <div class="forensic-terminal" style="margin-top:14px;">
-            <div class="forensic-head">
-              <span class="forensic-title">
-                <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 1.5L13.5 3.8V7.8C13.5 11.2 11.1 13.7 8 14.8C4.9 13.7 2.5 11.2 2.5 7.8V3.8L8 1.5Z" stroke="#f06459" stroke-width="1.5"/><path d="M6 6L10 10M10 6L6 10" stroke="#f06459" stroke-width="1.5" stroke-linecap="round"/></svg>
-                作弊拦截实测：悄悄篡改 1 bit，瞬间归零
-              </span>
-              <span class="forensic-pill" id="corruptBadge">REJECTED · 0.00%</span>
-            </div>
-            <div class="forensic-desc" id="corruptDetail"></div>
-            <div class="forensic-hash" id="corruptHashTerm"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: BREAKTHROUGH REWARD CURVE ==================== -->
-    <section id="tab-incentives" class="panel">
-      <div class="cue-bar">
-        <span><strong>看点</strong>：拖动滑块或切换预设，体验 Diffgolf 的分红铁律——<strong>打破纪录拿重奖，抄袭旧代码或只赌赢一轮统统得 0%</strong>。</span>
-        <span class="cue-key">EXACT FRACTION · MARGINAL ATTRIBUTION γ = 64</span>
-      </div>
-
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <span class="field-label">快捷情景</span>
-          <button class="btn-seg active" data-preset="n2_worked_45_52">破纪录示范（新人拿 45.5%）</button>
-          <button class="btn-seg" data-preset="duplicate_zero_gain">抄袭旧代码（0%）</button>
-          <button class="btn-seg" data-preset="cross_period_regression">过拟合翻车（0%）</button>
-          <button class="btn-seg" data-preset="same_cohort_race">同届微弱险胜</button>
-          <button class="btn-seg" data-preset="vacant_deb_hill_warning">赛道空缺罚没警报</button>
-        </div>
-        <span class="sheet-meta">精确有理数实时求解</span>
-      </div>
-
-      <div class="grid-even">
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title">自定义赛场参数</span>
-            <span class="sheet-meta">破纪录曲线 r = (b′/b)⁶⁴</span>
-          </div>
-
-          <div class="slider-row">
-            <div class="slider-head"><span>老冠军省下的流量</span><span class="slider-val" id="lblInc">10.00%</span></div>
-            <input type="range" id="slInc" min="5" max="30" step="0.05" value="10" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-head"><span>新人第 1 轮盲测成绩</span><span class="slider-val" id="lblB1">10.85%</span></div>
-            <input type="range" id="slB1" min="0" max="35" step="0.05" value="10.85" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-head"><span>新人第 2 轮盲测成绩（未来复测取较低值）</span><span class="slider-val" id="lblB2">10.85%</span></div>
-            <input type="range" id="slB2" min="0" max="35" step="0.05" value="10.85" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-head"><span>24 组盲测题达标数（硬门槛 ≥ 21）</span><span class="slider-val" id="lblHits">24 / 24</span></div>
-            <input type="range" id="slHits" min="15" max="24" step="1" value="24" />
-          </div>
-
-          <div style="display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 14px;">
-            <label class="chk-label"><input type="checkbox" id="chkExact" checked /> 全部逐字节无损</label>
-            <label class="chk-label"><input type="checkbox" id="chkBoth" /> 两个赛道同时破纪录</label>
-            <label class="chk-label"><input type="checkbox" id="chkVacant" /> 模拟某赛道空缺</label>
-          </div>
-
-          <div class="note-box is-ochre">
-            <strong>为什么必须改用双机制防空缺？</strong> 主网块 <span class="mono">9,711,091</span> 实测表明，若长期把空缺权重打给 Owner 热钥（如 SN1 扣留 52.2%），会触发 dTAO 门控令日排放跌至 <strong>0.72 TAO</strong>；改用原生双机制自动回拨基础盘（并辅以固定 burn 槽），可保住 <strong>100%</strong> 有效排放（SN114 实测 <strong>32.85 TAO/日</strong>）。
-          </div>
-        </div>
-
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title" id="incTitle">破纪录算例：新人拿走 45.52% 单科份额</span>
-            <span class="sheet-meta">实时协议输出</span>
-          </div>
-
-          <div class="kpi-band-3" id="incKpis"></div>
-
-          <div class="chart-box">
-            <div class="chart-caption">
-              <span>破纪录奖励曲线：比老冠军多省多少，就能拿走多少份额</span>
-              <span class="mono" id="m3CurveReadout" style="color:var(--brand)">d = 0.94% → 45.52%</span>
-            </div>
-            <svg id="m3Svg" class="viz" viewBox="0 0 560 158"></svg>
-          </div>
-
-          <div class="stack-bar" id="incStackBar"></div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>参与者身份</th>
-                <th class="num">全网协议份额</th>
-                <th class="num">链上权重 (u16)</th>
-                <th class="num">归一化占比</th>
-              </tr>
-            </thead>
-            <tbody id="incGlobalBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: 70/30 DEMAND STEERING ==================== -->
-    <section id="tab-demand" class="panel">
-      <div class="cue-bar">
-        <span><strong>看点</strong>：把 AI 方向支持拉到最右试试——<strong>大厂最多只能引导 30% 预算，70% 基础研究纹丝不动</strong>；再把钱包拆成 100 个，验证刷票误差精确为 <strong>0</strong>。</span>
-        <span class="cue-key">70% FLOOR · 30% CAP · SYBIL INVARIANT</span>
-      </div>
-
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <button class="btn-seg active" id="modeShenzhenBtn">70/30 自适应模式（推荐）</button>
-          <button class="btn-seg" id="modeN2Btn">切回固定 50/50 旧模式</button>
-        </div>
-        <span class="tag t-brand" id="demandSumBadge">总预算守恒 100.00%</span>
-      </div>
-
-      <div class="grid-even">
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title">模拟大厂与社区的方向支持</span>
-            <span class="sheet-meta">先聚合后饱和 · K = 10,000 TAO</span>
-          </div>
-
-          <div class="slider-row">
-            <div class="slider-head"><span>支持「AI 模型压缩」的质押量</span><span class="slider-val" id="lblSAi">10,000 TAO</span></div>
-            <input type="range" id="slSAi" min="0" max="500000" step="1000" value="10000" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-head"><span>支持「Debian 软件包」的质押量</span><span class="slider-val" id="lblSDeb">0 TAO</span></div>
-            <input type="range" id="slSDeb" min="0" max="100000" step="1000" value="0" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-head"><span>支持「Python Wheel」的质押量</span><span class="slider-val" id="lblSWhl">0 TAO</span></div>
-            <input type="range" id="slSWhl" min="0" max="100000" step="1000" value="0" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-head"><span>拆钱包刷票测试（把同笔资金拆给 N 个钱包）</span><span class="slider-val" id="lblSplit">1 个钱包</span></div>
-            <input type="range" id="slSplit" min="1" max="200" step="1" value="1" />
-          </div>
-          <div class="slider-row">
-            <div class="slider-head"><span>新考题充足度测试（满 24 组独立新题才开考）</span><span class="slider-val" id="lblAvail">24 组（就绪）</span></div>
-            <input type="range" id="slAvail" min="0" max="48" step="1" value="24" />
-          </div>
-
-          <label class="chk-label" style="margin:6px 0 12px;">
-            <input type="checkbox" id="chkStep" />
-            开启单届变幅限速（每届最多调整 ±5 pp，防剧烈抖动）
-          </label>
-
-          <div class="note-box is-brand" id="splitTestBox"></div>
-        </div>
-
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title">下届锁定预算与 Subtensor 双机制切分</span>
-            <span class="sheet-meta" id="dualMechTag">Mech 0: 90.0% / Mech 1: 10.0%</span>
-          </div>
-
-          <div class="kpi-band-3" id="demandKpis"></div>
-
-          <div class="chart-box">
-            <div class="chart-caption">
-              <span>AI 赛道预算饱和曲线：最高锁死 30%，永远不侵占基础盘</span>
-              <span class="mono" id="demandCurveReadout" style="color:var(--brand)">S = 10k → 20.0%</span>
-            </div>
-            <svg id="demandSvg" class="viz" viewBox="0 0 560 138"></svg>
-          </div>
-
-          <div class="stack-bar" id="demandStackedBar"></div>
-          <div class="bracket-ruler">
-            <div class="bracket-floor">永久基础研究保底 ≥ 70%（不随大厂偏移）</div>
-            <div class="bracket-steer">需求专项 ≤ 30%</div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th>研究领域</th>
-                <th class="num">基础保底</th>
-                <th class="num">专项增量</th>
-                <th class="num">下届总预算</th>
-                <th class="num">探索槽</th>
-                <th>题源状态</th>
-              </tr>
-            </thead>
-            <tbody id="demandTableBody"></tbody>
-          </table>
-          <div class="note-box" id="dualMechNote" style="margin-top:10px;"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: AI STRATEGY SEARCH & CROSS-DOMAIN ==================== -->
-    <section id="tab-search" class="panel">
-      <div class="cue-bar">
-        <span><strong>看点</strong>：看 AI Agent 如何在<strong>解压 ≥ 80 MB/s</strong> 红线下自动搜出最优压缩组合，并在跨界安装包上证明<strong>为什么必须分科评测</strong>。</span>
-        <span class="cue-key">PARETO FRONTIER · HELD-OUT & CROSS-DOMAIN</span>
-      </div>
-
-      <div class="toolbar">
-        <div class="toolbar-left">
-          <button class="btn-primary" id="runSearchBtn">
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.8L10 6L2.5 10.2V1.8Z"/></svg>
-            启动 12 步策略搜索并跨界复验
-          </button>
-          <span class="sheet-meta">速度门槛：decode ≥ 80 MB/s</span>
-        </div>
-        <span id="searchStatus" class="status-note">就绪</span>
-      </div>
-
-      <div class="grid-main">
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title">速度 vs 体积前沿（兼顾压得小与解得快）</span>
-            <span class="sheet-meta">训练集：SmolLM2 第 0 层 BF16</span>
-          </div>
-          <div class="sheet-sub" id="searchDisclosure"></div>
-
-          <div class="chart-box">
-            <div class="chart-caption">
-              <span>解压速度 (MB/s) vs 总交付体积 (KB) · 实线为 Pareto 前沿</span>
-              <span class="mono" style="color:var(--brand)">● 最优前沿　● 达标　● 低于 80 MB/s</span>
-            </div>
-            <svg id="paretoSvg" class="viz" viewBox="0 0 640 178"></svg>
-          </div>
-
-          <table>
-            <thead>
-              <tr><th>步</th><th>变换原语</th><th>熵后端</th><th class="num">总字节</th><th class="num">净省</th><th class="num">解压 MB/s</th><th>筛选</th></tr>
-            </thead>
-            <tbody id="searchTraceBody"></tbody>
-          </table>
-        </div>
-
-        <div class="sheet">
-          <div class="sheet-head">
-            <span class="sheet-title">盲测泛化与跨领域实测</span>
-            <span class="sheet-meta">同一锁定配方直接测 3 组未见数据</span>
-          </div>
-          <div class="sheet-sub">验证在同模型未见层、跨机构 F16 模型上的正向泛化，以及直接套用到 `.whl` 软件包时的跨界失效。</div>
-          <div class="transfer-list" id="heldoutCards"></div>
-
-          <div class="domain-compare" id="domainCompareBox"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Unified Expandable Transparency, Localnet Proof & Prior Art Drawer -->
-    <details class="footer-drawer" id="transparencyDrawer">
-      <summary>
-        <span>数据口径、官方 Subtensor Localnet 30 笔实链验证与学术先例说明（点击展开）</span>
-        <span class="mono" style="color:var(--brand)">NetUID 2 · spec_version=502 · 98 Tests</span>
-      </summary>
-      <div class="drawer-grid">
-        <div class="drawer-col">
-          <h4>1. 官方 Subtensor Localnet 双套 30 笔实链验证</h4>
-          在官方 Rao Foundation <code>Subtensor Localnet (spec_version=502)</code> 完成 <code>NetUID 2</code> 建网、<code>TrimSubnet(128)</code> + 双机制 <code>[58981, 6554]</code>、免养机链上承诺与 Yuma 共识结算：
-          <div class="chain-strip-mini">
-            实证① 单轨 BF16：ULP <span class="h-ok">96.42% (3.953 α)</span> · BitX 3.58% · 1-bit 篡改 <span class="h-bad">0.000 α</span><br/>
-            实证② 异质双机制 (90% .whl / 10% BF16)：总 Alpha 对账 <span class="h-ok">90.36% / 9.64%</span> (误差 0.0000%)<br/>
-            Owner 热钥 (UID 0)：0.000 α（双机制回拨，零 MinerBurned 罚没）
-          </div>
-        </div>
-        <div class="drawer-col">
-          <h4>2. 演示口径与链上部署边界</h4>
-          <p>本网页端在本机离线实时执行真实文件字节编解码与精确分数协议计分，不连接外部钱包。界面展示的“协议份额”与 <code>u16</code> 权重行代表验证者侧建议权重，实际链上实收 Alpha 取决于 Yuma3 裁剪与 dTAO 流动性池。</p>
-          <p style="margin-top:6px;">公开测试网已只读锚定最终块 <code>8,649,763</code>（建网成本 <code>1.0 tTAO</code>）；公开主网与付费测试网 NetUID 尚未注册。</p>
-        </div>
-        <div class="drawer-col">
-          <h4>3. 学术先例与商业场景透明归属</h4>
-          <p>有序浮点差分（<code>ULP-ZigZag</code>）公开归功于 2026-10 论文 <strong>ULPack</strong>（<code>arXiv:2610.14184</code>）及 <strong>ZipLLM</strong>（NSDI '26），Diffgolf 将其直接并入开源基线起跑线，悬赏全球继续超越。</p>
-          <p style="margin-top:6px;">模型托管平台为典型行业分发场景示例，商业分成试点规划在 Phase 2，当前无已签约客户或回款。</p>
-        </div>
-      </div>
-    </details>
-  </main>
+  </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n).toLocaleString("en-US");
 
-    // Plain-Chinese algorithm label overrides (keeps API untouched, makes UI instantly readable)
+    // Populate 30 animated ledger ticks for Card 04
+    const ticksEl = $("txTicks");
+    if (ticksEl) {
+      ticksEl.innerHTML = Array.from({ length: 30 }, (_, i) =>
+        `<span class="tx-tick" style="animation-delay:${(i * 0.08).toFixed(2)}s"></span>`
+      ).join("");
+    }
+
+    // Light / Night Theme Toggle (winc.si 0.45s crossfade)
+    const themeBtn = $("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const isNight = document.documentElement.getAttribute("data-theme") === "night";
+      if (isNight) {
+        document.documentElement.removeAttribute("data-theme");
+        themeBtn.textContent = "夜间模式";
+      } else {
+        document.documentElement.setAttribute("data-theme", "night");
+        themeBtn.textContent = "日间纸张";
+      }
+      // Refresh SVG charts so grid/text colors adapt cleanly
+      runIncentives(null);
+      runDemand();
+      runSearch();
+    });
+
+    // Figma-Style Scroll Reveal on Cards (fast 0.9s non-blocking accent)
+    const rvObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting && !entry.target.dataset.rvDone) {
+          entry.target.dataset.rvDone = "1";
+          entry.target.classList.add("rv-animating");
+          setTimeout(() => entry.target.classList.remove("rv-animating"), 1000);
+        }
+      });
+    }, { threshold: 0.22 });
+    document.querySelectorAll(".rv-box").forEach((el) => rvObserver.observe(el));
+
+    // One-click CLI Copy buttons
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const text = btn.dataset.copy;
+        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+        const orig = btn.textContent;
+        btn.textContent = "已复制";
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+      });
+    });
+
+    $("openReproBtn").addEventListener("click", () => {
+      $("reproduce").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // Plain-Chinese algorithm label overrides
     const CODEC_ZH = {
       raw: ["原件直传（无压缩）", "基准对照：完整传输新版文件"],
       zstd_full: ["通用压缩（zstd -3）", "单文件直接压缩，未利用旧版本"],
-      xet_64k_proxy: ["传统 64 KB 分块去重（类 Xet）", "微调改变各分块字节，去重几乎失效"],
+      xet_64k_proxy: ["固定 64 KB 分块去重代理", "密集微调改变各分块字节，去重失效"],
       bp_full: ["单文件字节平面（类 ZipNN）", "按字节位面重排浮点，单文件压缩"],
-      bitx_xor_bp: ["工业差分基线（BitX XOR）", "新旧权重按位异或 + 字节平面差分"],
+      bitx_xor_bp: ["异或差分基线（BitX XOR）", "新旧权重按位异或 + 字节平面差分"],
       ulp_ord_bp: ["普通浮点整数差分", "负数更新导致高位翻转，压缩变差"],
-      ulp_zigzag_bp: ["有序浮点差分（ULP-ZigZag）", "把正负微小变化折叠至零附近，再省一截"],
+      ulp_zigzag_bp: ["有序浮点差分（ULP-ZigZag）", "将正负微小变化折叠至零附近，再省一截"],
       zstd_raw_delta: ["直接二进制差分（zstd patch）", "未拆解压缩包，跨 ZIP 边界效率低"],
       whl_container_delta: ["容器感知增量（拆包后差分）", "先解包还原未压缩成员再逐文件差分"],
     };
 
-    // Tab switching
+    // Workbench Tab Switching
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -1143,11 +1757,7 @@
       });
     });
 
-    $("openDrawerBtn").addEventListener("click", () => {
-      const d = $("transparencyDrawer");
-      d.open = true;
-      d.scrollIntoView({ behavior: "smooth", block: "end" });
-    });
+    const isNight = () => document.documentElement.getAttribute("data-theme") === "night";
 
     // ==================== SVG CHART 1: M3 BREAKTHROUGH CURVE ====================
     function renderM3Curve(dPct, sharePct, isZero) {
@@ -1157,6 +1767,10 @@
       const maxD = 5.0;
       const sx = (d) => padL + (Math.min(maxD, Math.max(0, d)) / maxD) * pw;
       const sy = (p) => padT + ph - (Math.min(100, Math.max(0, p)) / 100) * ph;
+      const brandC = isNight() ? "#38c19a" : "#0b6b52";
+      const dangerC = isNight() ? "#f27e66" : "#cf3f2c";
+      const gridC = isNight() ? "rgba(238,235,226,0.16)" : "#ddd9ce";
+      const lblC = isNight() ? "#8c8c84" : "#75746d";
 
       let pts = [];
       for (let i = 0; i <= 100; i++) {
@@ -1166,35 +1780,35 @@
       }
       const areaPts = `${sx(0).toFixed(1)},${sy(0).toFixed(1)} ` + pts.join(" ") + ` ${sx(maxD).toFixed(1)},${sy(0).toFixed(1)}`;
       const cx = sx(dPct), cy = sy(sharePct);
-      const dotColor = isZero ? "#c83226" : "#0b6b52";
+      const dotColor = isZero ? dangerC : brandC;
 
       svg.innerHTML = `
         <defs>
           <linearGradient id="m3Grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0b6b52" stop-opacity="0.16"/>
-            <stop offset="100%" stop-color="#0b6b52" stop-opacity="0.01"/>
+            <stop offset="0%" stop-color="${brandC}" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="${brandC}" stop-opacity="0.01"/>
           </linearGradient>
         </defs>
         ${[0, 25, 50, 75, 100].map(v => `
-          <line x1="${padL}" y1="${sy(v)}" x2="${W - padR}" y2="${sy(v)}" stroke="#ddd9ce" stroke-dasharray="${v===0?'':'3,3'}" />
-          <text x="${padL - 7}" y="${sy(v) + 3.5}" text-anchor="end" font-size="10.5" fill="#787d86" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${v}%</text>
+          <line x1="${padL}" y1="${sy(v)}" x2="${W - padR}" y2="${sy(v)}" stroke="${gridC}" stroke-dasharray="${v===0?'':'3,3'}" />
+          <text x="${padL - 7}" y="${sy(v) + 3.5}" text-anchor="end" font-size="10.5" fill="${lblC}" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${v}%</text>
         `).join("")}
         ${[0, 1, 2, 3, 4, 5].map(v => `
-          <text x="${sx(v)}" y="${H - 7}" text-anchor="middle" font-size="10.5" fill="#787d86" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">+${v}%</text>
+          <text x="${sx(v)}" y="${H - 7}" text-anchor="middle" font-size="10.5" fill="${lblC}" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">+${v}%</text>
         `).join("")}
         <polygon points="${areaPts}" fill="url(#m3Grad)" />
-        <polyline points="${pts.join(" ")}" fill="none" stroke="#0b6b52" stroke-width="2.2" />
+        <polyline points="${pts.join(" ")}" fill="none" stroke="${brandC}" stroke-width="2.2" />
         <line x1="${cx}" y1="${sy(0)}" x2="${cx}" y2="${cy}" stroke="${dotColor}" stroke-dasharray="3,2" stroke-width="1.2" />
         <line x1="${padL}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="${dotColor}" stroke-dasharray="3,2" stroke-width="1.2" />
-        <circle cx="${cx}" cy="${cy}" r="5.5" fill="${dotColor}" stroke="#fff" stroke-width="2" />
+        <circle cx="${cx}" cy="${cy}" r="5.5" fill="${dotColor}" stroke="${isNight() ? '#000' : '#fff'}" stroke-width="2" />
       `;
       $("m3CurveReadout").textContent = isZero
-        ? `未打破纪录 (d = 0.00%) → 0.00%`
-        : `相对老冠军再省 ${dPct.toFixed(2)}% → 单科拿走 ${sharePct.toFixed(2)}%`;
+        ? `无净改进 (d = 0.00%) → 0.00%`
+        : `相对老纪录再省 ${dPct.toFixed(2)}% → 单科建议 ${sharePct.toFixed(2)}%`;
       $("m3CurveReadout").style.color = isZero ? "var(--danger)" : "var(--brand)";
     }
 
-    // ==================== SVG CHART 2: DEMAND SATURATION CURVE (SINGLE VERIDIAN HERO) ====================
+    // ==================== SVG CHART 2: DEMAND SATURATION CURVE ====================
     function renderDemandCurve(sTao, totalAiPct, mode) {
       const svg = $("demandSvg");
       const W = 560, H = 138, padL = 42, padR = 16, padT = 14, padB = 24;
@@ -1202,6 +1816,11 @@
       const maxS = 100000;
       const sx = (s) => padL + (Math.min(maxS, Math.max(0, s)) / maxS) * pw;
       const sy = (p) => padT + ph - (Math.min(35, Math.max(0, p)) / 35) * ph;
+      const brandC = isNight() ? "#38c19a" : "#0b6b52";
+      const dangerC = isNight() ? "#f27e66" : "#cf3f2c";
+      const floorFill = isNight() ? "rgba(238,235,226,0.06)" : "#efede5";
+      const gridC = isNight() ? "rgba(238,235,226,0.14)" : "#ddd9ce";
+      const lblC = isNight() ? "#8c8c84" : "#75746d";
 
       let pts = [];
       for (let i = 0; i <= 100; i++) {
@@ -1212,30 +1831,30 @@
       const cx = sx(sTao), cy = sy(totalAiPct);
 
       svg.innerHTML = `
-        <rect x="${padL}" y="${sy(10)}" width="${pw}" height="${sy(0) - sy(10)}" fill="#ece9e1" />
-        <text x="${padL + pw / 2}" y="${sy(4.6)}" text-anchor="middle" font-size="10.5" fill="#494e57">AI 基础研究保底 10%（全网基础研究永久 ≥ 70%）</text>
+        <rect x="${padL}" y="${sy(10)}" width="${pw}" height="${sy(0) - sy(10)}" fill="${floorFill}" />
+        <text x="${padL + pw / 2}" y="${sy(4.6)}" text-anchor="middle" font-size="10.5" fill="${lblC}">AI 基础地板 10%（全网基础探索永久 ≥ 70%）</text>
         ${[0, 10, 20, 30].map(v => `
-          <line x1="${padL}" y1="${sy(v)}" x2="${W - padR}" y2="${sy(v)}" stroke="${v===30?'#c83226':'#ddd9ce'}" stroke-dasharray="${v===30?'4,3':(v===0?'':'3,3')}" stroke-width="${v===30?1.4:1}" />
-          <text x="${padL - 7}" y="${sy(v) + 3.5}" text-anchor="end" font-size="10.5" fill="${v===30?'#c83226':'#787d86'}" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${v}%</text>
+          <line x1="${padL}" y1="${sy(v)}" x2="${W - padR}" y2="${sy(v)}" stroke="${v===30?dangerC:gridC}" stroke-dasharray="${v===30?'4,3':(v===0?'':'3,3')}" stroke-width="${v===30?1.4:1}" />
+          <text x="${padL - 7}" y="${sy(v) + 3.5}" text-anchor="end" font-size="10.5" fill="${v===30?dangerC:lblC}" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${v}%</text>
         `).join("")}
         ${[0, 10, 25, 50, 75, 100].map(k => `
-          <text x="${sx(k * 1000)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#787d86" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${k}k</text>
+          <text x="${sx(k * 1000)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="${lblC}" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${k}k</text>
         `).join("")}
-        <text x="${W - padR - 4}" y="${sy(31.4)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#c83226">单域硬封顶 30%</text>
+        <text x="${W - padR - 4}" y="${sy(31.4)}" text-anchor="end" font-size="10.5" font-weight="700" fill="${dangerC}">AI 领域封顶 30%</text>
         ${mode === "shenzhen_steered" ? `
-          <polyline points="${pts.join(" ")}" fill="none" stroke="#0b6b52" stroke-width="2.3" />
-          <line x1="${cx}" y1="${sy(0)}" x2="${cx}" y2="${cy}" stroke="#0b6b52" stroke-dasharray="3,2" stroke-width="1.2" />
-          <circle cx="${cx}" cy="${cy}" r="5.5" fill="#0b6b52" stroke="#fff" stroke-width="2" />
+          <polyline points="${pts.join(" ")}" fill="none" stroke="${brandC}" stroke-width="2.3" />
+          <line x1="${cx}" y1="${sy(0)}" x2="${cx}" y2="${cy}" stroke="${brandC}" stroke-dasharray="3,2" stroke-width="1.2" />
+          <circle cx="${cx}" cy="${cy}" r="5.5" fill="${brandC}" stroke="${isNight() ? '#000' : '#fff'}" stroke-width="2" />
         ` : `
-          <text x="${padL + pw / 2}" y="${sy(20)}" text-anchor="middle" font-size="12" font-weight="700" fill="#494e57">当前为固定 50/50 旧模式（AI 专项关闭）</text>
+          <text x="${padL + pw / 2}" y="${sy(20)}" text-anchor="middle" font-size="12" font-weight="700" fill="${lblC}">当前为固定 50/50 旧模式（AI 专项关闭）</text>
         `}
       `;
       $("demandCurveReadout").textContent = mode === "n2_baseline"
         ? "固定 50/50 模式：AI = 0%"
-        : `支持量 ${fmt(sTao)} TAO → 下届总预算 ${totalAiPct.toFixed(2)}%`;
+        : `有效支持 ${fmt(sTao)} TAO → 下届总预算 ${totalAiPct.toFixed(2)}%`;
     }
 
-    // ==================== SVG CHART 3: 2D PARETO FRONTIER (WITH TRUE STEP POLYLINE) ====================
+    // ==================== SVG CHART 3: 2D PARETO FRONTIER ====================
     function renderParetoChart(trace, gateMb) {
       const svg = $("paretoSvg");
       const W = 640, H = 178, padL = 54, padR = 40, padT = 18, padB = 28;
@@ -1245,45 +1864,46 @@
       const maxKB = Math.max(...trace.map(t => t.total_bytes / 1000)) * 1.04;
       const sx = (v) => padL + (v / maxSpd) * pw;
       const sy = (kb) => padT + ph - ((kb - minKB) / Math.max(1, maxKB - minKB)) * ph;
+      const brandC = isNight() ? "#38c19a" : "#0b6b52";
+      const dangerC = isNight() ? "#f27e66" : "#cf3f2c";
+      const gridC = isNight() ? "rgba(238,235,226,0.14)" : "#ddd9ce";
+      const lblC = isNight() ? "#8c8c84" : "#75746d";
+      const haloC = isNight() ? "#111110" : "#faf9f6";
 
-      // Compute true non-dominated Pareto frontier among speed-gate-passing candidates
       const eligible = trace.filter(t => t.meets_speed_gate).slice().sort((a, b) => a.total_bytes - b.total_bytes);
       const frontier = [];
       let bestSpd = -1;
       for (const item of eligible) {
-        if (item.decode_mb_s > bestSpd) {
-          frontier.push(item);
-          bestSpd = item.decode_mb_s;
-        }
+        if (item.decode_mb_s > bestSpd) { frontier.push(item); bestSpd = item.decode_mb_s; }
       }
       const frontierPts = frontier.map(t => `${sx(t.decode_mb_s).toFixed(1)},${sy(t.total_bytes / 1000).toFixed(1)}`).join(" ");
       const gx = sx(gateMb);
 
       svg.innerHTML = `
-        <rect x="${padL}" y="${padT}" width="${Math.max(0, gx - padL)}" height="${ph}" fill="#ece9e1" opacity="0.72" />
-        <line x1="${gx}" y1="${padT}" x2="${gx}" y2="${H - padB}" stroke="#c83226" stroke-dasharray="4,3" stroke-width="1.3" />
-        <text x="${gx + 5}" y="${padT + 11}" font-size="10.5" font-weight="700" fill="#c83226">80 MB/s 速度红线 →</text>
-        <text x="${W - padR}" y="${H - padB - 6}" text-anchor="end" font-size="10.5" font-weight="600" fill="#0b6b52">↘ 最优象限（更小体积 · 更高速度）</text>
+        <rect x="${padL}" y="${padT}" width="${Math.max(0, gx - padL)}" height="${ph}" fill="${isNight() ? 'rgba(238,235,226,0.05)' : '#efede5'}" opacity="0.8" />
+        <line x1="${gx}" y1="${padT}" x2="${gx}" y2="${H - padB}" stroke="${dangerC}" stroke-dasharray="4,3" stroke-width="1.3" />
+        <text x="${gx + 5}" y="${padT + 11}" font-size="10.5" font-weight="700" fill="${dangerC}">80 MB/s 速度红线 →</text>
+        <text x="${W - padR}" y="${H - padB - 6}" text-anchor="end" font-size="10.5" font-weight="600" fill="${brandC}">↘ 最优象限（更小体积 · 更高速度）</text>
         ${[0, 0.5, 1].map(f => {
           const kb = minKB + f * (maxKB - minKB);
-          return `<line x1="${padL}" y1="${sy(kb)}" x2="${W - padR}" y2="${sy(kb)}" stroke="#ddd9ce" stroke-dasharray="3,3" />
-                  <text x="${padL - 7}" y="${sy(kb) + 3.5}" text-anchor="end" font-size="10.5" fill="#787d86" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${kb.toFixed(0)}KB</text>`;
+          return `<line x1="${padL}" y1="${sy(kb)}" x2="${W - padR}" y2="${sy(kb)}" stroke="${gridC}" stroke-dasharray="3,3" />
+                  <text x="${padL - 7}" y="${sy(kb) + 3.5}" text-anchor="end" font-size="10.5" fill="${lblC}" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${kb.toFixed(0)}KB</text>`;
         }).join("")}
         ${[0, 100, 200, 300, 400].filter(v => v <= maxSpd).map(v => `
-          <text x="${sx(v)}" y="${H - 7}" text-anchor="middle" font-size="10.5" fill="#787d86" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${v} MB/s</text>
+          <text x="${sx(v)}" y="${H - 7}" text-anchor="middle" font-size="10.5" fill="${lblC}" font-family="JetBrainsMono Nerd Font Mono,Menlo,monospace">${v} MB/s</text>
         `).join("")}
-        ${frontier.length >= 2 ? `<polyline points="${frontierPts}" fill="none" stroke="#0b6b52" stroke-width="1.6" stroke-dasharray="4,2" opacity="0.85" />` : ""}
+        ${frontier.length >= 2 ? `<polyline points="${frontierPts}" fill="none" stroke="${brandC}" stroke-width="1.6" stroke-dasharray="4,2" opacity="0.85" />` : ""}
         ${trace.map(t => {
           const x = sx(t.decode_mb_s), y = sy(t.total_bytes / 1000);
-          const col = t.is_new_best ? "#0b6b52" : (t.meets_speed_gate ? "#3a3e46" : "#aba79d");
+          const col = t.is_new_best ? brandC : (t.meets_speed_gate ? (isNight() ? "#c7c5bc" : "#3a3e46") : "#9a978e");
           const r = t.is_new_best ? 6 : 4.2;
           const nearRight = x > W - 210;
           const lx = nearRight ? x - 8 : x + 8;
           const ly = y - 10;
           const anchor = nearRight ? "end" : "start";
           return `
-            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" stroke="#fff" stroke-width="1.6" />
-            ${t.is_new_best ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="#0b6b52" paint-order="stroke" stroke="#f6f4ef" stroke-width="4" stroke-linejoin="round">#${t.step} ${t.transform} (${(t.total_bytes/1000).toFixed(1)}KB)</text>` : ""}
+            <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" stroke="${haloC}" stroke-width="1.6" />
+            ${t.is_new_best ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${brandC}" paint-order="stroke" stroke="${haloC}" stroke-width="4" stroke-linejoin="round">#${t.step} ${t.transform} (${(t.total_bytes/1000).toFixed(1)}KB)</text>` : ""}
           `;
         }).join("")}
       `;
@@ -1324,7 +1944,7 @@
         <div class="kpi-cell"><div class="kpi-k">最优传输体积（${data.include_p1_decoder ? "含解码器" : "纯补丁+头"}）</div><div class="kpi-v brand">${fmt(best[costKey])} B</div><div class="kpi-s">${bestZh}</div></div>
         <div class="kpi-cell"><div class="kpi-k">比工业基线再省</div><div class="kpi-v">${Number(extraGain) >= 0 ? "+" : ""}${extraGain}%</div><div class="kpi-s">对比 ${baseZh}（较原件省 ${bestSavingVsRaw}%）</div></div>
         <div class="kpi-cell"><div class="kpi-k">单核解压速度</div><div class="kpi-v">${best.decode_mb_s} MB/s</div><div class="kpi-s">本机实时解码耗时 ${best.decode_ms} ms</div></div>
-        <div class="kpi-cell"><div class="kpi-k">1-bit 作弊矿工得分</div><div class="kpi-v danger">0.00%</div><div class="kpi-s">双节点 SHA-256 硬门瞬间拒收</div></div>
+        <div class="kpi-cell"><div class="kpi-k">1-bit 作弊矿工得分</div><div class="kpi-v danger">0.00%</div><div class="kpi-s">双节点 SHA-256 硬门即刻拒收</div></div>
       `;
 
       $("codecTableBody").innerHTML = codecs.map((c) => {
@@ -1334,7 +1954,7 @@
         const fillCls = isBest ? "brand" : (c.codec === baseRef.codec ? "base" : "");
         const [title, desc] = CODEC_ZH[c.codec] || [c.label, c.note];
         return `<tr class="${isBest ? "row-win" : ""}">
-          <td><strong>${title}</strong><div style="font-size:11.5px;color:var(--ink-muted)">${desc}</div></td>
+          <td><strong>${title}</strong><div style="font-size:11px;color:var(--quiet)">${desc}</div></td>
           <td><div class="wf-track"><div class="wf-fill ${fillCls}" style="width:${barPct.toFixed(1)}%"></div></div></td>
           <td class="num mono">${fmt(c.actual_payload_bytes)}</td>
           <td class="num mono"><strong>${fmt(c[costKey])}</strong></td>
@@ -1380,7 +2000,7 @@
 
       const ct = data.corruption_test;
       $("corruptBadge").textContent = ct.validator_verdict;
-      $("corruptDetail").textContent = `解压后文件大小精确为 ${fmt(data.meta.new_bytes)} B（与原件 100% 一致），仅悄悄翻转 1 bit，但 SHA-256 指纹瞬间雪崩，两位验证者同步将其权重清零。`;
+      $("corruptDetail").textContent = `解压后文件大小精确为 ${fmt(data.meta.new_bytes)} B（与原件一致），仅翻转 1 bit，但 SHA-256 指纹雪崩失配，两位验证者同步将其权重清零。`;
       const expH = ct.expected_sha256.slice(0, 48);
       const gotH = ct.restored_sha256.slice(0, 48);
       let diffHtml = "";
@@ -1391,6 +2011,10 @@
         <div><span class="h-lbl">期望指纹</span><span class="h-ok">${expH}…</span></div>
         <div><span class="h-lbl">作弊实测</span>${diffHtml}…</div>
       `;
+      const tc = $("tamperCard");
+      tc.classList.remove("clash");
+      void tc.offsetWidth;
+      tc.classList.add("clash");
     }
 
     // ==================== TAB 2: BREAKTHROUGH REWARDS ====================
@@ -1435,7 +2059,7 @@
       $("incStackBar").innerHTML = [
         pInc > 0.5 ? `<div class="stack-seg" style="width:${pInc}%;background:#3a3e46">老冠军 ${pInc.toFixed(1)}%</div>` : "",
         pChal > 0.5 ? `<div class="stack-seg" style="width:${pChal}%;background:#0b6b52">新人 ${pChal.toFixed(1)}%</div>` : "",
-        pO > 0.5 ? `<div class="stack-seg" style="width:${pO}%;background:#c83226">空缺扣留 ${pO.toFixed(1)}%</div>` : "",
+        pO > 0.5 ? `<div class="stack-seg" style="width:${pO}%;background:#cf3f2c">空缺扣留 ${pO.toFixed(1)}%</div>` : "",
       ].join("");
 
       $("incGlobalBody").innerHTML = g.rows.map((r) => `
@@ -1473,8 +2097,7 @@
       $("demandSumBadge").textContent = `总预算守恒 ${alloc.sum_check_pct.toFixed(2)}%`;
       renderDemandCurve(body.ai_support_tao, alloc.domains.ai_weights.total_budget_pct, demandMode);
 
-      // Unified Architectural Graphite Grayscale + Single Veridian Hero for AI Steered
-      const colors = { pkg_deb: "#2c3038", pkg_wheel: "#636873", ai_weights: "#0b6b52", general_transfer: "#aba79d" };
+      const colors = { pkg_deb: "#2c3038", pkg_wheel: "#636873", ai_weights: "#0b6b52", general_transfer: "#9a978e" };
       $("demandStackedBar").innerHTML = Object.entries(alloc.domains).map(([k, v]) => {
         if (v.total_budget_pct <= 0.1) return "";
         const short = k === "ai_weights" ? "AI 权重" : (k === "general_transfer" ? "通用探索" : k.replace("pkg_", ""));
@@ -1483,14 +2106,14 @@
 
       $("demandKpis").innerHTML = `
         <div class="kpi-cell"><div class="kpi-k">基础研究保底</div><div class="kpi-v">${alloc.base_floor_total_pct.toFixed(1)}%</div><div class="kpi-s">永久红线 ≥ 70.0%</div></div>
-        <div class="kpi-cell"><div class="kpi-k">大厂专项池</div><div class="kpi-v">${alloc.active_steered_total_pct.toFixed(1)}%</div><div class="kpi-s">全局封顶 ≤ 30.0%</div></div>
+        <div class="kpi-cell"><div class="kpi-k">行业专项池</div><div class="kpi-v">${alloc.active_steered_total_pct.toFixed(1)}%</div><div class="kpi-s">全局封顶 ≤ 30.0%</div></div>
         <div class="kpi-cell"><div class="kpi-k">AI 赛道总预算</div><div class="kpi-v brand">${alloc.domains.ai_weights.total_budget_pct.toFixed(1)}%</div><div class="kpi-s">10% 保底 + ≤20% 专项</div></div>
       `;
 
       const dm = alloc.dual_mechanism_split;
       if (dm) {
         $("dualMechTag").textContent = `Mech 0: ${dm.mech0_base_pct.toFixed(1)}% / Mech 1: ${dm.mech1_steered_pct.toFixed(1)}%`;
-        $("dualMechNote").innerHTML = `<strong>Subtensor 双机制链上切分</strong>：<span class="mono">split = [${dm.mech0_u16}, ${dm.mech1_u16}]</span>（和 ${dm.u16_sum_check}，已于本地链 NetUID 2 实测通过）｜${dm.execution_note}`;
+        $("dualMechNote").innerHTML = `<strong>Subtensor 双机制切分</strong>：<span class="mono">split = [${dm.mech0_u16}, ${dm.mech1_u16}]</span>（和 ${dm.u16_sum_check}，已于 Localnet NetUID 2 实测验证）｜${dm.execution_note}`;
       } else {
         $("dualMechTag").textContent = "固定 50% / 50%";
         $("dualMechNote").textContent = "当前为固定 50/50 旧模式对照（无需求引导，deb 50% / wheel 50%）。";
@@ -1508,7 +2131,7 @@
       `).join("");
 
       $("splitTestBox").innerHTML = `
-        <strong>拆钱包刷票测试彻底失效（先聚合，后饱和）：</strong><br/>
+        <strong>拆钱包不变性实测（先聚合，后饱和）：</strong><br/>
         1 个钱包（${fmt(body.ai_support_tao)} TAO）→ AI 预算 <strong>${st.single_ai_budget_pct.toFixed(4)}%</strong> ｜
         拆为 <strong>${st.split_wallet_count}</strong> 个子钱包 → <strong>${st.split_ai_budget_pct.toFixed(4)}%</strong><br/>
         最大预算偏差 <span class="tag t-brand">${st.max_abs_diff_pct.toFixed(6)}%</span> · 额外名额差 <span class="tag t-brand">${st.max_slot_diff}</span>
@@ -1533,7 +2156,7 @@
           <td class="num mono">${fmt(t.total_bytes)}</td>
           <td class="num mono">${t.saving_vs_raw_pct.toFixed(2)}%</td>
           <td class="num mono">${t.decode_mb_s}</td>
-          <td>${t.is_new_best ? '<span class="tag t-brand">最优</span>' : (t.meets_speed_gate ? '<span class="status-plain">达标</span>' : '<span class="status-plain" style="color:var(--ink-muted)">低于速度门</span>')}</td>
+          <td>${t.is_new_best ? '<span class="tag t-brand">最优</span>' : (t.meets_speed_gate ? '<span class="status-plain">达标</span>' : '<span class="status-plain" style="color:var(--quiet)">低于速度门</span>')}</td>
         </tr>
       `).join("");
 
@@ -1556,7 +2179,7 @@
         const ratio = (negItem.winner_bytes / Math.max(1, negItem.baseline_bitx_bytes)).toFixed(2);
         const basePct = Math.max(8, (negItem.baseline_bitx_bytes / negItem.winner_bytes) * 100);
         $("domainCompareBox").innerHTML = `
-          <div class="dc-title">为什么必须分科评测？以 .whl 安装包为例（体积差 ${ratio}×）</div>
+          <div class="dc-title">为什么必须分科与元方法自适应？以 .whl 安装包为例（体积差 ${ratio}×）</div>
           <div class="dc-row">
             <span>容器感知差分（专科基线）</span>
             <div class="dc-track"><div class="dc-bar" style="width:${basePct.toFixed(1)}%;background:var(--brand)"></div></div>
@@ -1566,9 +2189,6 @@
             <span>AI 权重配方硬套 .whl</span>
             <div class="dc-track"><div class="dc-bar" style="width:100%;background:var(--danger)"></div></div>
             <span class="num mono" style="color:var(--danger);font-weight:700">${fmt(negItem.winner_bytes)} B</span>
-          </div>
-          <div style="font-size:12px;color:var(--ink-sec);margin-top:6px;">
-            AI 浮点差分算法在模型权重上省下 8%，但直接套在 ZIP 封装的软件包上反而膨胀 <strong>${ratio} 倍</strong>——这正是 Diffgolf 坚持分科独立考评的根本原因。
           </div>
         `;
       }
@@ -1638,6 +2258,8 @@
 
     $("runSearchBtn").addEventListener("click", runSearch);
     $("resetBtn").addEventListener("click", () => {
+      document.documentElement.removeAttribute("data-theme");
+      themeBtn.textContent = "夜间模式";
       document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
       document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
       document.querySelector('[data-tab="challenge"]').classList.add("active");
@@ -1654,8 +2276,8 @@
       $("modeShenzhenBtn").classList.add("active"); $("modeN2Btn").classList.remove("active");
       $("lblSAi").textContent = "10,000 TAO"; $("lblSDeb").textContent = "0 TAO"; $("lblSWhl").textContent = "0 TAO";
       $("lblSplit").textContent = "1 个钱包"; $("lblAvail").textContent = "24 组（就绪）";
-      $("transparencyDrawer").open = false;
-      runChallenge(); runIncentives("n2_worked_45_52"); runDemand();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      runChallenge(); runIncentives("n2_worked_45_52"); runDemand(); runSearch();
     });
 
     // Initial boot load
