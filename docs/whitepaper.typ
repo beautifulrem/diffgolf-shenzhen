@@ -20,16 +20,13 @@
 #let ochre_border = rgb("#EBD09D")
 #let obsidian = rgb("#14171C")
 
-// Caliper Mark (24x24 geometric brand emblem: shrinking byte bars + Veridian caliper line)
+// Official Diffgolf Brand Mark (vector SVG)
 #let caliper_mark(scale: 1.0) = box(
   width: 13pt * scale,
-  height: 10pt * scale,
-  baseline: 1.5pt * scale,
+  height: 13pt * scale,
+  baseline: 2.2pt * scale,
 )[
-  #place(top + left, dy: 0.4pt * scale)[#rect(width: 9.2pt * scale, height: 1.9pt * scale, fill: ink, radius: 0.4pt)]
-  #place(top + left, dy: 3.9pt * scale)[#rect(width: 6.8pt * scale, height: 1.9pt * scale, fill: ink_sec, radius: 0.4pt)]
-  #place(top + left, dy: 7.4pt * scale)[#rect(width: 4.4pt * scale, height: 1.9pt * scale, fill: ink_muted, radius: 0.4pt)]
-  #place(top + right, dx: -0.4pt * scale, dy: 0pt)[#rect(width: 1.9pt * scale, height: 9.8pt * scale, fill: brand, radius: 0.5pt)]
+  #image("figures/diffgolf-mark.svg", width: 13pt * scale, height: 13pt * scale)
 ]
 
 #set document(
@@ -182,11 +179,12 @@
 // PAGE 1: COVER, ABSTRACT & HERO EDITORIAL ILLUSTRATION
 // =========================================================================
 #align(center)[
-  #caliper_mark(scale: 1.05) #h(6pt)
-  #text(font: ("PingFang SC", "New Computer Modern"), size: 8.1pt, fill: brand, weight: "bold", tracking: 1.0pt)[
+  #image("figures/diffgolf-horizontal.svg", height: 18pt)
+  #v(2pt)
+  #text(font: ("PingFang SC", "New Computer Modern"), size: 7.9pt, fill: brand, weight: "bold", tracking: 1.0pt)[
     2026 深圳 PROOF OF INTELLIGENCE AI IDEATHON · TRACK 1: BUILD A SUBNET
   ]
-  #v(5pt)
+  #v(3pt)
   #text(font: ("PingFang SC", "New Computer Modern"), size: 18.2pt, weight: "bold", fill: ink)[
     Diffgolf：自适应市场的通用无损增量压缩子网
   ]
@@ -223,13 +221,13 @@
   - *按需自适应倾斜*：在永久保留至少 70% 跨行业通用测试预算的前提下，有迫切需求的企业或生态方可质押 Bittensor 网络代币 TAO，提高下一轮盲测中本行业考题的占比（所有行业专项合计不超过 30%），间接引导算法研发向目标领域倾斜。
 ]
 
-#v(7pt)
+#v(5pt)
 
 // FIGURE 1: Hero Editorial Illustration
 #figure(
   illus_plate(
     "figures/illus_silos_hero.jpg",
-    width: 96%,
+    width: 83%,
     legend: grid(
       columns: (1fr, 1fr, 1fr),
       gutter: 8pt,
@@ -250,7 +248,7 @@
   caption: [三类高频文件更新场景的共同需求：从各自维护窄工具转向跨领域通用的无损增量压缩元方法。],
 )
 
-#v(6pt)
+#v(4pt)
 
 // Plain-Chinese Progress Summary Box (Replaces cryptic 3 KPI cards!)
 #block(
@@ -258,7 +256,7 @@
   fill: white,
   stroke: 0.6pt + rule_strong,
   radius: 2.5pt,
-  inset: (x: 10pt, y: 7pt),
+  inset: (x: 10pt, y: 6pt),
   breakable: false,
 )[
   #text(size: 8.6pt, weight: "bold", fill: ink)[当前原型与实验验证进度]

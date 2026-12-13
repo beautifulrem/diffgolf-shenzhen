@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Diffgolf">
+<title>Diffgolf</title>
+<circle cx="64" cy="64" r="64" fill="#0B6B52"/>
+<g fill="#fff" transform="translate(64 64) scale(.86) translate(-64 -64)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
+</svg>

@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="assets/brand/diffgolf-horizontal.svg" alt="Diffgolf" height="44" />
+</p>
+
 # Diffgolf — 自适应市场的通用无损增量压缩子网
 
 > **2026-12-13 Shenzhen Proof of Intelligence AI Ideathon @muShenZhen · Track 1: Build a Subnet**  

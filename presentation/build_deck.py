@@ -44,7 +44,7 @@ def slides():
     pages = [
         {
             "title": "Diffgolf",
-            "subtitle": "跨行业的无损增量压缩竞赛",
+            "subtitle": "自适应市场的通用无损增量压缩子网",
             "hook": "Bittensor 子网随行业需求调整考题",
             "cues": ["车机和大模型更新时，设备已经有旧版。能不能只下载一个小补丁，就把新版一字不差地还原出来？"],
             "sources": [FACT + "2、4。行业场景用于说明需求。"],

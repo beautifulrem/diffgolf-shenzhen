@@ -13,7 +13,7 @@
   ],
   "animation_frames_checked": 1560,
   "poster_bytes": [
-    291624,
+    294325,
     268445,
     254392,
     294872
@@ -21,7 +21,7 @@
   "files": [
     {
       "file": "anim1_silo_caliper.mp4",
-      "bytes": 1473951,
+      "bytes": 1483018,
       "duration": "12.000000",
       "audio": null,
       "codec_name": "h264",
@@ -109,7 +109,7 @@
     },
     {
       "file": "diffgolf_shenzhen_demo.mp4",
-      "bytes": 9298668,
+      "bytes": 9320343,
       "duration": "66.000000",
       "audio": "AAC",
       "codec_name": "h264",
@@ -131,11 +131,11 @@
     }
   ],
   "frames_checked": 1980,
-  "min_mean_luma": 203.89593653549383,
-  "min_std": 33.221922928676214,
+  "min_mean_luma": 203.9452165316358,
+  "min_std": 33.10626208036965,
   "wipe_frames": 100,
-  "max_wipe_mae": 0.4007,
-  "max_fraction_over_44": 0.000526,
+  "max_wipe_mae": 0.5128,
+  "max_fraction_over_44": 0.001269,
   "stills": [
     0,
     105,

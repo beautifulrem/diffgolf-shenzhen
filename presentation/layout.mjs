@@ -159,8 +159,8 @@ async function build() {
   const title = slot(normal, "Title", "title", 0, pos(52, 63, 1188, 76), 32, ink, true);
   const subtitle = slot(normal, "Subtitle", "subtitle", 1, pos(54, 145, 1182, 47), 18, sub);
   const brand = slot(front, "Title", "title", 0, pos(57, 181, 572, 164), 80, ink, true);
-  const lead = slot(front, "Subtitle", "subtitle", 1, pos(60, 365, 570, 68), 26, green, true);
-  await picture(mast, "mark.png", "Diffgolf", pos(53, 23, 30, 31.63));
+  const lead = slot(front, "Subtitle", "subtitle", 1, pos(60, 365, 570, 68), 23.5, green, true);
+  await picture(mast, "mark.png", "Diffgolf", pos(53, 22, 32, 32));
   word(mast, "Wordmark", "Diffgolf", pos(96, 17, 140, 40), 16, ink, true);
   addSlideNumber(mast, { position: pos(1155, 16, 70, 44), style: type(15, green, true, "right") });
   for (const [index, page] of data.entries()) {

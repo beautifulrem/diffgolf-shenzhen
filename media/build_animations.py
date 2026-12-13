@@ -124,6 +124,14 @@ def ticks(n):
     return 26 if n % 10 == 0 else 17 if n % 5 == 0 else 8
 
 
+BRAND_MARK = Image.open(HOME.parent / "assets/brand/diffgolf-mark.png").convert("RGBA")
+
+
+@lru_cache(maxsize=64)
+def brand_mark_scaled(px: int) -> Image.Image:
+    return BRAND_MARK.resize((px, px), Image.Resampling.LANCZOS)
+
+
 class Paper:
     poster = False
 
@@ -201,19 +209,12 @@ class Paper:
             u += size
 
     def mark(self, x, y, size, k=1):
-        z = size / 24
-        for i, n in enumerate((16, 12, 8)):
-            self.box(
-                x,
-                y + z * (3 + 7 * i),
-                x + z * n * ease(k * 1.5 - i * 0.22),
-                y + z * (6 + 7 * i),
-                INK,
-            )
-        xx = x + z * mix(28, 19, k)
-        self.box(xx, y, xx + z * 2.5, y + z * 23, G)
-        for yy in (0, 21):
-            self.box(xx - z * 4, y + z * yy, xx + z, y + z * (yy + 2), G)
+        scale = max(0.05, ease(clip(k)))
+        px = max(2, round(size * S * scale))
+        logo = brand_mark_scaled(px)
+        cx = (x + size / 2) * S
+        cy = (y + size / 2) * S
+        self.im.paste(logo, (round(cx - px / 2), round(cy - px / 2)), logo)
 
     def ruler(self, x, y, span, n=100, c=RULE, k=1, up=1):
         self.rule(x, y, x + span * k, y, c, 2)
@@ -375,7 +376,7 @@ def engine(p, x, y, r, t):
             5 if j % 5 == 0 else 2,
         )
     p.circle(x, y, r * 0.70, WHITE, G, 6)
-    p.mark(x - r * 0.44, y - r * 0.45, r * 0.94)
+    p.mark(x - r * 0.50, y - r * 0.50, r * 1.0)
 
 
 def industries(p, t):
@@ -882,7 +883,7 @@ def deck_artwork(folder):
     p.im.crop(xy((0, 0, 1280, 1080))).save(folder / "cover.png")
     p = Paper()
     p.mark(0, 0, 100)
-    p.im.crop(xy((0, 0, 92, 97))).save(folder / "mark.png")
+    p.im.crop(xy((0, 0, 100, 100))).save(folder / "mark.png")
     p = Paper()
     document(p, 194, 270, "list", INK, 1.48)
     document(p, 564, 270, "list", G, 0.84)
