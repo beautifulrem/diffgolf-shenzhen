@@ -122,252 +122,6 @@
       position: relative;
     }
 
-    /* Sticky Frosted Navbar (.bar) */
-    .bar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      height: 56px;
-      background: color-mix(in srgb, var(--paper) 84%, transparent);
-      backdrop-filter: saturate(1.4) blur(14px);
-      -webkit-backdrop-filter: saturate(1.4) blur(14px);
-      border-bottom: 1px solid var(--rule);
-      transition: background-color 0.35s ease, border-color 0.35s ease;
-    }
-    .bar-inner {
-      max-width: 1280px;
-      margin: 0 auto;
-      height: 100%;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    .brand-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--ink);
-    }
-    .brand-word {
-      font-family: var(--font-serif);
-      font-size: 21px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1;
-    }
-    .brand-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--quiet);
-      padding-left: 10px;
-      border-left: 1px solid var(--rule);
-      white-space: nowrap;
-    }
-    .bar-nav {
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-    .bar-nav a {
-      font-family: var(--font-serif);
-      font-size: 15px;
-      color: var(--soft);
-      text-decoration: none;
-      transition: color 0.16s ease;
-      white-space: nowrap;
-    }
-    .bar-nav a:hover { color: var(--ink); }
-    .bar-div { width: 1px; height: 16px; background: var(--rule); }
-    .bar-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
-      color: var(--brand);
-      background: var(--brand-bg);
-      border: 1px solid var(--brand-rule);
-      border-radius: 999px;
-      padding: 4px 11px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .bar-pill:hover { transform: translateY(-1px); }
-    .bar-icon-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: transparent;
-      color: var(--soft);
-      border: 1px solid var(--rule-strong);
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-    .bar-icon-btn:hover { color: var(--ink); border-color: var(--ink); }
-
-    /* Hero Section + Opening Logo Splash */
-    .stage {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 0 24px;
-    }
-    .hero {
-      padding: 32px 0 34px;
-      text-align: center;
-      position: relative;
-    }
-    .hero-emblem {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 5px 14px 5px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--rule);
-      background: var(--card);
-      margin-bottom: 14px;
-      animation: splashIn 0.85s cubic-bezier(.33, 1, .68, 1) both;
-    }
-    @keyframes splashIn {
-      0% { opacity: 0; transform: scale(0.90) translateY(8px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .hero-emblem-txt {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--soft);
-      letter-spacing: 0.02em;
-    }
-    .hero-emblem-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--brand);
-      box-shadow: 0 0 0 3px var(--brand-bg);
-      animation: livePulse 2.4s ease-in-out infinite;
-    }
-    @keyframes livePulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.55; transform: scale(1.22); }
-    }
-    .hero h1 {
-      font-family: var(--font-serif);
-      font-size: clamp(2.05rem, 3.5vw, 3.15rem);
-      font-weight: 600;
-      line-height: 1.18;
-      letter-spacing: -0.015em;
-      color: var(--ink);
-      max-width: 900px;
-      margin: 0 auto 12px;
-      animation: fadeUp 0.7s 0.08s cubic-bezier(.33, 1, .68, 1) both;
-    }
-    .hero-sub {
-      font-family: var(--font-serif);
-      font-size: 16.5px;
-      line-height: 1.65;
-      color: var(--soft);
-      max-width: 760px;
-      margin: 0 auto 18px;
-      animation: fadeUp 0.7s 0.16s cubic-bezier(.33, 1, .68, 1) both;
-    }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .hero-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
-      margin-bottom: 24px;
-      animation: fadeUp 0.7s 0.22s cubic-bezier(.33, 1, .68, 1) both;
-    }
-    .pill-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 38px;
-      padding: 0 18px;
-      border-radius: 999px;
-      font-family: var(--font-sans);
-      font-size: 13.5px;
-      font-weight: 600;
-      text-decoration: none;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: transform 0.16s ease, opacity 0.16s ease, background 0.16s ease;
-    }
-    .pill-btn:hover { transform: translateY(-1px); }
-    .pill-solid { background: var(--ink); color: var(--paper); }
-    .pill-ghost { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
-    .pill-ghost:hover { border-color: var(--ink); }
-
-    /* =====================================================================
-       MACOS FLOATING WORKBENCH FRAME (Signature winc.si Hero Showcase!)
-       Contains the 100% REAL live interactive 4-tab Diffgolf workbench
-       ===================================================================== */
-    .mac-wrap {
-      position: relative;
-      text-align: left;
-      animation: fadeUp 0.8s 0.26s cubic-bezier(.33, 1, .68, 1) both;
-    }
-    /* Subtle Figma-style blueprint reveal chrome on first scroll / hover */
-    .rv-box {
-      position: relative;
-    }
-    .rv-box.rv-animating::before {
-      content: "";
-      position: absolute;
-      inset: -4px;
-      border: 1.5px solid var(--select);
-      background: var(--select-fill);
-      border-radius: 14px;
-      pointer-events: none;
-      z-index: 20;
-      animation: figmaBoxFade 0.85s ease forwards;
-    }
-    .rv-cursor-tag {
-      position: absolute;
-      top: -12px;
-      right: 14px;
-      padding: 2px 8px;
-      border-radius: 4px;
-      background: var(--select);
-      color: #ffffff;
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 600;
-      pointer-events: none;
-      z-index: 22;
-      opacity: 0;
-      transform: translate(12px, -6px);
-    }
-    .rv-box.rv-animating .rv-cursor-tag {
-      animation: figmaTagFade 0.95s ease forwards;
-    }
-    @keyframes figmaBoxFade {
-      0% { opacity: 0; }
-      22% { opacity: 1; }
-      75% { opacity: 1; }
-      100% { opacity: 0; }
-    }
-    @keyframes figmaTagFade {
-      0% { opacity: 0; transform: translate(14px, -6px); }
-      25% { opacity: 1; transform: translate(0, 0); }
-      78% { opacity: 1; transform: translate(0, 0); }
-      100% { opacity: 0; transform: translate(-4px, -2px); }
-    }
-
     .mac-window {
       background: var(--surface);
       border-radius: 12px;
@@ -1050,61 +804,53 @@
     .foot-links a:hover { color: var(--ink); }
     .foot-sub { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-family: var(--font-mono); font-size: 11.5px; }
   </style>
+  <link rel="stylesheet" href="./static/studio.css">
 </head>
 <body>
-  <!-- Sticky Frosted Editorial Navbar -->
   <header class="bar">
     <div class="bar-inner">
       <a class="brand-link" href="#top">
-        <!-- Official Diffgolf Brand Mark (#0B6B52 / adaptive) -->
-        <svg width="26" height="26" viewBox="0 0 128 128" role="img" aria-label="Diffgolf">
-          <g fill="var(--brand)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
-        </svg>
-        <span class="brand-word">Diffgolf</span>
-        <span class="brand-tag">Bittensor Track 1 · 深圳</span>
+        <svg width="33" height="33" viewBox="0 0 128 128" aria-hidden="true">
+          <path fill="var(--brand)" d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/>
+        </svg>Diffgolf
       </a>
-
-      <nav class="bar-nav">
-        <a href="#workbench">实时赛场</a>
-        <a href="#performance">实测指标</a>
-        <a href="#features">元方法与自适应</a>
-        <a href="#reproduce">实链复现</a>
-        <span class="bar-div"></span>
-        <button class="bar-pill" id="openReproBtn" title="查看官方 Subtensor Localnet 60 笔实链验证">
-          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2 6.5L4.7 9L10 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Localnet 60 笔实链通过
+      <nav class="bar-nav" aria-label="页面导航">
+        <a class="optional" href="#workbench">交互演示</a>
+        <a class="optional" href="#performance">实测</a>
+        <a class="optional" href="#features">机制</a>
+        <a class="optional" href="#reproduce">复现</a>
+        <i class="optional"></i>
+        <a href="./proposal.pdf" target="_blank" rel="noopener">白皮书</a>
+        <a href="./deck.pdf" target="_blank" rel="noopener">路演稿</a>
+        <a href="https://github.com/beautifulrem/diffgolf-shenzhen" target="_blank" rel="noopener" aria-label="GitHub 源代码" title="GitHub 源代码">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="19" height="19" aria-hidden="true"><path d="M12 .8a11.5 11.5 0 0 0-3.63 22.4c.57.11.78-.25.78-.56v-2.17c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.95.11-.74.4-1.25.73-1.54-2.55-.29-5.23-1.27-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.16 1.18a10.97 10.97 0 0 1 5.75 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.38-5.25 5.67.42.36.78 1.06.78 2.14v3.17c0 .31.21.68.79.56A11.5 11.5 0 0 0 12 .8Z"/></svg>
+        </a>
+        <button class="tool-icon" id="themeBtn" aria-label="切换深色模式" aria-pressed="false" title="切换明暗主题">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/><path class="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         </button>
-        <button class="bar-icon-btn" id="themeBtn" title="切换日间 / 夜间纸张主题">夜间模式</button>
-        <button class="bar-icon-btn" id="resetBtn">复位</button>
       </nav>
     </div>
   </header>
 
-  <div class="frame-shell" id="top">
+  <main class="frame-shell" id="top">
     <div class="stage">
-      <!-- ==================== HERO + FLOATING MACOS LIVE WORKBENCH ==================== -->
       <section class="hero">
-        <div class="hero-emblem">
-          <svg width="18" height="18" viewBox="0 0 128 128" aria-hidden="true">
-            <g fill="var(--brand)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
-          </svg>
-          <span class="hero-emblem-txt">Diffgolf v2 · NetUID 2 Localnet (spec 502) · 98 Tests Passing</span>
-          <span class="hero-emblem-dot"></span>
+        <div class="intro">
+          <p class="eyebrow"><span></span> Diffgolf <b>/</b> Bittensor 子网原型</p>
+          <h1>只传差异，<em>完整还原<svg aria-hidden="true" viewBox="0 0 260 14" preserveAspectRatio="none"><path pathLength="1" d="M3 11Q109 -2 255 7"/></svg></em></h1>
+          <p class="hero-sub">模型权重和软件包更新时，哪些字节可以不用重传？<br>在同一份文件上比较压缩算法，逐字节验证还原结果。</p>
+          <div class="hero-actions">
+            <a class="pill-btn pill-solid" href="#workbench">体验压缩<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v13m-5-5 5 5 5-5"/></svg></a>
+            <a class="pill-btn pill-ghost" href="./demo.mp4" id="watch" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.8a.8.8 0 0 1 1.2-.7l8 5.2a.8.8 0 0 1 0 1.4l-8 5.2a.8.8 0 0 1-1.2-.7Z"/></svg>观看演示 <span>1:06</span></a>
+          </div>
+          <div class="pilot pilot-0" aria-hidden="true"><div><svg width="25" height="27" viewBox="0 0 25 27"><path d="M2 2 22 14 13 16 9 25Z" fill="currentColor" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg><span>Miner</span></div></div>
+          <div class="pilot pilot-1" aria-hidden="true"><div><svg width="25" height="27" viewBox="0 0 25 27"><path d="M2 2 22 14 13 16 9 25Z" fill="currentColor" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg><span>Validator</span></div></div>
         </div>
-
-        <h1>自适应市场的通用无损增量压缩子网</h1>
-        <p class="hero-sub">
-          让车载 OTA、模型托管平台与闭源大模型后训练共享一套逐字节无损压缩元方法。开发者离线提交开源代码，未来真实数据盲测裁决，行业通过质押 TAO 在 30% 上限内自适应调整下届考题。
-        </p>
-
-        <div class="hero-actions">
-          <a class="pill-btn pill-solid" href="#workbench">体验本机实时盲测赛场 ↓</a>
-          <a class="pill-btn pill-ghost" href="#features">看懂 70/30 自适应机制</a>
-        </div>
-
-        <!-- Floating macOS App Frame containing ALL 4 REAL Interactive Workbench Tabs -->
-        <div class="mac-wrap rv-box" id="workbench" data-cursor="Validator · 1280×680">
-          <span class="rv-cursor-tag">Validator · Live Sandbox</span>
+        <dialog id="screening" aria-label="Diffgolf 演示视频">
+          <form method="dialog"><button aria-label="关闭视频">×</button></form>
+          <video controls playsinline preload="none" aria-label="Diffgolf 66 秒演示"></video>
+        </dialog>
+        <div class="mac-wrap" id="workbench">
           <div class="mac-window">
             <div class="mac-titlebar">
               <div class="mac-lights" aria-hidden="true">
@@ -1114,32 +860,38 @@
               </div>
 
               <div class="mac-tabs" role="tablist">
-                <button class="tab-btn active" data-tab="challenge"><span class="tab-idx">01</span>真机压缩与抓贼</button>
-                <button class="tab-btn" data-tab="incentives"><span class="tab-idx">02</span>破纪录分红</button>
-                <button class="tab-btn" data-tab="demand"><span class="tab-idx">03</span>70/30 TAO 倾斜出题</button>
-                <button class="tab-btn" data-tab="search"><span class="tab-idx">04</span>AI 策略搜索与跨界</button>
+                <button class="tab-btn active" data-tab="challenge"><span class="tab-idx">01</span>压缩验真</button>
+                <button class="tab-btn" data-tab="incentives"><span class="tab-idx">02</span>激励模拟</button>
+                <button class="tab-btn" data-tab="demand"><span class="tab-idx">03</span>预算分配</button>
+                <button class="tab-btn" data-tab="search"><span class="tab-idx">04</span>策略搜索</button>
               </div>
 
               <div class="mac-win-right">
-                <svg width="14" height="14" viewBox="0 0 128 128" aria-hidden="true">
-                  <g fill="var(--brand)"><path d="M12 24H72A40 40 0 0 1 72 104H28V81H70L82 70Q88 64 82 58L70 47H12ZM20 56H70V72H20Z"/></g>
-                </svg>
-                <span>OFFLINE · BIT-EXACT</span>
+                <button class="tool-icon" id="motionBtn" title="暂停动效" aria-label="暂停动效">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 5v14m6-14v14"/><path class="play" d="m6 4 13 8-13 8Z"/></svg>
+                </button>
+                <button class="tool-icon" id="resetBtn" title="重置演示" aria-label="重置演示">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+                </button>
               </div>
             </div>
 
             <div class="mac-body">
               <!-- TAB 1: REAL COMPRESSION & TAMPER CATCH -->
               <section id="tab-challenge" class="panel active">
-                <div class="cue-bar">
-                  <span><strong>实时沙盒</strong>：在本机对真实模型权重与软件包执行逐字节无损压缩，看双独立验证者将<strong>仅翻转 1 bit 的作弊补丁即刻清零</strong>。</span>
-                  <span class="cue-key">SHA-256 · DUAL VALIDATOR</span>
-                </div>
+                <figure class="transfer" aria-label="原件与最优方案的传输体积比较">
+                  <svg id="flow" viewBox="0 0 900 166" aria-hidden="true"></svg>
+                  <figcaption>
+                    <div>原件直传<strong id="beforeBytes">—</strong></div>
+                    <div class="delta">减少传输<strong id="byteGain">—</strong></div>
+                    <div>最优方案<strong id="afterBytes">—</strong></div>
+                  </figcaption>
+                </figure>
 
                 <div class="toolbar">
                   <div class="toolbar-left">
                     <span class="field-label">测试样本</span>
-                    <select id="datasetSelect">
+                    <select id="datasetSelect" aria-label="测试样本">
                       <option value="ai_bf16_train">AI 模型权重 · SmolLM2-135M 微调更新（BF16，524 KB）</option>
                       <option value="ai_bf16_holdout">AI 模型权重 · SmolLM2 未见第 15 层盲测（BF16，524 KB）</option>
                       <option value="ai_f16_transfer">跨机构模型 · Pythia-14m 检查点（F16，230 KB）</option>
@@ -1162,10 +914,11 @@
                 <div class="grid-main">
                   <div class="sheet">
                     <div class="sheet-head">
-                      <span class="sheet-title">7 种方案体积实测对比</span>
+                      <span class="sheet-title" id="comparisonTitle">方案体积对比</span>
                       <span class="sheet-meta">逐字节无损还原 · 含 137 B 路由头</span>
                     </div>
                     <div class="sheet-sub" id="datasetMetaSub"></div>
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
                         <tr>
@@ -1180,6 +933,7 @@
                       </thead>
                       <tbody id="codecTableBody"></tbody>
                     </table>
+                    </div>
                     <div class="caliper-foot" id="caliperFoot"></div>
                   </div>
 
@@ -1189,6 +943,7 @@
                       <span class="sheet-meta">两节点各自独立解码核验</span>
                     </div>
                     <div class="val-strip" id="validatorBadges"></div>
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
                         <tr>
@@ -1200,6 +955,7 @@
                       </thead>
                       <tbody id="arenaWeightBody"></tbody>
                     </table>
+                    </div>
 
                     <div class="tamper-card" id="tamperCard">
                       <div class="tamper-head">
@@ -1277,12 +1033,14 @@
                     </div>
                     <div class="kpi-band-3" id="incKpis"></div>
                     <div class="stack-bar" id="incStackBar"></div>
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
                         <tr><th>节点角色</th><th class="num">建议份额</th><th class="num">u16 权重</th><th class="num">归一化</th></tr>
                       </thead>
                       <tbody id="incGlobalBody"></tbody>
                     </table>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -1351,12 +1109,14 @@
                       <div class="bracket-steer">专项池 ≤ 30%</div>
                     </div>
                     <div class="kpi-band-3" id="demandKpis"></div>
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
                         <tr><th>研究领域</th><th class="num">基础保底</th><th class="num">专项增量</th><th class="num">下届总预算</th><th class="num">探索槽</th><th>题源状态</th></tr>
                       </thead>
                       <tbody id="demandTableBody"></tbody>
                     </table>
+                    </div>
                     <div class="note-box" id="dualMechNote" style="margin-top:9px;"></div>
                   </div>
                 </div>
@@ -1394,12 +1154,14 @@
                       </div>
                       <svg id="paretoSvg" class="viz" viewBox="0 0 640 178"></svg>
                     </div>
+                    <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
                         <tr><th>步</th><th>变换原语</th><th>熵后端</th><th class="num">总字节</th><th class="num">净省</th><th class="num">解压 MB/s</th><th>筛选</th></tr>
                       </thead>
                       <tbody id="searchTraceBody"></tbody>
                     </table>
+                    </div>
                   </div>
 
                   <div class="sheet">
@@ -1423,15 +1185,14 @@
 
       <!-- ==================== PERFORMANCE SECTION (winc.si 01-04 + Loop Charts) ==================== -->
       <section class="sec" id="performance">
-        <div class="sec-kicker">01 / EMPIRICAL BENCHMARKS & ON-CHAIN PROOF</div>
+        <div class="sec-kicker">01 / 实测结果</div>
         <div class="sec-head">
-          <h2>每个数字都能离线逐字节复算</h2>
-          <p class="sec-aside">不依赖云端演示环境或预设动画脚本。下方四项核心实测分别对应公开开源模型权重、本机解压吞吐、1-bit 篡改拦截以及官方 Subtensor Localnet 双套 30 笔真实结算。</p>
+          <h2>少传了多少，能否还原？</h2>
+          <p class="sec-aside">上方演示使用小样本。以下数据来自完整模型文件、单核解码测试和两次 Subtensor 本地链实验。</p>
         </div>
 
         <div class="perf-grid">
-          <article class="perf-card rv-box" data-cursor="Benchmark · 01">
-            <span class="rv-cursor-tag">SmolLM2 · 269.06 MB</span>
+          <article class="perf-card">
             <div>
               <div class="perf-top"><span class="perf-num">01</span><span class="perf-tag">APACHE-2.0 FULL FILE</span></div>
               <div class="perf-metric">140.70 MB <small>−8.10% vs BitX</small></div>
@@ -1444,8 +1205,7 @@
             </div>
           </article>
 
-          <article class="perf-card rv-box" data-cursor="Throughput · 02">
-            <span class="rv-cursor-tag">libzstd · Single Core</span>
+          <article class="perf-card">
             <div>
               <div class="perf-top"><span class="perf-num">02</span><span class="perf-tag">DEPLOYABLE SPEED GATE</span></div>
               <div class="perf-metric">289.5 MB/s <small>解码吞吐</small></div>
@@ -1461,8 +1221,7 @@
             </div>
           </article>
 
-          <article class="perf-card rv-box" data-cursor="Tamper Gate · 03">
-            <span class="rv-cursor-tag">SHA-256 · Bit-Exact</span>
+          <article class="perf-card">
             <div>
               <div class="perf-top"><span class="perf-num">03</span><span class="perf-tag">ZERO TOLERANCE INTEGRITY</span></div>
               <div class="perf-metric">0.00% <small>改 1 bit 即归零</small></div>
@@ -1474,8 +1233,7 @@
             </div>
           </article>
 
-          <article class="perf-card rv-box" data-cursor="Yuma3 · 04">
-            <span class="rv-cursor-tag">NetUID 2 · 60 TXs</span>
+          <article class="perf-card">
             <div>
               <div class="perf-top"><span class="perf-num">04</span><span class="perf-tag">DUAL-MECHANISM LOCALNET</span></div>
               <div class="perf-metric">90.36% / 9.64% <small>偏差 1e-8 pp</small></div>
@@ -1494,16 +1252,15 @@
 
       <!-- ==================== BENTO FEATURES GRID (winc.si 6-col Bento) ==================== -->
       <section class="sec" id="features">
-        <div class="sec-kicker">02 / UNIVERSAL META-METHOD & ADAPTIVE MARKET</div>
+        <div class="sec-kicker">02 / 评测机制</div>
         <div class="sec-head">
-          <h2>从行业孤岛到自适应压缩市场</h2>
-          <p class="sec-aside">不同行业的文件外壳不同，但底层“对齐、变换、折叠残差、无损熵编码”四步高度相通。Diffgolf 用开放盲测汇聚通用底座，再让市场通过 TAO 质押温柔拉动定向演进。</p>
+          <h2>不同文件，如何公平比较？</h2>
+          <p class="sec-aside">模型和软件包分开出题，同类算法用相同的新样本比试。行业需求能调整下一轮的题目比例，无法指定赢家。</p>
         </div>
 
         <div class="bento">
           <!-- Card 1 (3-col): 3 Industries -> Animated Bezier Ribbons -> Official Diffgolf Logo -->
-          <div class="b-card span-3 rv-box" data-cursor="Meta-Method">
-            <span class="rv-cursor-tag">Universal Pipeline</span>
+          <div class="b-card span-3">
             <div class="b-preview">
               <svg viewBox="0 0 460 132" width="100%" height="100%" aria-label="三大行业汇入通用压缩元方法">
                 <!-- Left 3 industry chips -->
@@ -1532,8 +1289,7 @@
           </div>
 
           <!-- Card 2 (3-col): Adaptive 70/30 TAO Tilting Tile Grid -->
-          <div class="b-card span-3 rv-box" data-cursor="TAO Steering">
-            <span class="rv-cursor-tag">70% Floor · ≤30% Cap</span>
+          <div class="b-card span-3">
             <div class="b-preview">
               <div class="tile-grid-wrap">
                 <div style="text-align:left;font-family:var(--font-mono);font-size:11px;line-height:1.7;">
@@ -1612,11 +1368,11 @@
                 <path fill="#FFFFFF" d="M22 31H73A33 33 0 0 1 73 97H35V78H71L81 69Q86 64 81 59L71 50H22ZM29 57H71V71H29Z"/>
               </svg>
               <div>
-                <h2>全部算法、测试与本地链证据均已开源可复算</h2>
-                <p>离线零外部依赖 · Subtensor Localnet v502 (NetUID 2) 两组 30 笔交易实证 · 9 页图解白皮书</p>
+                <h2>在本地复现实验</h2>
+                <p>安装依赖后，在项目目录中运行以下命令。启动本地链需要 Docker。</p>
               </div>
             </div>
-            <div style="font-family:var(--font-mono);font-size:12px;color:#38c19a;">github.com/beautifulrem/diffgolf-shenzhen</div>
+            <a href="https://github.com/beautifulrem/diffgolf-shenzhen" target="_blank" rel="noopener">在 GitHub 查看源码</a>
           </div>
 
           <div class="dl-grid">
@@ -1664,9 +1420,9 @@
             <span>自适应市场的通用无损增量压缩子网</span>
           </div>
           <div class="foot-links">
-            <a href="#workbench">实时赛场</a>
+            <a href="#workbench">交互演示</a>
             <a href="#performance">实测指标</a>
-            <a href="#features">元方法</a>
+            <a href="#features">评测机制</a>
             <a href="#reproduce">复现命令</a>
           </div>
         </div>
@@ -1676,8 +1432,9 @@
         </div>
       </footer>
     </div>
-  </div>
+  </main>
 
+  <script src="./static/studio.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n).toLocaleString("en-US");
@@ -1689,50 +1446,6 @@
         `<span class="tx-tick" style="animation-delay:${(i * 0.08).toFixed(2)}s"></span>`
       ).join("");
     }
-
-    // Light / Night Theme Toggle (winc.si 0.45s crossfade)
-    const themeBtn = $("themeBtn");
-    themeBtn.addEventListener("click", () => {
-      const isNight = document.documentElement.getAttribute("data-theme") === "night";
-      if (isNight) {
-        document.documentElement.removeAttribute("data-theme");
-        themeBtn.textContent = "夜间模式";
-      } else {
-        document.documentElement.setAttribute("data-theme", "night");
-        themeBtn.textContent = "日间纸张";
-      }
-      // Refresh SVG charts so grid/text colors adapt cleanly
-      runIncentives(null);
-      runDemand();
-      runSearch();
-    });
-
-    // Figma-Style Scroll Reveal on Cards (fast 0.9s non-blocking accent)
-    const rvObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting && !entry.target.dataset.rvDone) {
-          entry.target.dataset.rvDone = "1";
-          entry.target.classList.add("rv-animating");
-          setTimeout(() => entry.target.classList.remove("rv-animating"), 1000);
-        }
-      });
-    }, { threshold: 0.22 });
-    document.querySelectorAll(".rv-box").forEach((el) => rvObserver.observe(el));
-
-    // One-click CLI Copy buttons
-    document.querySelectorAll(".copy-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const text = btn.dataset.copy;
-        if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
-        const orig = btn.textContent;
-        btn.textContent = "已复制";
-        setTimeout(() => { btn.textContent = orig; }, 1400);
-      });
-    });
-
-    $("openReproBtn").addEventListener("click", () => {
-      $("reproduce").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
 
     // Plain-Chinese algorithm label overrides
     const CODEC_ZH = {
@@ -1747,21 +1460,12 @@
       whl_container_delta: ["容器感知增量（拆包后差分）", "先解包还原未压缩成员再逐文件差分"],
     };
 
-    // Workbench Tab Switching
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        $("tab-" + btn.dataset.tab).classList.add("active");
-      });
-    });
-
     const isNight = () => document.documentElement.getAttribute("data-theme") === "night";
 
     // ==================== SVG CHART 1: M3 BREAKTHROUGH CURVE ====================
     function renderM3Curve(dPct, sharePct, isZero) {
       const svg = $("m3Svg");
+      svg.onredraw = () => renderM3Curve(dPct, sharePct, isZero);
       const W = 560, H = 158, padL = 44, padR = 18, padT = 14, padB = 26;
       const pw = W - padL - padR, ph = H - padT - padB;
       const maxD = 5.0;
@@ -1811,6 +1515,7 @@
     // ==================== SVG CHART 2: DEMAND SATURATION CURVE ====================
     function renderDemandCurve(sTao, totalAiPct, mode) {
       const svg = $("demandSvg");
+      svg.onredraw = () => renderDemandCurve(sTao, totalAiPct, mode);
       const W = 560, H = 138, padL = 42, padR = 16, padT = 14, padB = 24;
       const pw = W - padL - padR, ph = H - padT - padB;
       const maxS = 100000;
@@ -1857,6 +1562,7 @@
     // ==================== SVG CHART 3: 2D PARETO FRONTIER ====================
     function renderParetoChart(trace, gateMb) {
       const svg = $("paretoSvg");
+      svg.onredraw = () => renderParetoChart(trace, gateMb);
       const W = 640, H = 178, padL = 54, padR = 40, padT = 18, padB = 28;
       const pw = W - padL - padR, ph = H - padT - padB;
       const maxSpd = Math.max(360, ...trace.map(t => t.decode_mb_s)) * 1.10;
@@ -1910,7 +1616,9 @@
     }
 
     // ==================== TAB 1: REAL CHALLENGE ====================
+    let latestRound = 0;
     async function runChallenge() {
+      const round = ++latestRound;
       $("challengeStatus").textContent = "双节点独立解码与 SHA-256 核验中...";
       const payload = {
         dataset: $("datasetSelect").value,
@@ -1922,7 +1630,8 @@
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      $("challengeStatus").textContent = "双独立验证者结果 100% 一致";
+      if (round !== latestRound) return;
+      $("challengeStatus").textContent = (window.__DIFFGOLF_STATIC_DATA__ ? "实测回放 · " : "") + "两位验证者结果一致";
 
       const codecs = data.codecs;
       const costKey = data.include_p1_decoder ? "total_cost_p1_bytes" : "total_cost_p0_bytes";
@@ -1938,6 +1647,8 @@
       const bestZh = CODEC_ZH[best.codec] ? CODEC_ZH[best.codec][0] : best.label;
       const baseZh = CODEC_ZH[baseRef.codec] ? CODEC_ZH[baseRef.codec][0] : baseRef.label;
 
+      window.updateTransfer(rawCost, best[costKey]);
+      $("comparisonTitle").textContent = `${codecs.length} 种方案体积对比`;
       $("datasetMetaSub").textContent = `原件 ${fmt(data.meta.new_bytes)} B · 许可 ${data.meta.license} · 期望 SHA-256: ${data.meta.new_sha256.slice(0, 16)}…`;
 
       $("challengeKpis").innerHTML = `
@@ -2149,7 +1860,7 @@
       renderParetoChart(data.search_trace, data.speed_gate_mb_s);
 
       $("searchTraceBody").innerHTML = data.search_trace.map((t) => `
-        <tr class="${t.is_new_best ? "row-win" : ""}">
+        <tr style="--step:${t.step}" class="${t.is_new_best ? "row-win" : ""}">
           <td class="mono">#${t.step}</td>
           <td class="mono">${t.transform}</td>
           <td class="mono">${t.backend}</td>
@@ -2258,12 +1969,7 @@
 
     $("runSearchBtn").addEventListener("click", runSearch);
     $("resetBtn").addEventListener("click", () => {
-      document.documentElement.removeAttribute("data-theme");
-      themeBtn.textContent = "夜间模式";
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      document.querySelector('[data-tab="challenge"]').classList.add("active");
-      $("tab-challenge").classList.add("active");
+      selectTab(document.querySelector('[data-tab="challenge"]'));
       $("datasetSelect").value = "ai_bf16_train";
       $("p1Toggle").checked = false;
       $("slInc").value = 10; $("slB1").value = 10.85; $("slB2").value = 10.85; $("slHits").value = 24;
@@ -2276,10 +1982,15 @@
       $("modeShenzhenBtn").classList.add("active"); $("modeN2Btn").classList.remove("active");
       $("lblSAi").textContent = "10,000 TAO"; $("lblSDeb").textContent = "0 TAO"; $("lblSWhl").textContent = "0 TAO";
       $("lblSplit").textContent = "1 个钱包"; $("lblAvail").textContent = "24 组（就绪）";
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      $("workbench").scrollIntoView({ block: "start" });
       runChallenge(); runIncentives("n2_worked_45_52"); runDemand(); runSearch();
     });
 
+    if (window.__DIFFGOLF_STATIC_DATA__) {
+      $("runChallengeBtn").lastChild.textContent = " 回放压缩实测";
+      $("runSearchBtn").lastChild.textContent = " 回放 12 步搜索";
+      $("challengeStatus").setAttribute("aria-live", "polite");
+    }
     // Initial boot load
     runChallenge();
     runIncentives("n2_worked_45_52");

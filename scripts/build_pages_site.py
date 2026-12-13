@@ -208,11 +208,11 @@ def main() -> None:
     )
     anchor = "  <script>\n    const $ = (id) => document.getElementById(id);"
     assert anchor in html, "Could not find script anchor in demo/static/index.html"
-    # Also add quick links to proposal.pdf, deck.pdf & demo.mp4 in the Hero Actions!
-    html = html.replace(
-        '<a class="pill-btn pill-ghost" href="#features">看懂 70/30 自适应机制</a>',
-        '<a class="pill-btn pill-ghost" href="./proposal.pdf" target="_blank">阅读 9 页白皮书 PDF</a>\n          <a class="pill-btn pill-ghost" href="./deck.pdf" target="_blank">查看路演 Deck</a>\n          <a class="pill-btn pill-ghost" href="./demo.mp4" target="_blank">观看 66s 演示视频</a>',
-    )
+    # The interactive graphic and motion styles are shared with the offline FastAPI demo.
+    assets = out_dir / "static"
+    assets.mkdir(exist_ok=True)
+    for name in ("studio.css", "studio.js"):
+        shutil.copy2(ROOT / "demo/static" / name, assets / name)
     html = html.replace(anchor, inject + "\n" + anchor, 1)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
 

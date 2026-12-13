@@ -18,6 +18,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from core.codecs import (
@@ -51,6 +52,9 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Diffgolf Shenzhen Track 1 Demo", version="1.0.0")
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.exception_handler(RequestValidationError)
@@ -102,6 +106,21 @@ def _load_pair(dataset: str) -> tuple[bytes, bytes, str, dict]:
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/proposal.pdf")
+def proposal() -> FileResponse:
+    return FileResponse(ROOT_DIR / "docs/Diffgolf_Proposal_Shenzhen.pdf")
+
+
+@app.get("/deck.pdf")
+def pitch_deck() -> FileResponse:
+    return FileResponse(ROOT_DIR / "presentation/Diffgolf_Shenzhen_Deck.pdf")
+
+
+@app.get("/demo.mp4")
+def demo_video() -> FileResponse:
+    return FileResponse(ROOT_DIR / "media/diffgolf_shenzhen_demo.mp4")
 
 
 @app.get("/api/health")
