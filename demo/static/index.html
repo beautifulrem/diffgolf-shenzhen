@@ -419,7 +419,7 @@
     }
     .val-col { padding: 8px 11px; border-right: 1px solid var(--rule); }
     .val-col:last-child { border-right: none; }
-    .val-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+    .val-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; white-space: nowrap; }
     .val-sub { font-family: var(--font-mono); font-size: 10.5px; color: var(--quiet); margin-top: 2px; }
 
     /* Tamper Terminal Card with winc.si rv-clash micro-shake */
@@ -449,6 +449,8 @@
       background: rgba(242, 126, 102, 0.16);
       color: #f27e66;
       border: 1px solid rgba(242, 126, 102, 0.35);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .tamper-desc { font-size: 11.5px; color: var(--panel-dark-soft); margin-bottom: 7px; line-height: 1.5; }
     .hash-term {
@@ -622,7 +624,7 @@
       font-size: 11px;
       color: var(--soft);
     }
-    .loop-bar-row { display: grid; grid-template-columns: 78px 1fr 56px; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .loop-bar-row { display: grid; grid-template-columns: 88px 1fr 58px; align-items: center; gap: 10px; margin-bottom: 6px; }
     .loop-bar-row:last-child { margin-bottom: 0; }
     .loop-track { height: 8px; background: var(--paper-2); border-radius: 99px; overflow: hidden; }
     .loop-fill { height: 100%; border-radius: 99px; transform-origin: left center; }
@@ -897,13 +899,13 @@
                       <option value="ai_f16_transfer">跨机构模型 · Pythia-14m 检查点（F16，230 KB）</option>
                       <option value="pkg_wheel">软件安装包 · Python .whl 版本升级（121 KB）</option>
                     </select>
-                    <label class="chk-label" title="开启后计入轻量 Wasm 独立解码器的估算字节开销（P1 口径）">
+                    <label class="chk-label" title="按接收端首次下载口径，把轻量独立解码器的估算体积计入总传输量">
                       <input type="checkbox" id="p1Toggle" />
-                      计入冷端解码器体积
+                      计入自带解码器体积
                     </label>
                     <button class="btn-primary" id="runChallengeBtn">
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.8L10 6L2.5 10.2V1.8Z"/></svg>
-                      立即压缩并双节点验收
+                      重新压缩并验真
                     </button>
                   </div>
                   <span id="challengeStatus" class="status-note">就绪</span>
@@ -915,7 +917,7 @@
                   <div class="sheet">
                     <div class="sheet-head">
                       <span class="sheet-title" id="comparisonTitle">方案体积对比</span>
-                      <span class="sheet-meta">逐字节无损还原 · 含 137 B 路由头</span>
+                      <span class="sheet-meta">100% 逐字节无损还原 · 含 137 B 路由头</span>
                     </div>
                     <div class="sheet-sub" id="datasetMetaSub"></div>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
@@ -924,11 +926,11 @@
                         <tr>
                           <th>压缩算法</th>
                           <th>相对原件体积</th>
-                          <th class="num">补丁载荷</th>
-                          <th class="num">总交付字节</th>
-                          <th class="num">净省率</th>
-                          <th class="num">解压 MB/s</th>
-                          <th>无损验真</th>
+                          <th class="num">补丁大小</th>
+                          <th class="num">总传输量</th>
+                          <th class="num">较原件省</th>
+                          <th class="num">解压速度</th>
+                          <th>无损校验</th>
                         </tr>
                       </thead>
                       <tbody id="codecTableBody"></tbody>
@@ -948,9 +950,9 @@
                       <thead>
                         <tr>
                           <th>矿工角色</th>
-                          <th class="num">建议份额</th>
-                          <th class="num">u16 权重</th>
-                          <th>验收结果</th>
+                          <th class="num">奖励占比</th>
+                          <th class="num" title="链上 0–65535 整数权重">链上权重值</th>
+                          <th>裁决结果</th>
                         </tr>
                       </thead>
                       <tbody id="arenaWeightBody"></tbody>
@@ -960,7 +962,7 @@
                     <div class="tamper-card" id="tamperCard">
                       <div class="tamper-head">
                         <span class="tamper-title">作弊拦截实测：翻转 1 bit，即刻归零</span>
-                        <span class="tamper-badge" id="corruptBadge">REJECTED</span>
+                        <span class="tamper-badge" id="corruptBadge">已拦截 · 得分归零</span>
                       </div>
                       <div class="tamper-desc" id="corruptDetail"></div>
                       <div class="hash-term" id="corruptHashTerm"></div>
@@ -973,7 +975,7 @@
               <section id="tab-incentives" class="panel">
                 <div class="cue-bar">
                   <span><strong>激励演练</strong>：只有连续两轮在未来新题上打破历史纪录才分红；<strong>照抄老冠军或单轮过拟合严格拿 0%</strong>。</span>
-                  <span class="cue-key">M12 TWO-ROUND · M3 (b'/b)^64</span>
+                  <span class="cue-key">两轮盲测取低 · 破纪录阶梯分红</span>
                 </div>
 
                 <div class="toolbar">
@@ -981,41 +983,41 @@
                     <span class="field-label">快捷场景</span>
                     <button class="btn-seg active" data-preset="n2_worked_45_52">破纪录示范（45.52%）</button>
                     <button class="btn-seg" data-preset="duplicate_zero_gain">抄袭旧代码（0%）</button>
-                    <button class="btn-seg" data-preset="cross_period_regression">单轮碰运气过拟合（0%）</button>
-                    <button class="btn-seg" data-preset="vacant_deb_hill_warning">空缺打 Owner 触发罚没</button>
+                    <button class="btn-seg" data-preset="cross_period_regression">单轮过拟合（0%）</button>
+                    <button class="btn-seg" data-preset="vacant_deb_hill_warning">赛道空缺触发罚没</button>
                   </div>
-                  <span id="incTitle" class="status-note">破纪录示范</span>
+                  <span id="incTitle" class="status-note">破纪录示范：单科赢得 45.52% 奖励</span>
                 </div>
 
                 <div class="grid-even">
                   <div class="sheet">
                     <div class="sheet-head">
-                      <span class="sheet-title">参数调节（实时精确分数复算）</span>
-                      <span class="sheet-meta">Fraction 无浮点误差</span>
+                      <span class="sheet-title">参数调节（实时重算）</span>
+                      <span class="sheet-meta">精确分数运算 · 零误差</span>
                     </div>
                     <div class="slider-row">
-                      <div class="slider-top"><span>老冠军当前稳定节省率（相对基线 A）</span><span class="slider-val" id="lblInc">10.00%</span></div>
+                      <div class="slider-top"><span>老冠军当前节省率（相对原件）</span><span class="slider-val" id="lblInc">10.00%</span></div>
                       <input type="range" id="slInc" min="0" max="20" step="0.05" value="10" />
                     </div>
                     <div class="slider-row">
-                      <div class="slider-top"><span>新人第 1 轮未来盲测节省率</span><span class="slider-val" id="lblB1">10.85%</span></div>
+                      <div class="slider-top"><span>挑战者第 1 轮盲测节省率</span><span class="slider-val" id="lblB1">10.85%</span></div>
                       <input type="range" id="slB1" min="0" max="25" step="0.05" value="10.85" />
                     </div>
                     <div class="slider-row">
-                      <div class="slider-top"><span>新人第 2 轮未来盲测节省率（两轮取低）</span><span class="slider-val" id="lblB2">10.85%</span></div>
+                      <div class="slider-top"><span>挑战者第 2 轮盲测节省率（取两轮较低值）</span><span class="slider-val" id="lblB2">10.85%</span></div>
                       <input type="range" id="slB2" min="0" max="25" step="0.05" value="10.85" />
                     </div>
                     <div class="slider-row">
-                      <div class="slider-top"><span>24 个独立家族达标数（S7 硬门槛 ≥ 21）</span><span class="slider-val" id="lblHits">24 / 24</span></div>
+                      <div class="slider-top"><span>24 组独立题库达标数（硬门槛 ≥ 21）</span><span class="slider-val" id="lblHits">24 / 24</span></div>
                       <input type="range" id="slHits" min="15" max="24" step="1" value="24" />
                     </div>
                     <div class="check-row">
-                      <label class="chk-label"><input type="checkbox" id="chkExact" checked /> 24 题全部 SHA-256 精确</label>
-                      <label class="chk-label"><input type="checkbox" id="chkBoth" /> 两科同时打破纪录</label>
-                      <label class="chk-label"><input type="checkbox" id="chkVacant" /> 模拟空缺投 Owner 触发 Hill 罚没</label>
+                      <label class="chk-label"><input type="checkbox" id="chkExact" checked /> 24 题全部逐字节无损</label>
+                      <label class="chk-label"><input type="checkbox" id="chkBoth" /> 两个赛道同时破纪录</label>
+                      <label class="chk-label"><input type="checkbox" id="chkVacant" /> 模拟某赛道空缺（触发收益扣减）</label>
                     </div>
                     <div class="note-box is-brand" style="margin-top:auto;">
-                      <strong>经典解析算例</strong>：老冠军压到 `90,000 B`（省 10%），新人连续两轮稳定压到 `89,150 B`（仅再省 `0.9444%`），即获科内建议权重 <strong>45.5189%</strong>；照抄老代码新增权重为 <strong>0.0000%</strong>。
+                      <strong>经典算例</strong>：老冠军压至 <span class="mono">90,000 B</span>（省 10%），挑战者连续两轮稳定压至 <span class="mono">89,150 B</span>（仅再省 <span class="mono">0.94%</span>），即赢走单科 <strong>45.52%</strong> 建议份额；照抄老代码新增份额严格为 <strong>0%</strong>。
                     </div>
                   </div>
 
@@ -1026,8 +1028,8 @@
                     </div>
                     <div class="chart-box">
                       <div class="chart-caption">
-                        <span>相对原纪录稳定改进 d (%) → 新人单科建议权重 (%)</span>
-                        <span class="mono">γ = 64</span>
+                        <span>相对原纪录净改进 → 挑战者单科建议份额</span>
+                        <span class="mono">阶梯指数 γ = 64</span>
                       </div>
                       <svg id="m3Svg" class="viz" viewBox="0 0 560 158"></svg>
                     </div>
@@ -1036,7 +1038,7 @@
                     <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
-                        <tr><th>节点角色</th><th class="num">建议份额</th><th class="num">u16 权重</th><th class="num">归一化</th></tr>
+                        <tr><th>参与角色</th><th class="num">目标占比</th><th class="num" title="链上 0–65535 整数权重">链上权重值</th><th class="num">实际占比</th></tr>
                       </thead>
                       <tbody id="incGlobalBody"></tbody>
                     </table>
@@ -1048,16 +1050,16 @@
               <!-- TAB 3: 70/30 DEMAND STEERING -->
               <section id="tab-demand" class="panel">
                 <div class="cue-bar">
-                  <span><strong>自适应方向调节</strong>：质押 TAO 拉高 AI 权重出题比例，但<strong>基础研究 ≥70% 锁定、单域专项封顶 +20 pp</strong>，把一笔钱拆成 100 个钱包偏差精确为 0。</span>
-                  <span class="cue-key">70% FLOOR · ≤30% CAP · SPLIT-PROOF</span>
+                  <span><strong>市场调向演示</strong>：企业质押 TAO 可提高 AI 赛道出题比重，但<strong>基础探索永久锁死 ≥70%、单领域最多加 20%</strong>；同一笔钱拆成 100 个钱包，结果偏差严格为 0。</span>
+                  <span class="cue-key">70% 基础保底 · 30% 专项封顶 · 防拆钱包</span>
                 </div>
 
                 <div class="toolbar">
                   <div class="toolbar-left">
                     <span class="field-label">运行模式</span>
                     <button class="btn-seg active" id="modeShenzhenBtn">自适应 70/30 模式</button>
-                    <button class="btn-seg" id="modeN2Btn">静态 50/50 旧模式</button>
-                    <label class="chk-label" style="margin-left:4px;"><input type="checkbox" id="chkStep" /> 开启每届 ±5 pp 限速</label>
+                    <button class="btn-seg" id="modeN2Btn">固定 50/50 旧模式</button>
+                    <label class="chk-label" style="margin-left:4px;"><input type="checkbox" id="chkStep" /> 开启每届变动限速（±5%）</label>
                   </div>
                   <span class="status-note" id="demandSumBadge">总预算守恒 100.00%</span>
                 </div>
@@ -1066,7 +1068,7 @@
                   <div class="sheet">
                     <div class="sheet-head">
                       <span class="sheet-title">行业质押支持与防拆钱包压测</span>
-                      <span class="sheet-meta">半饱和 K = 10,000 TAO</span>
+                      <span class="sheet-meta">半饱和点 10,000 TAO</span>
                     </div>
                     <div class="slider-row">
                       <div class="slider-top"><span>AI 模型权重方向有效质押</span><span class="slider-val" id="lblSAi">10,000 TAO</span></div>
@@ -1085,7 +1087,7 @@
                       <input type="range" id="slSplit" min="1" max="100" step="1" value="1" />
                     </div>
                     <div class="slider-row">
-                      <div class="slider-top"><span>AI 赛道本轮可用独立新家族（需 ≥ 24 组）</span><span class="slider-val" id="lblAvail">24 组（就绪）</span></div>
+                      <div class="slider-top"><span>AI 赛道可用新题库数（满 24 组开考）</span><span class="slider-val" id="lblAvail">24 组（就绪）</span></div>
                       <input type="range" id="slAvail" min="10" max="30" step="1" value="24" />
                     </div>
                     <div class="note-box is-brand" id="splitTestBox" style="margin-top:auto;"></div>
@@ -1093,12 +1095,12 @@
 
                   <div class="sheet">
                     <div class="sheet-head">
-                      <span class="sheet-title">下届考题预算切分与双机制映射</span>
+                      <span class="sheet-title">下届考题预算分配与链上执行</span>
                       <span class="sheet-meta" id="dualMechTag"></span>
                     </div>
                     <div class="chart-box">
                       <div class="chart-caption">
-                        <span>AI 有效质押 → 目标预算占比（限速前）</span>
+                        <span id="demandCurveCaption">AI 有效质押 → 目标预算占比（未开启每届限速）</span>
                         <span class="mono" id="demandCurveReadout"></span>
                       </div>
                       <svg id="demandSvg" class="viz" viewBox="0 0 560 138"></svg>
@@ -1112,7 +1114,7 @@
                     <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
-                        <tr><th>研究领域</th><th class="num">基础保底</th><th class="num">专项增量</th><th class="num">下届总预算</th><th class="num">探索槽</th><th>题源状态</th></tr>
+                        <tr><th>研究领域</th><th class="num">基础保底</th><th class="num">专项增量</th><th class="num">下届总预算</th><th class="num">研究名额</th><th>题源状态</th></tr>
                       </thead>
                       <tbody id="demandTableBody"></tbody>
                     </table>
@@ -1125,17 +1127,17 @@
               <!-- TAB 4: AI STRATEGY SEARCH & CROSS-DOMAIN -->
               <section id="tab-search" class="panel">
                 <div class="cue-bar">
-                  <span><strong>自动搜策略与跨界检验</strong>：在 <strong>decode ≥ 80 MB/s</strong> 速度红线下自动搜出最优配方，并展示为何跨文件结构必须由通用元方法自适应选型。</span>
-                  <span class="cue-key">PARETO FRONTIER · CROSS-DOMAIN</span>
+                  <span><strong>自动寻优与跨界检验</strong>：在<strong>解压速度 ≥ 80 MB/s</strong> 的实用红线下筛选最优方案，再将其放到未见模型层与软件包上验证泛化边界。</span>
+                  <span class="cue-key">速度×体积前沿 · 跨界盲测</span>
                 </div>
 
                 <div class="toolbar">
                   <div class="toolbar-left">
                     <button class="btn-primary" id="runSearchBtn">
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M2.5 1.8L10 6L2.5 10.2V1.8Z"/></svg>
-                      启动 12 步策略搜索并跨界复验
+                      运行 12 组方案寻优与跨界复验
                     </button>
-                    <span class="sheet-meta">速度门槛：decode ≥ 80 MB/s</span>
+                    <span class="sheet-meta">实用门槛：解压速度 ≥ 80 MB/s</span>
                   </div>
                   <span id="searchStatus" class="status-note">就绪</span>
                 </div>
@@ -1143,21 +1145,21 @@
                 <div class="grid-main">
                   <div class="sheet">
                     <div class="sheet-head">
-                      <span class="sheet-title">速度 vs 体积 Pareto 前沿</span>
-                      <span class="sheet-meta">训练集：SmolLM2 第 0 层 BF16</span>
+                      <span class="sheet-title">解压速度 vs 传输体积（最优前沿）</span>
+                      <span class="sheet-meta">训练切片：SmolLM2 第 0 层 BF16</span>
                     </div>
                     <div class="sheet-sub" id="searchDisclosure"></div>
                     <div class="chart-box">
                       <div class="chart-caption">
-                        <span>解压速度 (MB/s) vs 总交付体积 (KB)</span>
-                        <span class="mono" style="color:var(--brand)">● 最优前沿　● 达标　● 低于 80 MB/s</span>
+                        <span>解压速度 (MB/s) vs 总传输体积 (KB)</span>
+                        <span class="mono"><span style="color:var(--brand)">● 最优前沿</span>　<span style="color:var(--ink)">● 达标</span>　<span style="color:#9a978e">● 低于 80 MB/s</span></span>
                       </div>
                       <svg id="paretoSvg" class="viz" viewBox="0 0 640 178"></svg>
                     </div>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="数据表格，可横向滚动">
                     <table>
                       <thead>
-                        <tr><th>步</th><th>变换原语</th><th>熵后端</th><th class="num">总字节</th><th class="num">净省</th><th class="num">解压 MB/s</th><th>筛选</th></tr>
+                        <tr><th>步</th><th>数据变换</th><th>压缩后端</th><th class="num">总字节</th><th class="num">较原件省</th><th class="num">解压 MB/s</th><th>筛选</th></tr>
                       </thead>
                       <tbody id="searchTraceBody"></tbody>
                     </table>
@@ -1167,9 +1169,9 @@
                   <div class="sheet">
                     <div class="sheet-head">
                       <span class="sheet-title">盲测泛化与跨领域对照</span>
-                      <span class="sheet-meta">同一锁定配方直接测 3 组未见数据</span>
+                      <span class="sheet-meta">同套方案测 2 组未见模型 · 另测软件包对照</span>
                     </div>
-                    <div class="sheet-sub">验证在同模型未见层、跨机构 F16 模型上的正向迁移，以及直接套用于 `.whl` 软件包时的结构负迁移。</div>
+                    <div class="sheet-sub">验证在同模型未见层、跨机构 F16 模型上的正向迁移，以及软件包为何需按容器结构单独选算法。</div>
                     <div class="transfer-list" id="heldoutCards"></div>
                     <div class="domain-compare" id="domainCompareBox"></div>
                   </div>
@@ -1194,22 +1196,22 @@
         <div class="perf-grid">
           <article class="perf-card">
             <div>
-              <div class="perf-top"><span class="perf-num">01</span><span class="perf-tag">APACHE-2.0 FULL FILE</span></div>
-              <div class="perf-metric">140.70 MB <small>−8.10% vs BitX</small></div>
-              <p class="perf-desc" style="margin-top:6px;">在真实开源 SmolLM2-135M（基模到指令微调版）全文件上，有序浮点差分较工业异或差分少传 12.39 MB，还原与原文件逐字节一致。</p>
+              <div class="perf-top"><span class="perf-num">01</span><span class="perf-tag">全模型无损实测</span></div>
+              <div class="perf-metric">140.7 MB <small>比 BitX 少传 8.10%</small></div>
+              <p class="perf-desc" style="margin-top:6px;">在开源 SmolLM2-135M（基模到指令微调版，269.1 MB）全文件上，公开有序浮点差分较 BitX 异或差分少传 12.4 MB，还原文件与原件逐字节一致。</p>
             </div>
             <div class="micro-stage">
-              <div class="loop-bar-row"><span>原件 BF16</span><div class="loop-track"><div class="loop-fill a1"></div></div><span class="num">269.1M</span></div>
-              <div class="loop-bar-row"><span>BitX 异或</span><div class="loop-track"><div class="loop-fill a2"></div></div><span class="num">153.1M</span></div>
-              <div class="loop-bar-row"><span style="color:var(--brand);font-weight:700">ULP-ZigZag</span><div class="loop-track"><div class="loop-fill a3"></div></div><span class="num" style="color:var(--brand);font-weight:700">140.7M</span></div>
+              <div class="loop-bar-row"><span>新版原件</span><div class="loop-track"><div class="loop-fill a1"></div></div><span class="num">269.1M</span></div>
+              <div class="loop-bar-row"><span>工业异或基线</span><div class="loop-track"><div class="loop-fill a2"></div></div><span class="num">153.1M</span></div>
+              <div class="loop-bar-row"><span style="color:var(--brand);font-weight:700">有序浮点差分</span><div class="loop-track"><div class="loop-fill a3"></div></div><span class="num" style="color:var(--brand);font-weight:700">140.7M</span></div>
             </div>
           </article>
 
           <article class="perf-card">
             <div>
-              <div class="perf-top"><span class="perf-num">02</span><span class="perf-tag">DEPLOYABLE SPEED GATE</span></div>
-              <div class="perf-metric">289.5 MB/s <small>解码吞吐</small></div>
-              <p class="perf-desc" style="margin-top:6px;">单核编码 320.3 MB/s、解码 289.5 MB/s；即便接收端冷启动自带独立解码器（估算 200 KiB），也仅占交付体积约 0.15%。</p>
+              <div class="perf-top"><span class="perf-num">02</span><span class="perf-tag">实用解压吞吐</span></div>
+              <div class="perf-metric">289.5 MB/s <small>单核解码速度</small></div>
+              <p class="perf-desc" style="margin-top:6px;">单核编码约 320 MB/s、解码约 290 MB/s；即便接收端首次下载自带轻量解码器（估算 200 KB），也仅占总交付体积约 0.15%。</p>
             </div>
             <div class="micro-stage">
               <div class="scan-box">
@@ -1223,7 +1225,7 @@
 
           <article class="perf-card">
             <div>
-              <div class="perf-top"><span class="perf-num">03</span><span class="perf-tag">ZERO TOLERANCE INTEGRITY</span></div>
+              <div class="perf-top"><span class="perf-num">03</span><span class="perf-tag">零容错防作弊</span></div>
               <div class="perf-metric">0.00% <small>改 1 bit 即归零</small></div>
               <p class="perf-desc" style="margin-top:6px;">文件长度完全一致、仅末尾翻转 1 个比特的恶意补丁，在沙盒独立解码后即刻被 SHA-256 指纹拒收，本地链实测激励严格归零。</p>
             </div>
@@ -1235,13 +1237,13 @@
 
           <article class="perf-card">
             <div>
-              <div class="perf-top"><span class="perf-num">04</span><span class="perf-tag">DUAL-MECHANISM LOCALNET</span></div>
-              <div class="perf-metric">90.36% / 9.64% <small>偏差 1e-8 pp</small></div>
-              <p class="perf-desc" style="margin-top:6px;">官方 Subtensor Localnet v502 完成两组各 30 笔交易：异质双机制分流（.whl 约 90% + BF16 约 10%）矿工实收 Alpha 对账偏差 0.00000001 个百分点。</p>
+              <div class="perf-top"><span class="perf-num">04</span><span class="perf-tag">双通道链上结算</span></div>
+              <div class="perf-metric">90.36% / 9.64% <small>实收与预期相符</small></div>
+              <p class="perf-desc" style="margin-top:6px;">在官方 Bittensor 本地链跑通双通道真实结算：软件包（90%）与 AI 模型权重（10%）分轨计酬，矿工实收占比与理论分账相符，篡改者实收严格为 0。</p>
             </div>
             <div class="micro-stage">
               <div class="tx-ticks" id="txTicks"></div>
-              <div style="display:flex;justify-content:space-between;"><span>30/30 Extrinsics · #252</span><span style="color:var(--brand);font-weight:700">Owner 0.000 α · 零罚没</span></div>
+              <div style="display:flex;justify-content:space-between;"><span>本地链实测 · 30 笔交易全部落链</span><span style="color:var(--brand);font-weight:700">无误扣 · 篡改者实收 0</span></div>
             </div>
           </article>
         </div>
@@ -1293,10 +1295,10 @@
             <div class="b-preview">
               <div class="tile-grid-wrap">
                 <div style="text-align:left;font-family:var(--font-mono);font-size:11px;line-height:1.7;">
-                  <div style="color:var(--ochre);font-weight:700;">τ 10,000 TAO 质押</div>
+                  <div style="color:var(--ochre);font-weight:700;">10,000 TAO 质押</div>
                   <div style="color:var(--ink);">基础探索 ≥ 70% 锁死</div>
                   <div style="color:var(--brand);font-weight:700;">AI 考题 10% → 20%</div>
-                  <div style="color:var(--quiet);">拆 100 钱包偏差 0.00%</div>
+                  <div style="color:var(--quiet);">拆 100 钱包结果不变</div>
                 </div>
                 <div class="tile-grid" aria-label="下届考题占比动态网格">
                   <div class="t-sq steer"></div><div class="t-sq steer"></div><div class="t-sq pulse-tile"></div><div class="t-sq pulse-tile"></div><div class="t-sq"></div>
@@ -1307,50 +1309,50 @@
               </div>
             </div>
             <h3>质押 TAO 动态调整下届考题比例</h3>
-            <p>企业通过质押支持特定赛道，可在 30% 专项封顶与每届 ±5 pp 限速内调高本域考题占比，间接把全球矿工与 AI 智能体导向该领域，且先聚合后饱和免疫拆钱包套利。</p>
+            <p>企业通过质押支持特定赛道，可在 30% 专项封顶与每届最多变动 5% 的限速内调高本域考题占比，间接引导矿工与 AI 智能体攻关；先汇总再限幅，天然免疫拆钱包刷票。</p>
           </div>
 
           <!-- Card 3 (2-col): Axon-less Offline Submission -->
           <div class="b-card span-2">
             <div class="b-preview">
               <div style="font-family:var(--font-mono);font-size:11px;line-height:1.8;width:100%;color:var(--soft);">
-                <div style="color:var(--brand);font-weight:700;">$ python subnet/miner.py</div>
-                <div>✓ local SHA-256 preflight</div>
-                <div>✓ codec: ulp_zigzag_bp</div>
-                <div>✓ commit RawN (≤128 B)</div>
-                <div style="color:var(--ink);font-weight:600;">→ 0 台 24/7 在线服务器</div>
+                <div style="color:var(--brand);font-weight:700;">$ diffgolf submit ./my_codec</div>
+                <div>✓ 本地逐字节无损预检通过</div>
+                <div>✓ 生成开源代码指纹 (≤128 B)</div>
+                <div>✓ 链上轻提交完成</div>
+                <div style="color:var(--ink);font-weight:600;">→ 无需 24/7 在线 GPU 服务器</div>
               </div>
             </div>
             <h3>免养机离线提交</h3>
-            <p>借鉴 SN120 Affine，人类工程师与 AI Agent 只需本地预检后提交不可变开源代码包，零常驻 GPU 运维门槛。</p>
+            <p>人类工程师与 AI 智能体只需在本地通过无损预检后提交开源代码包，无需运维 24/7 在线推理服务器。</p>
           </div>
 
           <!-- Card 4 (2-col): Paired Relative-to-Incumbent Anti-Gaming -->
           <div class="b-card span-2">
             <div class="b-preview">
               <div style="width:100%;font-family:var(--font-mono);font-size:11px;">
-                <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>非配对噪声误发</span><span style="color:var(--danger);font-weight:700;">50.7%–65.7%</span></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>跨期异题误判率</span><span style="color:var(--danger);font-weight:700;">50.7%–65.7%</span></div>
                 <div class="loop-track" style="margin-bottom:14px;"><div style="width:62%;height:100%;background:var(--danger);border-radius:99px;"></div></div>
-                <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>同题配对相对在位者</span><span style="color:var(--brand);font-weight:700;">0.00%</span></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>同题配对盲测误判率</span><span style="color:var(--brand);font-weight:700;">0.00%</span></div>
                 <div class="loop-track"><div style="width:3%;height:100%;background:var(--brand);border-radius:99px;"></div></div>
               </div>
             </div>
-            <h3>同题配对与红队演进</h3>
-            <p>连续两轮盲测拦截单轮过拟合；生产演进版引入同题配对相对在位者评分与代码消融去重，将共享波动噪声压至 0.00%。</p>
+            <h3>同题配对，杜绝运气刷榜</h3>
+            <p>连续两轮未来盲测拦截单轮过拟合；演进方案叠加同题对比老冠军与开源代码去重，将题库难度波动带来的误判压至 0%。</p>
           </div>
 
           <!-- Card 5 (2-col): Dual-Mechanism Burn-Trap Avoidance -->
           <div class="b-card span-2">
             <div class="b-preview">
               <div style="width:100%;font-family:var(--font-mono);font-size:11px;">
-                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>SN1 (MinerBurned 52.2%)</span><span style="color:var(--danger);">0.72 TAO/日</span></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>传统空缺扣留（SN1 案例）</span><span style="color:var(--danger);">0.72 TAO/日</span></div>
                 <div class="loop-track" style="margin-bottom:12px;"><div style="width:4%;height:100%;background:var(--danger);border-radius:99px;"></div></div>
-                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>SN114 (固定 burn 槽 0%)</span><span style="color:var(--brand);font-weight:700;">32.85 TAO/日</span></div>
+                <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>避坑配置对照（SN114 案例）</span><span style="color:var(--brand);font-weight:700;">32.85 TAO/日</span></div>
                 <div class="loop-track"><div style="width:94%;height:100%;background:var(--brand);border-radius:99px;"></div></div>
               </div>
             </div>
-            <h3>双机制空缺回拨</h3>
-            <p>审计 Subtensor v502 源码后，专项无赢家或题源不足时按 7,200 块限频回拨至基础机制 0，避开 Owner 热钥触发 Hill 门控。</p>
+            <h3>空缺自动回流，避免网络罚没</h3>
+            <p>当专项赛道暂无赢家或新题不足时，自动将专项额度回流至基础探索池，避免空置权重触发 Bittensor 收益扣减机制。</p>
           </div>
         </div>
       </section>
@@ -1377,33 +1379,33 @@
 
           <div class="dl-grid">
             <div class="dl-slot">
-              <span class="dl-slot-k">01 / OFFLINE SUITE</span>
-              <h4>98 项核心与协议测试</h4>
+              <span class="dl-slot-k">01 / 自动化测试</span>
+              <h4>98 项核心与协议回归</h4>
               <div class="dl-cmd">
                 <span>uv run --offline pytest -q tests/</span>
                 <button class="copy-btn" data-copy="uv run --offline pytest -q tests/">复制</button>
               </div>
-              <p class="dl-slot-note">覆盖无损编解码、1-bit 篡改拦截、M3 精确分数、70/30 拆 100 钱包 0 偏差及本地链证据断言。</p>
+              <p class="dl-slot-note">覆盖无损压缩还原、1-bit 防作弊、破纪录分红、防拆钱包不变性及本地链对账验收。</p>
             </div>
 
             <div class="dl-slot">
-              <span class="dl-slot-k">02 / LIVE SANDBOX</span>
-              <h4>离线交互式双验证者原型</h4>
+              <span class="dl-slot-k">02 / 本机交互原型</span>
+              <h4>一键启动本机实时赛场</h4>
               <div class="dl-cmd">
                 <span>PORT=8765 ./run_demo.sh</span>
                 <button class="copy-btn" data-copy="PORT=8765 ./run_demo.sh">复制</button>
               </div>
-              <p class="dl-slot-note">本机实时执行真实权重与 `.whl` 字节压缩与 SHA-256 核验，不连接外部钱包或远端 CDN。</p>
+              <p class="dl-slot-note">本机实时运行真实模型权重与 .whl 软件包压缩及指纹验真，零外部钱包或云端依赖。</p>
             </div>
 
             <div class="dl-slot">
-              <span class="dl-slot-k">03 / SUBTENSOR LOCALNET</span>
-              <h4>官方本地链 30 笔实链结算</h4>
+              <span class="dl-slot-k">03 / 本地链端到端实测</span>
+              <h4>官方本地链双通道结算</h4>
               <div class="dl-cmd">
                 <span>./subnet/run_localnet_e2e.sh</span>
                 <button class="copy-btn" data-copy="./subnet/run_localnet_e2e.sh">复制</button>
               </div>
-              <p class="dl-slot-note">实验① BF16 同轨 `96.42% / 3.58%`；实验② `.whl 90% + BF16 10%` 总 Alpha 对账 `90.36% / 9.64%`（偏差 `0.00000001 pp`），篡改与 Owner 均为 `0.000 α`。</p>
+              <p class="dl-slot-note">覆盖单赛道破纪录分红（96.4% / 3.6%）与双通道并行结算（90.36% / 9.64%，实收与预期相符），篡改者实收严格为 0。</p>
             </div>
           </div>
         </div>
@@ -1428,7 +1430,7 @@
         </div>
         <div class="foot-sub">
           <span>团队：Diffgolf (Beautifulremi) · 2026 深圳 Proof of Intelligence AI Ideathon · Track 1</span>
-          <span>说明：ULP-ZigZag 归功于 ULPack (arXiv:2610.14184) 作为公开基线；当前已完成 Localnet 实链验证，公开主网尚未注册 NetUID</span>
+          <span>学术致谢与边界说明：有序浮点差分（ULP-ZigZag）源自公开基线 ULPack (arXiv:2610.14184)；本项目已完成官方本地链全流程验证，尚未在公开主网注册子网。</span>
         </div>
       </footer>
     </div>
@@ -1447,18 +1449,58 @@
       ).join("");
     }
 
-    // Plain-Chinese algorithm label overrides
+    // Plain-Chinese display mappers (zero backend contract changes)
     const CODEC_ZH = {
       raw: ["原件直传（无压缩）", "基准对照：完整传输新版文件"],
       zstd_full: ["通用压缩（zstd -3）", "单文件直接压缩，未利用旧版本"],
-      xet_64k_proxy: ["固定 64 KB 分块去重代理", "密集微调改变各分块字节，去重失效"],
-      bp_full: ["单文件字节平面（类 ZipNN）", "按字节位面重排浮点，单文件压缩"],
-      bitx_xor_bp: ["异或差分基线（BitX XOR）", "新旧权重按位异或 + 字节平面差分"],
+      xet_64k_proxy: ["分块去重基线（64 KB 切块）", "全参数微调改变各分块字节，去重失效"],
+      bp_full: ["单文件浮点重排（类 ZipNN）", "按字节位面重排浮点，单文件压缩"],
+      bitx_xor_bp: ["工业异或基线（BitX XOR）", "新旧权重按位异或 + 字节平面差分"],
       ulp_ord_bp: ["普通浮点整数差分", "负数更新导致高位翻转，压缩变差"],
       ulp_zigzag_bp: ["有序浮点差分（ULP-ZigZag）", "将正负微小变化折叠至零附近，再省一截"],
-      zstd_raw_delta: ["直接二进制差分（zstd patch）", "未拆解压缩包，跨 ZIP 边界效率低"],
-      whl_container_delta: ["容器感知增量（拆包后差分）", "先解包还原未压缩成员再逐文件差分"],
+      zstd_raw_delta: ["直接裸字节差分（未拆包）", "未拆解压缩包，跨 ZIP 边界效率低"],
+      zip_aligned_delta: ["容器拆包增量（专科最优）", "先解包还原内部文件，再逐文件差分"],
+      whl_container_delta: ["容器拆包增量（专科最优）", "先解包还原内部文件，再逐文件差分"],
     };
+    const TRANSFORM_ZH = {
+      zstd_full: "直接压缩",
+      bp_full: "字节重排",
+      bitx_xor_bp: "异或差分",
+      ulp_ord_bp: "普通浮点差分",
+      ulp_zigzag_bp: "有序浮点差分",
+    };
+    const DOMAIN_ZH = {
+      pkg_deb: "Linux 系统包",
+      pkg_wheel: "Python 安装包",
+      ai_weights: "AI 模型权重",
+      general_transfer: "跨领域通用探索",
+    };
+    const PRESET_TITLE_ZH = {
+      n2_worked_45_52: "破纪录示范：单科赢得 45.52% 建议份额",
+      duplicate_zero_gain: "抄袭拦截：无净改进，新增奖励 0%",
+      cross_period_regression: "过拟合拦截：两轮取低，新增奖励 0%",
+      vacant_deb_hill_warning: "赛道空缺警报：触发网络收益扣减",
+    };
+    function formatArenaRole(r) {
+      if (r.uid === 0) return "空缺留存槽（未分配）";
+      if (r.uid === 3) return "老冠军矿工（工业基线）";
+      if (r.uid === 4) return "新挑战矿工（最优方案）";
+      return r.name;
+    }
+    function formatIncRole(r) {
+      if (r.uid === 0) return "空缺留存槽（未分配）";
+      if (r.uid === 3) return "老冠军矿工";
+      if (r.uid === 4) return "新挑战矿工";
+      if (r.uid === 7) return "过拟合挑战者";
+      if (r.uid === 9) return "抄袭复现矿工";
+      return r.name;
+    }
+    function formatSplitTitle(splitText, idx) {
+      if (splitText.includes("SmolLM2")) return "未见权重层盲测 · SmolLM2-135M（BF16）";
+      if (splitText.includes("Pythia") || splitText.includes("pythia")) return "跨机构跨精度盲测 · Pythia-14m（F16）";
+      if (splitText.includes(".whl") || splitText.includes("ZIP") || splitText.includes("软件")) return "跨文件类型对照 · Python 安装包 (.whl)";
+      return splitText || `盲测样本 #${idx + 1}`;
+    }
 
     const isNight = () => document.documentElement.getAttribute("data-theme") === "night";
 
@@ -1507,8 +1549,8 @@
         <circle cx="${cx}" cy="${cy}" r="5.5" fill="${dotColor}" stroke="${isNight() ? '#000' : '#fff'}" stroke-width="2" />
       `;
       $("m3CurveReadout").textContent = isZero
-        ? `无净改进 (d = 0.00%) → 0.00%`
-        : `相对老纪录再省 ${dPct.toFixed(2)}% → 单科建议 ${sharePct.toFixed(2)}%`;
+        ? `未破纪录 → 新增建议份额 0.00%`
+        : `比原纪录再省 ${dPct.toFixed(2)}% → 单科建议 ${sharePct.toFixed(2)}%`;
       $("m3CurveReadout").style.color = isZero ? "var(--danger)" : "var(--brand)";
     }
 
@@ -1609,7 +1651,7 @@
           const anchor = nearRight ? "end" : "start";
           return `
             <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${col}" stroke="${haloC}" stroke-width="1.6" />
-            ${t.is_new_best ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${brandC}" paint-order="stroke" stroke="${haloC}" stroke-width="4" stroke-linejoin="round">#${t.step} ${t.transform} (${(t.total_bytes/1000).toFixed(1)}KB)</text>` : ""}
+            ${t.is_new_best ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="10.5" font-weight="700" fill="${brandC}" paint-order="stroke" stroke="${haloC}" stroke-width="4" stroke-linejoin="round">#${t.step} ${TRANSFORM_ZH[t.transform] || t.transform} (${(t.total_bytes/1000).toFixed(1)}KB)</text>` : ""}
           `;
         }).join("")}
       `;
@@ -1652,10 +1694,10 @@
       $("datasetMetaSub").textContent = `原件 ${fmt(data.meta.new_bytes)} B · 许可 ${data.meta.license} · 期望 SHA-256: ${data.meta.new_sha256.slice(0, 16)}…`;
 
       $("challengeKpis").innerHTML = `
-        <div class="kpi-cell"><div class="kpi-k">最优传输体积（${data.include_p1_decoder ? "含解码器" : "纯补丁+头"}）</div><div class="kpi-v brand">${fmt(best[costKey])} B</div><div class="kpi-s">${bestZh}</div></div>
+        <div class="kpi-cell"><div class="kpi-k">最小交付体积（${data.include_p1_decoder ? "含解码器" : "纯补丁"}）</div><div class="kpi-v brand">${fmt(best[costKey])} B</div><div class="kpi-s">${bestZh}</div></div>
         <div class="kpi-cell"><div class="kpi-k">比工业基线再省</div><div class="kpi-v">${Number(extraGain) >= 0 ? "+" : ""}${extraGain}%</div><div class="kpi-s">对比 ${baseZh}（较原件省 ${bestSavingVsRaw}%）</div></div>
-        <div class="kpi-cell"><div class="kpi-k">单核解压速度</div><div class="kpi-v">${best.decode_mb_s} MB/s</div><div class="kpi-s">本机实时解码耗时 ${best.decode_ms} ms</div></div>
-        <div class="kpi-cell"><div class="kpi-k">1-bit 作弊矿工得分</div><div class="kpi-v danger">0.00%</div><div class="kpi-s">双节点 SHA-256 硬门即刻拒收</div></div>
+        <div class="kpi-cell"><div class="kpi-k">单核解压速度</div><div class="kpi-v">${best.decode_mb_s} MB/s</div><div class="kpi-s">现场解码仅耗时 ${best.decode_ms} ms</div></div>
+        <div class="kpi-cell"><div class="kpi-k">篡改 1 bit 作弊得分</div><div class="kpi-v danger">0.00%</div><div class="kpi-s">双验证者指纹核验即刻清零</div></div>
       `;
 
       $("codecTableBody").innerHTML = codecs.map((c) => {
@@ -1664,13 +1706,14 @@
         const barPct = Math.min(100, Math.max(2, (c[costKey] / rawCost) * 100));
         const fillCls = isBest ? "brand" : (c.codec === baseRef.codec ? "base" : "");
         const [title, desc] = CODEC_ZH[c.codec] || [c.label, c.note];
+        const spdTxt = c.codec === "raw" ? "—" : `${c.decode_mb_s} MB/s`;
         return `<tr class="${isBest ? "row-win" : ""}">
           <td><strong>${title}</strong><div style="font-size:11px;color:var(--quiet)">${desc}</div></td>
           <td><div class="wf-track"><div class="wf-fill ${fillCls}" style="width:${barPct.toFixed(1)}%"></div></div></td>
           <td class="num mono">${fmt(c.actual_payload_bytes)}</td>
           <td class="num mono"><strong>${fmt(c[costKey])}</strong></td>
           <td class="num mono">${savingPct}%</td>
-          <td class="num mono">${c.decode_mb_s}</td>
+          <td class="num mono">${spdTxt}</td>
           <td>${c.exact_match ? '<span class="status-plain ok">100% 精确</span>' : '<span class="tag t-danger">验真失败</span>'}</td>
         </tr>`;
       }).join("");
@@ -1682,13 +1725,14 @@
       `;
 
       const arena = data.arena_adjudication;
-      $("validatorBadges").innerHTML = arena.validators.map((v) => `
+      const valNames = ["验证节点 A", "验证节点 B"];
+      $("validatorBadges").innerHTML = arena.validators.map((v, idx) => `
         <div class="val-col">
           <div class="val-top">
-            <span>${v.validator}</span>
-            <span class="status-plain ok">${v.miners_passed} 通过 / ${v.miners_rejected} 拦截</span>
+            <span>${valNames[idx] || v.validator}</span>
+            <span class="status-plain ok">${v.miners_passed} 通过 · ${v.miners_rejected} 拦截</span>
           </div>
-          <div class="val-sub">权重摘要 ${v.weight_row_digest} · 复算 ${v.elapsed_ms} ms</div>
+          <div class="val-sub">结果指纹 ${String(v.weight_row_digest).slice(0, 10)} · ${v.elapsed_ms} ms</div>
         </div>
       `).join("");
 
@@ -1697,31 +1741,41 @@
           ? '<span class="tag t-brand">胜出分红</span>'
           : (r.uid === 3 ? '<span class="tag t-neutral">保留老纪录</span>' : '<span class="status-plain">0% 未分配</span>');
         return `<tr class="${r.uid === 4 && r.suggested_weight_pct > 0 ? "row-win" : ""}">
-          <td><strong>UID ${r.uid}</strong> · ${r.name}</td>
+          <td><strong>${formatArenaRole(r)}</strong></td>
           <td class="num mono"><strong>${r.suggested_weight_pct.toFixed(2)}%</strong></td>
           <td class="num mono">${r.u16_weight}</td>
           <td>${badge}</td>
         </tr>`;
       }).join("") + `<tr class="row-fail">
-        <td><strong>UID 9</strong> · 作弊矿工（偷改 1 bit）</td>
+        <td><strong>作弊矿工（篡改 1 bit）</strong></td>
         <td class="num mono" style="color:var(--danger)"><strong>0.00%</strong></td>
         <td class="num mono">0</td>
-        <td><span class="tag t-danger">SHA-256 清零</span></td>
+        <td><span class="tag t-danger">指纹拦截清零</span></td>
       </tr>`;
 
       const ct = data.corruption_test;
-      $("corruptBadge").textContent = ct.validator_verdict;
-      $("corruptDetail").textContent = `解压后文件大小精确为 ${fmt(data.meta.new_bytes)} B（与原件一致），仅翻转 1 bit，但 SHA-256 指纹雪崩失配，两位验证者同步将其权重清零。`;
+      const isStreamCorrupt = ct.attack_mode === "corrupted_patch_stream" || ct.restored_sha256 === "DECODE_ABORTED_CORRUPT_STREAM";
+      $("corruptBadge").textContent = "已拦截 · 得分归零";
+      $("corruptDetail").textContent = isStreamCorrupt
+        ? "补丁压缩流被篡改 1 bit，两位验证者在沙盒解码时即刻捕获校验异常并中断，同步将该矿工得分清零。"
+        : `解压后文件大小精确为 ${fmt(data.meta.new_bytes)} B（与原件一致），仅翻转 1 bit，但 SHA-256 指纹雪崩失配，两位验证者同步将其权重清零。`;
       const expH = ct.expected_sha256.slice(0, 48);
-      const gotH = ct.restored_sha256.slice(0, 48);
-      let diffHtml = "";
-      for (let i = 0; i < gotH.length; i++) {
-        diffHtml += gotH[i] !== expH[i] ? `<span class="h-bad">${gotH[i]}</span>` : gotH[i];
+      if (isStreamCorrupt) {
+        $("corruptHashTerm").innerHTML = `
+          <div><span class="h-lbl">期望指纹</span><span class="h-ok">${expH}…</span></div>
+          <div><span class="h-lbl">作弊实测</span><span class="h-bad">解压中断（压缩流校验失败）</span></div>
+        `;
+      } else {
+        const gotH = ct.restored_sha256.slice(0, 48);
+        let diffHtml = "";
+        for (let i = 0; i < gotH.length; i++) {
+          diffHtml += gotH[i] !== expH[i] ? `<span class="h-bad">${gotH[i]}</span>` : gotH[i];
+        }
+        $("corruptHashTerm").innerHTML = `
+          <div><span class="h-lbl">期望指纹</span><span class="h-ok">${expH}…</span></div>
+          <div><span class="h-lbl">作弊实测</span>${diffHtml}…</div>
+        `;
       }
-      $("corruptHashTerm").innerHTML = `
-        <div><span class="h-lbl">期望指纹</span><span class="h-ok">${expH}…</span></div>
-        <div><span class="h-lbl">作弊实测</span>${diffHtml}…</div>
-      `;
       const tc = $("tamperCard");
       tc.classList.remove("clash");
       void tc.offsetWidth;
@@ -1745,7 +1799,7 @@
         body: JSON.stringify(body),
       });
       const data = await res.json();
-      $("incTitle").textContent = data.title.replace("N2 经典手算", "破纪录示范");
+      $("incTitle").textContent = presetKey ? (PRESET_TITLE_ZH[presetKey] || "快捷场景实时计算") : "自定义参数实时计算";
       const whl = data.tracks.wheel;
       const g = data.global_row;
       const chalRow = g.rows.find((r) => r.uid === 4 || r.uid === 7 || r.uid === 9);
@@ -1759,26 +1813,27 @@
       renderM3Curve(dRelPct, trackChalShare, trackChalShare <= 0);
 
       $("incKpis").innerHTML = `
-        <div class="kpi-cell"><div class="kpi-k">新人获得份额</div><div class="kpi-v brand">${chalRow ? chalRow.suggested_weight_pct.toFixed(2) : "0.00"}%</div><div class="kpi-s">单科拿走 ${trackChalShare.toFixed(2)}%</div></div>
-        <div class="kpi-cell"><div class="kpi-k">老冠军保留份额</div><div class="kpi-v">${incRow ? incRow.suggested_weight_pct.toFixed(2) : "0.00"}%</div><div class="kpi-s">随新纪录平滑稀释</div></div>
-        <div class="kpi-cell"><div class="kpi-k">空缺扣留 / 排放留存</div><div class="kpi-v ${g.miner_burned_ratio_pct > 10 ? "danger" : ""}">${g.miner_burned_ratio_pct.toFixed(1)}%</div><div class="kpi-s">dTAO 门控留存 ${g.dtao_hill_gate_tao_retention_at_d0_1pct.toFixed(1)}%</div></div>
+        <div class="kpi-cell"><div class="kpi-k">挑战者全网占比</div><div class="kpi-v brand">${chalRow ? chalRow.suggested_weight_pct.toFixed(2) : "0.00"}%</div><div class="kpi-s">单科建议份额 ${trackChalShare.toFixed(2)}%</div></div>
+        <div class="kpi-cell"><div class="kpi-k">老冠军保留占比</div><div class="kpi-v">${incRow ? incRow.suggested_weight_pct.toFixed(2) : "0.00"}%</div><div class="kpi-s">随新纪录平滑稀释</div></div>
+        <div class="kpi-cell"><div class="kpi-k">空缺未分配比例</div><div class="kpi-v ${g.miner_burned_ratio_pct > 10 ? "danger" : ""}">${g.miner_burned_ratio_pct.toFixed(1)}%</div><div class="kpi-s">子网总收益留存 ${g.dtao_hill_gate_tao_retention_at_d0_1pct.toFixed(1)}%</div></div>
       `;
 
       const pInc = incRow ? incRow.suggested_weight_pct : 0;
       const pChal = chalRow ? chalRow.suggested_weight_pct : 0;
       const pO = oRow ? oRow.suggested_weight_pct : 0;
+      const segTxt = (lbl, pct) => pct < 14 ? `${pct.toFixed(0)}%` : `${lbl} ${pct.toFixed(1)}%`;
       $("incStackBar").innerHTML = [
-        pInc > 0.5 ? `<div class="stack-seg" style="width:${pInc}%;background:#3a3e46">老冠军 ${pInc.toFixed(1)}%</div>` : "",
-        pChal > 0.5 ? `<div class="stack-seg" style="width:${pChal}%;background:#0b6b52">新人 ${pChal.toFixed(1)}%</div>` : "",
-        pO > 0.5 ? `<div class="stack-seg" style="width:${pO}%;background:#cf3f2c">空缺扣留 ${pO.toFixed(1)}%</div>` : "",
+        pInc > 0.5 ? `<div class="stack-seg" style="width:${pInc}%;background:#3a3e46" title="老冠军 ${pInc.toFixed(1)}%">${segTxt("老冠军", pInc)}</div>` : "",
+        pChal > 0.5 ? `<div class="stack-seg" style="width:${pChal}%;background:#0b6b52" title="挑战者 ${pChal.toFixed(1)}%">${segTxt("挑战者", pChal)}</div>` : "",
+        pO > 0.5 ? `<div class="stack-seg" style="width:${pO}%;background:#cf3f2c" title="空缺未分配 ${pO.toFixed(1)}%">${segTxt("空缺", pO)}</div>` : "",
       ].join("");
 
       $("incGlobalBody").innerHTML = g.rows.map((r) => `
         <tr class="${r.uid === 4 && r.suggested_weight_pct > 0 ? "row-win" : (r.uid === 0 && r.suggested_weight_pct > 10 ? "row-fail" : "")}">
-          <td><strong>UID ${r.uid}</strong> · ${r.name}</td>
-          <td class="num mono"><strong>${r.suggested_weight_pct.toFixed(4)}%</strong></td>
+          <td><strong>${formatIncRole(r)}</strong></td>
+          <td class="num mono"><strong>${r.suggested_weight_pct.toFixed(2)}%</strong></td>
           <td class="num mono">${r.u16_weight}</td>
-          <td class="num mono">${r.u16_normalized_pct.toFixed(4)}%</td>
+          <td class="num mono">${r.u16_normalized_pct.toFixed(2)}%</td>
         </tr>
       `).join("");
     }
@@ -1806,13 +1861,18 @@
       const st = data.split_wallet_stress_test;
 
       $("demandSumBadge").textContent = `总预算守恒 ${alloc.sum_check_pct.toFixed(2)}%`;
+      $("demandCurveCaption").textContent = body.apply_step_limit
+        ? "AI 有效质押 → 下届实际预算占比（已开启 ±5% 限速）"
+        : "AI 有效质押 → 目标预算占比（未开启每届限速）";
       renderDemandCurve(body.ai_support_tao, alloc.domains.ai_weights.total_budget_pct, demandMode);
 
       const colors = { pkg_deb: "#2c3038", pkg_wheel: "#636873", ai_weights: "#0b6b52", general_transfer: "#9a978e" };
+      const shortLabels = { pkg_deb: "Linux 包", pkg_wheel: "Python 包", ai_weights: "AI 权重", general_transfer: "通用探索" };
       $("demandStackedBar").innerHTML = Object.entries(alloc.domains).map(([k, v]) => {
         if (v.total_budget_pct <= 0.1) return "";
-        const short = k === "ai_weights" ? "AI 权重" : (k === "general_transfer" ? "通用探索" : k.replace("pkg_", ""));
-        return `<div class="stack-seg" style="width:${v.total_budget_pct}%;background:${colors[k]};">${short} ${v.total_budget_pct.toFixed(1)}%</div>`;
+        const short = shortLabels[k] || k;
+        const txt = v.total_budget_pct < 14 ? `${v.total_budget_pct.toFixed(0)}%` : `${short} ${v.total_budget_pct.toFixed(1)}%`;
+        return `<div class="stack-seg" style="width:${v.total_budget_pct}%;background:${colors[k]};" title="${short} ${v.total_budget_pct.toFixed(1)}%">${txt}</div>`;
       }).join("");
 
       $("demandKpis").innerHTML = `
@@ -1822,17 +1882,20 @@
       `;
 
       const dm = alloc.dual_mechanism_split;
+      const isAiDeferred = alloc.domains.ai_weights.panel_status.startsWith("deferred");
       if (dm) {
-        $("dualMechTag").textContent = `Mech 0: ${dm.mech0_base_pct.toFixed(1)}% / Mech 1: ${dm.mech1_steered_pct.toFixed(1)}%`;
-        $("dualMechNote").innerHTML = `<strong>Subtensor 双机制切分</strong>：<span class="mono">split = [${dm.mech0_u16}, ${dm.mech1_u16}]</span>（和 ${dm.u16_sum_check}，已于 Localnet NetUID 2 实测验证）｜${dm.execution_note}`;
+        $("dualMechTag").textContent = `基础通道 ${dm.mech0_base_pct.toFixed(1)}% / 专项通道 ${dm.mech1_steered_pct.toFixed(1)}%`;
+        $("dualMechNote").innerHTML = isAiDeferred
+          ? `<strong>已触发防凑数保护</strong>：AI 赛道可用新题不足 24 组，专项额度已自动回流基础探索通道（当前基础 <strong>${dm.mech0_base_pct.toFixed(1)}%</strong> / 专项 <strong>${dm.mech1_steered_pct.toFixed(1)}%</strong>），杜绝用旧题凑数或触发收益扣减。`
+          : `<strong>链上双通道执行</strong>：基础探索通道占 <strong>${dm.mech0_base_pct.toFixed(1)}%</strong>、市场专项通道占 <strong>${dm.mech1_steered_pct.toFixed(1)}%</strong>（原生链上双轨切分，约每 24 小时可平滑调档一次；新题不足时专项额度自动回流基础盘，避免网络罚没）。`;
       } else {
         $("dualMechTag").textContent = "固定 50% / 50%";
-        $("dualMechNote").textContent = "当前为固定 50/50 旧模式对照（无需求引导，deb 50% / wheel 50%）。";
+        $("dualMechNote").textContent = "当前为固定 50/50 旧模式对照（无需求引导，Linux 包 50% / Python 包 50%）。";
       }
 
       $("demandTableBody").innerHTML = Object.entries(alloc.domains).map(([k, v]) => `
         <tr class="${v.panel_status.startsWith("deferred") ? "row-fail" : (k === "ai_weights" ? "row-win" : "")}">
-          <td><strong>${v.label}</strong></td>
+          <td><strong>${DOMAIN_ZH[k] || v.label}</strong></td>
           <td class="num mono">${v.base_floor_pct.toFixed(1)}%</td>
           <td class="num mono">${v.final_steer_pct.toFixed(2)}%</td>
           <td class="num mono"><strong>${v.total_budget_pct.toFixed(2)}%</strong></td>
@@ -1842,10 +1905,10 @@
       `).join("");
 
       $("splitTestBox").innerHTML = `
-        <strong>拆钱包不变性实测（先聚合，后饱和）：</strong><br/>
-        1 个钱包（${fmt(body.ai_support_tao)} TAO）→ AI 预算 <strong>${st.single_ai_budget_pct.toFixed(4)}%</strong> ｜
-        拆为 <strong>${st.split_wallet_count}</strong> 个子钱包 → <strong>${st.split_ai_budget_pct.toFixed(4)}%</strong><br/>
-        最大预算偏差 <span class="tag t-brand">${st.max_abs_diff_pct.toFixed(6)}%</span> · 额外名额差 <span class="tag t-brand">${st.max_slot_diff}</span>
+        <strong>防拆钱包实测（先汇总再限幅）：</strong><br/>
+        1 个钱包（${fmt(body.ai_support_tao)} TAO）→ AI 预算 <strong>${st.single_ai_budget_pct.toFixed(2)}%</strong> ｜
+        拆为 <strong>${st.split_wallet_count}</strong> 个子钱包 → <strong>${st.split_ai_budget_pct.toFixed(2)}%</strong><br/>
+        最大预算偏差 <span class="tag t-brand">${st.max_abs_diff_pct.toFixed(2)}%</span> · 研究名额差 <span class="tag t-brand">${st.max_slot_diff}</span>
       `;
     }
 
@@ -1854,15 +1917,16 @@
       $("searchStatus").textContent = "正在跑完 12 步策略搜索与 3 组盲测复验...";
       const res = await fetch("/api/search", { method: "POST" });
       const data = await res.json();
-      $("searchStatus").textContent = `最优配方：${data.selected_strategy.transform} + ${data.selected_strategy.backend} (${fmt(data.selected_strategy.total_bytes)} B)`;
-      $("searchDisclosure").textContent = "在 12 组公开变换原语与压缩后端中自动筛选（解压速度红线 ≥ 80 MB/s），随后将胜出配方冻结并客观跑完三组盲测。";
+      const bestTf = TRANSFORM_ZH[data.selected_strategy.transform] || data.selected_strategy.transform;
+      $("searchStatus").textContent = `最优方案：${bestTf} + ${data.selected_strategy.backend}（${fmt(data.selected_strategy.total_bytes)} B）`;
+      $("searchDisclosure").textContent = "在 12 组公开数据变换与压缩后端中自动筛选（实用速度门槛 ≥ 80 MB/s），再在未见模型切片与软件包上客观复验。";
 
       renderParetoChart(data.search_trace, data.speed_gate_mb_s);
 
       $("searchTraceBody").innerHTML = data.search_trace.map((t) => `
         <tr style="--step:${t.step}" class="${t.is_new_best ? "row-win" : ""}">
           <td class="mono">#${t.step}</td>
-          <td class="mono">${t.transform}</td>
+          <td>${TRANSFORM_ZH[t.transform] || t.transform}</td>
           <td class="mono">${t.backend}</td>
           <td class="num mono">${fmt(t.total_bytes)}</td>
           <td class="num mono">${t.saving_vs_raw_pct.toFixed(2)}%</td>
@@ -1871,15 +1935,15 @@
         </tr>
       `).join("");
 
-      $("heldoutCards").innerHTML = data.heldout_verification.map((h) => {
+      $("heldoutCards").innerHTML = data.heldout_verification.map((h, idx) => {
         const ok = h.gain_over_bitx_pct > 0;
         return `<div class="transfer-item ${ok ? "" : "neg"}">
           <div class="transfer-top">
-            <span class="transfer-name">${h.split}</span>
+            <span class="transfer-name">${formatSplitTitle(h.split, idx)}</span>
             <span class="transfer-delta">${h.gain_over_bitx_pct > 0 ? "+" : ""}${h.gain_over_bitx_pct}%</span>
           </div>
           <div class="transfer-nums">
-            实测交付 <strong>${fmt(h.winner_bytes)} B</strong> vs 基线 <strong>${fmt(h.baseline_bitx_bytes)} B</strong> · 解压 ${h.decode_mb_s} MB/s · ${h.exact ? "SHA-256 精确还原" : "失败"}
+            实测交付 <strong>${fmt(h.winner_bytes)} B</strong> vs 基线 <strong>${fmt(h.baseline_bitx_bytes)} B</strong>（含 137 B 路由头）· 解压 ${h.decode_mb_s} MB/s · ${h.exact ? "逐字节无损" : "失败"}
           </div>
           <div class="transfer-verdict">${h.verdict}</div>
         </div>`;
@@ -1890,14 +1954,14 @@
         const ratio = (negItem.winner_bytes / Math.max(1, negItem.baseline_bitx_bytes)).toFixed(2);
         const basePct = Math.max(8, (negItem.baseline_bitx_bytes / negItem.winner_bytes) * 100);
         $("domainCompareBox").innerHTML = `
-          <div class="dc-title">为什么必须分科与元方法自适应？以 .whl 安装包为例（体积差 ${ratio}×）</div>
+          <div class="dc-title">为何不能一招打天下？以 .whl 软件包为例（含 137 B 路由头，体积差 ${ratio}×）</div>
           <div class="dc-row">
-            <span>容器感知差分（专科基线）</span>
+            <span>容器拆包增量（专科最优）</span>
             <div class="dc-track"><div class="dc-bar" style="width:${basePct.toFixed(1)}%;background:var(--brand)"></div></div>
             <span class="num mono" style="color:var(--brand);font-weight:700">${fmt(negItem.baseline_bitx_bytes)} B</span>
           </div>
           <div class="dc-row">
-            <span>AI 权重配方硬套 .whl</span>
+            <span>直接裸字节差分（未拆包）</span>
             <div class="dc-track"><div class="dc-bar" style="width:100%;background:var(--danger)"></div></div>
             <span class="num mono" style="color:var(--danger);font-weight:700">${fmt(negItem.winner_bytes)} B</span>
           </div>

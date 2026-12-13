@@ -13,15 +13,15 @@
   ],
   "animation_frames_checked": 1560,
   "poster_bytes": [
-    294325,
-    268445,
-    254392,
-    294872
+    271150,
+    240723,
+    271305,
+    245989
   ],
   "files": [
     {
       "file": "anim1_silo_caliper.mp4",
-      "bytes": 1483018,
+      "bytes": 1320628,
       "duration": "12.000000",
       "audio": null,
       "codec_name": "h264",
@@ -43,7 +43,7 @@
     },
     {
       "file": "anim2_tamper_m3.mp4",
-      "bytes": 1619418,
+      "bytes": 1414018,
       "duration": "14.000000",
       "audio": null,
       "codec_name": "h264",
@@ -65,7 +65,7 @@
     },
     {
       "file": "anim3_demand_pool.mp4",
-      "bytes": 1635559,
+      "bytes": 1382532,
       "duration": "13.000000",
       "audio": null,
       "codec_name": "h264",
@@ -87,7 +87,7 @@
     },
     {
       "file": "anim4_localnet_yuma.mp4",
-      "bytes": 1324331,
+      "bytes": 1036059,
       "duration": "13.000000",
       "audio": null,
       "codec_name": "h264",
@@ -109,7 +109,7 @@
     },
     {
       "file": "diffgolf_shenzhen_demo.mp4",
-      "bytes": 9320343,
+      "bytes": 8333438,
       "duration": "66.000000",
       "audio": "AAC",
       "codec_name": "h264",
@@ -131,11 +131,11 @@
     }
   ],
   "frames_checked": 1980,
-  "min_mean_luma": 203.9452165316358,
-  "min_std": 33.10626208036965,
+  "min_mean_luma": 204.17193383487654,
+  "min_std": 29.18966265611193,
   "wipe_frames": 100,
-  "max_wipe_mae": 0.5128,
-  "max_fraction_over_44": 0.001269,
+  "max_wipe_mae": 0.3905,
+  "max_fraction_over_44": 0.000522,
   "stills": [
     0,
     105,

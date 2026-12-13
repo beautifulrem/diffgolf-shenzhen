@@ -65,8 +65,8 @@ def intro(t):
     title(p)
     p.mark(100, 324, 142, 0.67 + 0.33 * go(t, 0, 1.2))
     p.text(298, 402 + 17 * (1 - go(t, 0, 1.1)), "Diffgolf", 165, INK, "a")
-    p.text(90, 604, "更新文件，能不能只传变化的部分？", 54, INK, "h")
-    p.text(90, 721, "无损增量压缩让接收端原样还原新版", 41, G, "h")
+    p.text(90, 604, "已有旧版，还要下载整个文件吗？", 54, INK, "h")
+    p.text(90, 721, "旧版加补丁，完整还原新版", 41, G, "h")
     document(p, 1222, 490, "list", INK, 1.12)
     p.text(1222, 729, "已有旧版", 39, INK, "h", "c")
     k = smooth(t, 0.45, 1.64)
@@ -90,13 +90,11 @@ def finale(t):
     p = Paper()
     p.mark(90, 67, 67)
     p.text(185, 105, "Diffgolf", 53, INK, "a")
-    p.text(1830, 105, "Bittensor 自适应子网    /    深圳", 32, SUB, "h", "r")
+    p.text(1830, 105, "Bittensor 无损增量压缩子网原型", 32, SUB, "h", "r")
     p.rule(90, 175, 1830, 175, RULE, 2)
     engine(p, 1460, 525, 280, 1.55 + smooth(t, 0, 5) * 1.14)
-    p.text(100, 362, "下一道题，来自行业需求", 74, INK, "h")
-    for j, copy in enumerate(
-        ("支持者用 TAO 引导出题方向", "开发者比赛，寻找跨行业通用的压缩方法", "本地链通过 Yuma 结算，结果可核对")
-    ):
+    p.text(100, 362, "你的更新能少传多少？", 74, INK, "h")
+    for j, copy in enumerate(("按文件结构选算法", "模拟用 TAO 调整下轮出题预算", "本地链已按验证结果结算")):
         k = go(t, 0.38 + j * 0.91, 1.23 + j * 0.91)
         if k:
             y = 511 + 105 * j
@@ -106,7 +104,7 @@ def finale(t):
     k = smooth(t, 3.34, 4.17)
     p.box(0, H - 158 * k, W, H, BLACK)
     if k > 0.89:
-        p.text(960, 1004, "我们公开现有纪录，邀请你用新数据来挑战", 53, PALE, "h", "c")
+        p.text(960, 1004, "带上同一文件的新旧两版，我们一起试测。", 53, PALE, "h", "c")
     return p.render()
 
 

@@ -1,6 +1,6 @@
 """Build the editable Chinese pitch, click-to-play films, PDF and nine HD proofs.
 
-Run after both media builders. Use --pdf for print export. All staging stays
+Run after both media builders. Use --no-pdf for PowerPoint only. All staging stays
 in a temporary directory. The PowerPoint and PDF share one slide layout.
 """
 
@@ -33,197 +33,211 @@ RUNTIME = Path(
     os.environ.get("DIFFGOLF_RUNTIME", Path.home() / ".cache/codex-runtimes/codex-primary-runtime/dependencies")
 )
 SKILLS = Path.home() / ".codex/plugins/cache/openai-primary-runtime/presentations"
-DURATIONS = (12, 25, 23, 23, 38, 17, 12, 12, 14)
-assert sum(DURATIONS) == 176
+DURATIONS = (12, 25, 23, 23, 38, 17)
+assert sum(DURATIONS) == 138
 FACT = "docs/FACTS.md §二."
 SINGLE = "docs/localnet_e2e_evidence.json"
 DUAL = "docs/localnet_dual_mech_evidence.json"
 
 
 def slides():
+    assert ev.ERROR == 1e-8
     pages = [
         {
             "title": "Diffgolf",
             "subtitle": "自适应市场的通用无损增量压缩子网",
-            "hook": "Bittensor 子网随行业需求调整考题",
-            "cues": ["车机和大模型更新时，设备已经有旧版。能不能只下载一个小补丁，就把新版一字不差地还原出来？"],
-            "sources": [FACT + "2、4。行业场景用于说明需求。"],
+            "hook": "只传差异，完整还原 · Bittensor 子网原型",
+            "cues": [
+                "设备上已经有旧版，为什么还要下载整个文件？Diffgolf 让开发者比赛，看谁能用更小的补丁，一字不差地还原新版。"
+            ],
+            "sources": [FACT + "2、3、4。三个行业是拟应用场景。子网原型已在本地链测试。"],
         },
         {
-            "title": "企业各测各的，压缩经验很难跨行业复用",
-            "subtitle": "Diffgolf 用同一套规则比较不同更新，找出既能少传字节、又能完整还原的办法",
+            "title": "车机和模型更新，能共用一套方法吗？",
+            "subtitle": "让开发者挑战公开基线，找出能按文件结构选算法的通用方案",
             "lines": [
                 (256, "SmolLM2 全文件实测", 18, "ink", 1),
-                (318, "原件 269.1 MB", 17.5, "sub", 0),
-                (376, "补丁 140.7 MB", 24, "green", 1),
-                (482, "比工业基线 BitX 再省", 17.5, "sub", 0),
-                (558, f"+{ev.GAIN:.2%}", 48, "green", 1),
-                (629, "100% 逐字节还原", 17.5, "ink", 1),
+                (318, f"新版 {ev.SIZES[0] / 1e6:.1f} MB", 17.5, "sub", 0),
+                (376, f"补丁 {ev.SIZES[2] / 1e6:.1f} MB", 24, "green", 1),
+                (482, "比 BitX 少传", 17.5, "sub", 0),
+                (558, f"{ev.GAIN:.2%}", 48, "green", 1),
+                (629, "还原后逐字节一致", 17.5, "ink", 1),
             ],
             "cues": [
-                "车载和物联网设备要更新固件，托管平台要分发模型，闭源大模型后训练还会产生许多版本。各家只测自己的文件，经验很难通用。",
-                "我们把不同文件放在一起比。用公开方法测小模型，补丁比 BitX 又小了百分之八点一。这就是下一轮的起点。",
+                "车机要更新固件，托管平台要分发模型，后训练还会产生许多版本。各家各测各的，结果很难比较。",
+                "用同一套规则测 SmolLM2 全文件，公开方法 ULP-ZigZag 比 BitX 少传了 12.39 MB。下一轮，开发者就要挑战这个成绩。",
             ],
             "sources": [
                 FACT
-                + "2。Apache-2.0 SmolLM2-135M Base 到 Instruct，BF16 全文件。原件 269,060,689 B，BitX 153,096,713 B，ULP ZigZag 140,702,329 B。",
-                "ULPack（arXiv:2610.14184）已研究该差分思路。这里是公开基线对比，三类行业为拟应用场景。",
+                + "2。Apache-2.0 SmolLM2-135M Base 到 Instruct，BF16 全文件。原件 269,060,689 B，BitX 153,096,713 B，ULP-ZigZag 140,702,329 B。",
+                "ULPack（arXiv:2610.14184）已研究该差分思路。8.10% 是两种公开基线的全文件差距，均使用 zstd -3。子网的工作是组织竞赛和验证。",
             ],
         },
         {
-            "title": "先锁定代码，再用新发布的版本盲测",
-            "subtitle": "验证者先用 SHA-256 比对文件指纹。还原完全一致，才比较补丁大小",
+            "title": "先锁定代码，等新版发布再盲测",
+            "subtitle": "验证者先核对还原结果，逐字节一致才比补丁大小",
             "lines": [
-                (260, "篡改 1 bit", 21, "ink", 1),
-                (348, "0.00%", 46, "red", 1),
-                (416, "指纹不符，得分归零", 17.5, "sub", 0),
-                (512, "照抄原纪录", 21, "ink", 1),
+                (260, "只改一个比特", 21, "ink", 1),
+                (348, "0%", 46, "red", 1),
+                (416, "指纹不符，验收失败", 17.5, "sub", 0),
+                (512, "照搬旧方案", 21, "ink", 1),
                 (587, "0%", 43, "ink", 1),
                 (648, "没有新增奖励", 17.5, "sub", 0),
             ],
             "cues": [
-                "先锁住代码，再等新版本发布，这样谁也不能看题改答案。看放大镜，长度没变，只翻转了一位，指纹就对不上了。",
-                "复制旧方案也没奖励。若两轮都比原纪录少传八百五十字节，新人的单科建议份额就接近一半。",
-            ],
-            "sources": [
-                FACT + "2、4。M3 手算按 1 − (89,150 / 90,000)⁶⁴ 得 45.5189%，属于科内建议份额。",
-                DUAL + "，verification_log 中机制 1 的 UID 4。两个 SHA-256 指纹均已用本地切片复算。",
-            ],
-        },
-        {
-            "title": "行业支持者质押 TAO，影响下一轮出题",
-            "subtitle": "质押支持模型压缩，模型题占比就会上升，提交算法的矿工也更有动力改进模型压缩",
-            "lines": [
-                (250, "单个领域的专项上限", 17.5, "sub", 0),
-                (321, "20 个百分点", 27, "ochre", 1),
-                (407, "同一笔质押", 18, "ink", 1),
-                (453, "拆成 100 个钱包", 18, "ink", 1),
-                (540, f"{ev.DRIFT:.4%}", 39, "green", 1),
-                (613, "出题占比偏差", 17.5, "sub", 0),
-            ],
-            "cues": [
-                "TAO 是网络里的代币。假设企业质押一万枚，支持模型更新。绿色的模型题从一成开始，每轮最多增加五个百分点，两轮后达到两成。",
-                "专项合计最多占三成，通用基础至少保留七成。同一个方向先合计质押，所以拆成一百个钱包也没有额外好处。",
+                "提交算法的开发者叫矿工。代码锁定后，矿工就不能看题改答案。看放大镜，文件长度没变，只翻转了一位，指纹就对不上了。",
+                "挑战者要连续两轮破纪录。两轮各少传 850 字节，算出的单项建议份额是 45.52%。实际奖励还要看链上结算。",
             ],
             "sources": [
                 FACT
-                + "3、4。模拟签名偏好与质押快照，无真实钱包质押。质押本身不自动产生投票权。每格示意 5 个百分点，不代表实际题目数。",
-                "模型类基础占 10%，单域专项最多增加 20 个百分点。半饱和点 10,000 TAO 对应总占比 20%。",
+                + "4。M3 示例中，两轮原纪录均为 90,000 B，挑战者均为 89,150 B。按 1 − (89,150 / 90,000)⁶⁴ 得单项建议份额 45.5189%。",
+                DUAL
+                + " 的 verification_log，机制 1、UID 4。用 524,687 B 的 SmolLM2 第 0 层切片复算 SHA-256。画面只展示两条指纹的前 8 位。",
             ],
         },
         {
-            "title": "两次本地链实测，各有 30 笔交易成功",
-            "subtitle": "UID 是链上编号。Yuma 按验证结果分配奖励，矿工收到的代币叫 Alpha",
+            "title": "TAO 如何影响下一轮出题？",
+            "subtitle": "模拟中，支持者质押 TAO 并选定方向。预算占比每轮最多调整 5 个百分点",
             "lines": [
-                (242, "BF16 单项结算", 19, "ink", 1),
-                (310, f"{ev.INCENTIVES[3]:.1f}%", 43, "green", 1),
-                (377, "UID 3 的 ULP 激励份额", 16, "sub", 0),
-                (425, "UID 2 的 BitX 获 3.6%", 16, "sub", 0),
-                (468, "篡改者和 Owner 均为 0%", 16, "sub", 0),
-                (555, "离线 MVP 复验", 19, "ink", 1),
-                (610, "改 1 bit，再拆分钱包", 17, "sub", 0),
+                (250, "单个方向最多追加", 17.5, "sub", 0),
+                (321, "20 个百分点", 27, "ochre", 1),
+                (407, "同一笔质押", 18, "ink", 1),
+                (453, "拆成 100 个钱包", 18, "ink", 1),
+                (540, f"仍是 {ev.allocation(100):.0%}", 39, "green", 1),
+                (613, "模型预算占比", 17.5, "sub", 0),
             ],
             "cues": [
-                "只比模型，三号拿到九成六。分开比，二号赢软件，三号赢模型。二号在模型项也得分，合计拿到百分之九十点三六。",
-                "切到离线网页，选 SmolLM2，点“立即压缩并双节点验收”。看篡改者得零。切到方向调节，把同一笔资金拆成一百个钱包，题目占比没变。",
+                "假设企业质押一万枚 TAO，选定模型压缩方向。模型题原有一成基础预算，专项再加一成。第一轮到 15%，第二轮才到 20%。",
+                "同一方向先合计质押，所以拆成一百个钱包也不多拿。行业需求影响下一轮研究方向，验证结果决定谁拿奖励。",
             ],
             "sources": [
-                SINGLE
-                + "，v502，NetUID 2，30 笔成功，区块 #249。两机制用同一 BF16 题和同一权重。UID 3 为 96.4157%，UID 2 为 3.5828%，UID 4 与 UID 0 均为零。",
-                DUAL
-                + "，同版本、同网号的独立运行，另 30 笔成功，区块 #252。Mech 0 软件包 90%，Mech 1 模型 10%。矿工 Alpha 实收 UID 2 为 90.36%，UID 3 为 9.64%。排除验证者分红，最大误差 0.00000001 个百分点，四位小数显示 0.0000%。",
-                "两次均为 Localnet 固定样例，关闭提交揭示延迟和权重限频。网页只做离线复算。",
+                FACT
+                + "3、4。模拟签名偏好与质押快照，无真实钱包质押。质押本身不自动产生链上投票权。每格代表预算的 5%。",
+                "基础探索至少 70%，行业专项合计最多 30%，单个方向最多追加 20 个百分点。半饱和点 10,000 TAO 时，模型预算为基础 10% 加专项 10%。",
+                "离线 MVP 关闭步长限制时直接显示目标 20%。动画展示逐轮调整。第 5 页的双机制实验单独给模型专项分配 10%。",
             ],
         },
         {
-            "title": "下一步，邀请企业用真实更新包试测",
-            "subtitle": "先在公开样本上比算法，再用企业自己的更新验证节省了多少传输费用",
-            "plan": [
-                ["开源公测", "公开代码和样本，让开发者挑战现有纪录。"],
-                ["企业试点", "用实际单价核算节省额，试行按节省额分成。"],
-                ["主网计划", "验证成本与收益后，再评估双机制上线。"],
+            "title": "本地链实测，软件包和模型各有赢家",
+            "subtitle": "两次独立测试，Yuma 按验证结果分配奖励。篡改者两次都得零",
+            "lines": [
+                (242, "只比模型切片", 19, "ink", 1),
+                (310, f"{ev.INCENTIVES[3]:.1f}%", 43, "green", 1),
+                (377, "矿工乙（ULP）的激励份额", 16, "sub", 0),
+                (425, f"矿工甲（BitX）占 {ev.INCENTIVES[2]:.1f}%", 16, "sub", 0),
+                (468, "篡改者得 0%", 16, "red", 1),
+                (555, "现场离线复验", 19, "ink", 1),
+                (610, "看篡改被拒，再试拆分钱包", 17, "sub", 0),
             ],
-            "close": "有一对新旧文件，就可以先测出补丁能缩到多小。",
             "cues": [
-                "我们想和车企、模型托管平台或后训练团队一起试测。只需要一对新旧文件，就能先验证压缩效果，再按真实流量单价算账。试点分成和主网上线都还在计划中。"
+                "只比模型，乙拿到九成六。分开比，甲赢软件包，乙赢模型。甲也分到部分模型奖励，合计拿到九成多。篡改者两次都没拿到奖励。",
+                "切到离线 MVP，选 SmolLM2 训练切片，运行双节点验收。指出篡改一位后指纹不符。再把同一笔质押拆成一百个钱包，模型预算目标仍是 20%。",
+            ],
+            "sources": [
+                "两次均为 Subtensor Localnet v502，NetUID 2。固定样例，关闭提交揭示延迟和权重限频。网页仅离线复算，按算法和角色对照，编号各自独立。",
+                SINGLE
+                + "，30 笔交易全部成功，区块 #249。两机制用同一 BF16 切片和相同权重。单项激励份额为矿工乙（ULP，UID 3）96.4157%，矿工甲（BitX，UID 2）3.5828%。",
+                DUAL
+                + "，另 30 笔交易全部成功，区块 #252。基础预算 90% 全给软件包（Mech 0），专项预算 10% 全给模型（Mech 1）。第 4 页的模拟另含 10% 模型基础预算。",
+                "双项实收按每名矿工的 Alpha 合计，不含验证者分红。UID 2 占 90.36%，UID 3 占 9.64%。两次实测中，篡改者 UID 4 和 Owner UID 0 均收到 0 Alpha。",
+                f"miner_emission_reconciliation 按链上分配及提交权重复算，实收与预期相符。最大对账偏差 {ev.ERROR:.8f} 个百分点（1e-8 pp）。",
+            ],
+        },
+        {
+            "title": "邀请企业用真实更新包试测",
+            "subtitle": "先测能少传多少，再按下载量和流量单价算能省多少钱",
+            "plan": [
+                ["开源公测", "公开样本和代码，邀请开发者挑战纪录。"],
+                ["企业试点", "按实际单价核算，拟按净节省额分成。"],
+                ["主网评估", "先看收益能否覆盖运行成本。"],
+            ],
+            "close": "带上同一文件的新旧两版，我们一起试测。",
+            "cues": [
+                "我们想和车企、模型托管平台或后训练团队一起试测。给我们同一文件的两个版本，就能先测出能少传多少，再用你们的下载量和实际单价算账。谢谢！"
             ],
             "sources": [FACT + "1、3 及 §三。尚无签约客户或商业回款，尚未在公开主网或测试网注册子网。"],
         },
         {
-            "title": "小软件包能省下多少带宽费？",
-            "subtitle": "累计实测 1,641 对更新。以下只看后两季的 1,146 对，接收端已有旧件和解码器",
+            "title": "小软件包还能省多少钱？",
+            "subtitle": "累计实测 1,641 对更新。下表取后两季 1,146 对，设备已有旧版和解码器",
             "table": [
-                ["传输方式", "总字节数"],
-                ["直接传送新版", "190,167,996 B"],
-                ["使用公开专用工具", "37,300,528 B"],
+                ["传输方式", "传输总量"],
+                ["下载完整新版", "190.17 MB"],
+                ["使用公开工具", "37.30 MB"],
             ],
             "widths": [409, 320],
             "highlight": [
-                "公开工具带来的降幅",
+                "公开工具少传",
                 "80.39%",
-                "对比直接下载完整新版",
-                "若再省 3%，千台设备各下载全部样本，按每 GB 0.03 美元计仅省 0.0336 美元。",
+                "相比下载完整新版",
+                "按云端每 GB 0.03 美元算，千台设备各下载整套更新，再省 3% 只值约 3.36 美分。",
                 "green",
             ],
             "cues": [
-                "已有工具就能让软件包少传八成。即使再省百分之三，按云端单价算，千台设备也只省几美分。这就是我们想试测大模型的原因。"
+                "公开工具已经省掉八成流量。按这个云端单价，进一步压缩的收益很小。换到蜂窝网络或大模型分发，要按各自的流量和单价重算。"
             ],
             "sources": [
                 FACT
-                + "1。968 对 wheel 与 673 对 deb。两季样本使用 Google Archive Patcher 加 zstd、debdelta 及原件回退，80.39% 来自这些现成工具。云端费用为假设情景。"
+                + "1。累计 968 对 wheel 与 673 对 deb。后两季采用 Google Archive Patcher 加 zstd、debdelta 及原件回退，传输量从 190,167,996 B 降至 37,300,528 B。",
+                "云端假设按十进制 GB 计价。37,300,528 B × 3% × 1,000 ÷ 10⁹ × 0.03 美元约为 0.0336 美元，即 3.36 美分。",
             ],
         },
         {
-            "title": "同题比较能挡住哪些刷分手法？",
-            "subtitle": "模拟中，原冠军的成绩随题目波动 3%。如果两人答的题不同，靠运气也能分走奖励",
-            "table": [["其他模拟攻击", "攻击者获得的份额"], ["256 份同源试探", "40.62%"], ["4 份互补变体", "63.93%"]],
+            "title": "逐题比较，能防刷分吗？",
+            "subtitle": "模拟中，冠军成绩随题波动 3%。256 份随机提交能分走多少奖励？",
+            "table": [["另两组模拟", "刷分者份额"], ["256 份有共同波动", "40.62%"], ["4 份优劣互补", "63.93%"]],
             "widths": [364, 365],
             "highlight": [
-                "同题比较后随机试探的份额",
-                "0.00%",
-                "原先为 50.74% 至 65.74%",
-                "同题比较能排除题目难度的影响，仍需检查相似代码和互补变体。",
+                "逐题比较后，随机提交所得",
+                "0%",
+                "原为 50.74% 至 65.74%",
+                "这组模拟中，随机提交没分到奖励。另两种风险仍需单独检验。",
                 "green",
             ],
             "cues": [
-                "冠军成绩有波动时，同题比较可以把噪声收益降到零。左边是另外两种模拟攻击，仍然能拿走奖励，后续还要查代码和变体。"
+                "让挑战者和冠军答同一道题，就能排除题目难度的影响。左边两组另外测试了共同波动和优劣互补，不能从右边的结果推断它们也会得零。"
             ],
             "sources": [
                 FACT
-                + "4。冠军逐题波动 3% 时，未配对的噪声收益为 50.74% 至 65.74%。另两组独立模拟结果为 40.62% 和 63.93%。"
+                + "4。冠军逐题波动 3% 时，256 份随机提交未配对得 50.74% 至 65.74%，逐题配对后得 0%。另两组独立实验中，256 份共因试探得 40.62%，4 份负相关互补变体得 63.93%。"
             ],
         },
         {
-            "title": "模型和软件包各自适合什么压缩方法？",
-            "subtitle": "把同一套压缩方法用在两份未见过的模型数据上，再单独比较两种软件包压缩方法",
-            "table": [["模型切片", "比 BitX 再省"], ["SmolLM2 第 15 层", "8.09%"], ["Pythia-14m 检查点", "7.93%"]],
+            "title": "为什么要按文件结构选算法？",
+            "subtitle": "同一方法在两份未见过的模型切片上都比 BitX 省。软件包另测两种方法",
+            "table": [["模型切片", "比 BitX 少传"], ["SmolLM2 第 15 层", "8.09%"], ["Pythia-14m", "7.93%"]],
             "widths": [452, 277],
             "highlight": [
-                "软件包按内部结构对齐后",
+                "按结构对齐的软件包补丁",
                 "1,664 B",
-                "直接差分需要 7,891 B",
-                "通用元方法要能识别文件结构，再为这次更新选择合适的压缩算法。",
+                "直接差分为 7,891 B",
+                "这次更新先对齐包内文件，补丁就小了 6,227 字节。两种补丁均不计协议头。",
                 "green",
             ],
             "cues": [
-                "同一套配方在两种模型上都有效。换到软件包，先按内部结构对齐就能少传六千多字节。这正是跨行业竞赛要寻找的能力。谢谢。"
+                "模型切片可以用同一套配方。换到软件包，我们单独比较了直接差分和按结构对齐。通用的是选择算法的能力。"
             ],
             "sources": [
                 FACT
-                + "2。第 9 步配方为 ulp_zigzag_bp 加 zlib-6。两个百分比均为切片结果。原创 MIT 软件包的两种补丁大小均不含 137 B 协议头。"
+                + "2。第 9 步固定配方为 ulp_zigzag_bp 加 zlib-6。SmolLM2 第 15 层未见切片省 8.09%，Pythia-14m F16 切片省 7.93%。另测的 SmolLM2 第 0 层训练切片省 5.07%，全文件省 8.10%。",
+                "原创 MIT 软件包独立比较 zip_aligned_delta 与直接差分。两处字节数仅计补丁载荷，均不含离线 MVP 计入的 137 B 协议头。",
             ],
         },
     ]
     start = 0
-    for i, (page, duration) in enumerate(zip(pages, DURATIONS, strict=True)):
+    for i, (page, duration) in enumerate(zip(pages[:6], DURATIONS, strict=True)):
         end = start + duration
         timing = f"{start // 60}:{start % 60:02d}–{end // 60}:{end % 60:02d}"
         if i in range(1, 5):
             timing += f"  点击左侧播放 {film.LENGTHS[i - 1]} 秒动画，边播边讲。"
         if i == 4:
-            timing += " 留约 20 秒切到离线 MVP 并返回。"
+            timing += " 留约 20 秒切到离线 MVP 并返回。若时间充裕，可多留 38 秒复验。"
+        if i == 5:
+            timing += " 主讲到此结束。第 7 至 9 页留作答疑。"
         page["cues"].insert(0, timing)
         start = end
+    for page in pages[6:]:
+        page["cues"].insert(0, "备用页，按评委提问选讲。")
     return pages
 
 
@@ -298,7 +312,7 @@ def embed(work):
         video = film.path(i)
         props.set("name", video.stem)
         props.set(
-            "descr", ("三个行业与模型压缩实测", "盲测验收和破纪录分红", "模型题占比调整模拟", "两次本地链结算实测")[i]
+            "descr", ("三类更新与公开基线实测", "盲测验收与单项建议份额", "模型题预算调节模拟", "两次本地链结算实测")[i]
         )
         # CT_NonVisualDrawingProps requires the click before the extension list.
         props.insert(0, ET.Element(tag("a:hlinkClick"), action="ppaction://media", nsmap={"a": NS["a"]}))
@@ -413,15 +427,21 @@ def export_pdf(work, previews, env, pages):
             assert im.size == (1920, 1080) and im.getpixel((3, 3))[:3] == (246, 244, 239)
         shutil.copyfile(png, previews / f"slide-{i}.png")
     extracted = subprocess.check_output(["pdftotext", "-layout", pdf, "-"]).decode().split("\f")
+    assert len(extracted) == len(pages) + 1
     for i, page in enumerate(pages):
         lines = [
             page["title"],
             page["subtitle"],
+            page.get("hook", ""),
             *[line[1] for line in page.get("lines", [])],
+            *chain.from_iterable(page.get("plan", [])),
+            page.get("close", ""),
             *chain.from_iterable(page.get("table", [])),
+            *page.get("highlight", [])[:-1],
         ]
+        text = "".join(extracted[i].split())
         for line in lines:
-            assert "".join(line.split()) in "".join(extracted[i].split()), (i + 1, line, extracted[i])
+            assert "".join(line.split()) in text, (i + 1, line, extracted[i])
     doc = ET.fromstring(subprocess.check_output(["pdftotext", "-bbox-layout", pdf, "-"]))
     count = 0
     for i, page in enumerate(doc.findall(".//{*}page"), 1):
@@ -476,7 +496,7 @@ def build(work, previews):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pdf", action="store_true")
+    parser.add_argument("--pdf", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--previews", type=Path, default=film.VERIFY)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="diffgolf-deck-") as tmp:

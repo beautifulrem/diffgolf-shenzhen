@@ -186,11 +186,11 @@ def make_fig1_smollm2_bars() -> None:
     ax.set_facecolor(BG)
 
     labels = [
-        "原始权重\nRaw (BF16)",
-        "通用压缩\nzstd -3",
-        "单文件优化\nbp_full (ZipNN 类)",
-        "异或差分基线\nbitx_xor_bp",
-        "有序整数差分\nulp_zigzag_bp",
+        "原始权重\n(BF16)",
+        "通用压缩\n(zstd)",
+        "单文件转置\n(ZipNN 类)",
+        "异或差分\n(工业基线)",
+        "有序整数差分\n(ULPack 谱系)",
     ]
     vals = [269.06, 210.44, 192.23, 153.10, 140.70]
     colors = ["#DFDCD3", "#C2BEB4", "#969288", "#3A3E46", BRAND]
@@ -202,7 +202,7 @@ def make_fig1_smollm2_bars() -> None:
     ax.set_ylim(0, 318)
     ax.set_xlim(-0.52, 4.58)
     ax.set_title(
-        "SmolLM2-135M（基模 → 指令微调版）全文件逐字节无损实测（Apache-2.0 · 269.06 MB）",
+        "SmolLM2-135M 模型更新（基模 → 微调版，269 MB）无损补丁体积对比",
         fontsize=8.5,
         color=INK_SEC,
         pad=10,
@@ -225,7 +225,7 @@ def make_fig1_smollm2_bars() -> None:
 
     for idx, (b, v) in enumerate(zip(bars, vals, strict=True)):
         is_hero = idx == len(bars) - 1
-        val_txt = f"{v:.2f} MB" if idx >= 3 else f"{v:.1f} MB"
+        val_txt = f"{v:.1f} MB"
         ax.text(
             b.get_x() + b.get_width() / 2,
             v + 5.0,
@@ -263,7 +263,7 @@ def make_fig1_smollm2_bars() -> None:
     ax.text(
         x_accent + 0.10,
         290.0,
-        "相比异或差分减少 8.10%",
+        "相比异或差分减少 8.1%",
         ha="left",
         va="top",
         fontsize=8.8,
@@ -273,7 +273,7 @@ def make_fig1_smollm2_bars() -> None:
     ax.text(
         x_accent + 0.10,
         265.0,
-        "少传 12.39 MB · 单核解码 289.5 MB/s",
+        "少传 12.4 MB · 单核解码约 290 MB/s",
         ha="left",
         va="top",
         fontsize=7.7,
@@ -282,7 +282,7 @@ def make_fig1_smollm2_bars() -> None:
     ax.text(
         x_accent + 0.10,
         243.0,
-        "自含解码器额外占比约 0.15%（估算）",
+        "附带解码器仅增约 0.15%（估算）",
         ha="left",
         va="top",
         fontsize=7.4,
@@ -315,7 +315,7 @@ def make_fig2_two_panel_curves() -> None:
 
     # Direct labeling (no rounded box)
     ax1.annotate(
-        "S = K (10k TAO) → 20.0%\n拆 100 钱包偏差 = 0.0000%",
+        "质押 10k TAO → 目标占比 20%\n拆 100 个钱包偏差为 0",
         xy=(1.0, 20.0),
         xytext=(1.75, 13.8),
         fontsize=7.3,
@@ -354,7 +354,7 @@ def make_fig2_two_panel_curves() -> None:
 
     # Direct labeling (no rounded box)
     ax2.annotate(
-        f"经典算例：d = {d_ex:.2f}% → 45.52%",
+        f"示例：净省 {d_ex:.2f}% → 获 45.52% 权重",
         xy=(d_ex, sh_ex),
         xytext=(1.75, 42.0),
         fontsize=7.6,
@@ -441,10 +441,10 @@ def make_fig3_architecture_light() -> None:
 
     top_boxes = [
         (3.1, 37.3, 16.0, 17.6, "① 质押汇总定题", "读确认块历史质押\n先汇总再设上限\n拆钱包偏差为 0", BG, RULE_STRONG),
-        (22.55, 37.3, 16.0, 17.6, "② 代码封存与抽题", "代码锁死再抽新版\n每科 24 组独立家族\n题不足延后不凑数", BG, RULE_STRONG),
+        (22.55, 37.3, 16.0, 17.6, "② 代码封存与抽题", "代码锁死再抽新版\n每科 24 个独立项目\n题不足延后不凑数", BG, RULE_STRONG),
         (42.0, 37.3, 16.0, 17.6, "③ 离线开源提交", "人类或 AI 交代码\n本地预检后上链\n无需常驻在线服务", BG, RULE_STRONG),
         (61.45, 37.3, 16.0, 17.6, "④ 隔离沙盒解码", "多验证者独立解码\n100% SHA-256 核验\n改 1 bit 即归零", BRAND_BG, BRAND),
-        (80.9, 37.3, 16.0, 17.6, "⑤ 边际权重计算", "准入门槛与两轮取小\n指数衰减 (b'/b)⁶⁴\n输出 u16 建议权重", BRAND_BG, BRAND),
+        (80.9, 37.3, 16.0, 17.6, "⑤ 边际权重计算", "准入门槛与两轮取小\n指数衰减 (b'/b)⁶⁴\n输出建议分配权重", BRAND_BG, BRAND),
     ]
     for x, y, w, h, title, body, fc, ec in top_boxes:
         box = FancyBboxPatch(
@@ -496,7 +496,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         14.8,
         27.8,
-        "Bittensor Subtensor v502 链上结算层",
+        "Bittensor 链上结算层（Subtensor）",
         fontsize=8.1,
         fontweight=W_BOLD,
         color=BRAND,
@@ -522,8 +522,8 @@ def make_fig3_architecture_light() -> None:
             13.3,
             28.7,
             11.8,
-            "⑧ 空缺预算回拨机制 0",
-            "无赢家或题源不足按 7,200 块退回基础盘\n避开打入 Owner 触发 MinerBurned 门控",
+            "⑧ 空缺预算回拨基础盘",
+            "无赢家或新题不足时按日退回基础盘\n避开落入 Owner 销毁惩罚区间",
             BG,
             BRAND,
         ),
@@ -533,7 +533,7 @@ def make_fig3_architecture_light() -> None:
             28.7,
             11.8,
             "⑦ Yuma3 双机制并行结算",
-            "Mech 0 (≥70% 基础) / Mech 1 (≤30% 专项)\n独立计分汇总发放子网 Alpha 奖励",
+            "基础轨道 (≥70%) / 专项轨道 (≤30%)\n独立计分汇总发放子网 Alpha 奖励",
             BG,
             BRAND,
         ),
@@ -542,8 +542,8 @@ def make_fig3_architecture_light() -> None:
             13.3,
             28.7,
             11.8,
-            "⑥ 加密提交权重 (生产规划 CRv4)",
-            "生产网启用时间锁加密延迟公开权重\n本地链实验中关闭限频与加密以测结算",
+            "⑥ 时间锁加密提交权重（CRv4）",
+            "延迟公开验证者打分，遏制后手抄票\n（生产网启用；本地链设置见表 3 注）",
             BG,
             INK_SEC,
         ),
@@ -604,7 +604,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         7.5,
-        "官方 Subtensor Localnet v502（NetUID 2）两组 30 笔本地链实验结果",
+        "官方 Bittensor 本地链端到端结算验证（两组共 60 笔链上交易全通过）",
         fontsize=7.25,
         fontweight=W_BOLD,
         color="#38C19A",
@@ -614,7 +614,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         96.8,
         7.5,
-        "最大对账偏差 0.00000001 个百分点",
+        r"理论与链上对账误差 $\leq 10^{-8}$ pp",
         fontsize=6.7,
         fontweight=W_BOLD,
         color="#F2F0EA",
@@ -625,7 +625,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         3.8,
-        "● 实验① 双机制同一 BF16 样例：UID 3 (ULP) 96.42% (3.953 α) · UID 2 (BitX) 3.58% (0.147 α) · 改 1 bit 与 Owner 为 0.000 α",
+        "● 实验① 同赛道结算（AI 权重）：有序整数方案 96.4% · 异或方案 3.6% · 篡改 1 比特与 Owner 均为 0",
         fontsize=6.15,
         color="#D6D3CB",
         va="center",
@@ -634,7 +634,7 @@ def make_fig3_architecture_light() -> None:
     ax.text(
         3.2,
         0.5,
-        "● 实验② 异质双机制 (Mech 0 .whl 约 90% → UID 2；Mech 1 BF16 约 10% → UID 3 96.4% / UID 2 3.6%)：总 Alpha 对账 90.36% / 9.64%",
+        "● 实验② 双赛道并行（软件包 90% + AI 权重 10%）：跨轨道实收汇总 90.36% / 9.64%，与配额完全吻合",
         fontsize=6.05,
         color="#F2F0EA",
         va="center",

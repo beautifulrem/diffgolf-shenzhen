@@ -77,7 +77,7 @@ def preflight():
         ("h", "开源基线"),
         ("a", "Diffgolf"),
         ("m", "αΣ≤Δ"),
-        ("b", "0.00%"),
+        ("b", "0%"),
     ):
         for c in chars:
             validate(face, c)
@@ -246,15 +246,15 @@ class Paper:
 
 
 TRANSITION = 10
-VERIFY = Path("/tmp/trackb_verify")
+VERIFY = Path(tempfile.gettempdir()) / "trackb_verify"
 
 
 def head(p, i, title, detail, caption):
     if p.poster:
         heading, note, summary = {
-            2: ("两轮都打破原纪录", "M3 分红算例", "这是单科建议份额，实际奖励由链上结算"),
-            3: ("模型更新题占比", "TAO 质押模拟", "从 10% 开始，下一轮升到 15%，再下一轮升到 20%"),
-            4: ("双机制结算", LOCAL, "两项分别评分，按矿工合计奖励，不含验证者分红"),
+            2: ("两轮都破纪录", "单项分配示例", "两轮都比原纪录少传 850 字节"),
+            3: ("模型题预算占比", "TAO 质押模拟", "模型题预算占比从 10% 升到 15%，再到 20%"),
+            4: ("两项分开比", LOCAL, "每位矿工的两项奖励相加，再算占比"),
         }[i]
         p.text(82, 111, heading, 65, INK, "h")
         p.text(1838, 111, note, 43, G, "h", "r")
@@ -382,7 +382,7 @@ def engine(p, x, y, r, t):
 def industries(p, t):
     # Initially separate artboards. A moving node traverses each continuous track.
     for j, (draw, txt) in enumerate(
-        zip((car, cloud, branch), ("车载 OTA / 物联网", "模型托管平台", "闭源大模型后训练"), strict=True)
+        zip((car, cloud, branch), ("车机与物联网更新", "模型托管平台", "闭源大模型后训练"), strict=True)
     ):
         x = 244 + j * 369
         y = 514 + 45 * (1 - go(t, 0.12 * j, 0.82 + 0.12 * j))
@@ -414,19 +414,19 @@ def industries(p, t):
     if k > 0.01:
         engine(p, 1564, 541, 181 * (0.59 + 0.41 * k), smooth(t, 1.62, 4.9) * 1.55)
     if t > 2.2:
-        p.text(1564, 805 + 25 * (1 - go(t, 2.2, 2.75)), "通用无损压缩元方法", 48, G, "h", "c", 525)
+        p.text(1564, 805 + 25 * (1 - go(t, 2.2, 2.75)), "按文件结构选算法", 48, G, "h", "c", 525)
     elif t < 1.62:
-        p.text(1510, 488, "各自优化", 64, SUB, "h", "c")
-        p.text(1510, 590, "经验难跨行业复用", 42, SUB, "c", "c")
+        p.text(1510, 488, "各自测试", 64, SUB, "h", "c")
+        p.text(1510, 590, "结果很难比较", 42, SUB, "c", "c")
 
 
 def silos(p, t):
     head(
         p,
         1,
-        "不同的更新，能用同一种方法压缩吗？",
+        "不同文件，怎么选压缩算法？",
         "无损增量压缩",
-        "车企和模型平台各测各的，经验很难通用" if t < 2.28 else "把更新放在一起测，找出能跨行业复用的压缩方法",
+        "各测各的，结果难比" if t < 2.28 else "用同一套规则比补丁大小",
     )
     industries(p, t)
 
@@ -436,21 +436,20 @@ def measure(p, t):
         p,
         1,
         "SmolLM2 全文件实测",
-        "Apache-2.0    /    SmolLM2-135M    /    BF16",
-        "接收端已有旧版，只需下载补丁" if t < 8.9 else "用旧版和补丁还原新版，每一个字节都相同",
+        "公开方法对比",
+        "已有旧版，只下载补丁" if t < 8.9 else f"比 BitX 少传 {(ev.SIZES[1] - ev.SIZES[2]) / 1e6:.2f} MB",
     )
     start, span = 394, 1275
     lengths = [span * n / ev.SIZES[0] for n in ev.SIZES]
     x = start + mix(lengths[0], lengths[1], smooth(t, 6.27, 7.68)) + (lengths[2] - lengths[1]) * smooth(t, 8, 9.26)
     p.ruler(start, 354, span, 100, SUB)
     for j, (label, n, at) in enumerate(
-        zip(("新版原件", "工业基线 BitX", "ULP + ZigZag"), ev.SIZES, (5.4, 6.27, 8.0), strict=True)
+        zip(("完整新版", "BitX 补丁", "ULP-ZigZag"), ev.SIZES, (5.4, 6.27, 8.0), strict=True)
     ):
         y = 460 + j * 138
         if t < at:
             continue
         p.text(82, y, label, 39, INK if j < 2 else G, "h", limit=304)
-        start + lengths[j]
         k = go(t, at, at + 0.68)
         c = (RULE, SUB, G)[j]
         p.box(start, y - 42, start + lengths[j] * k, y + 42, c)
@@ -466,11 +465,11 @@ def measure(p, t):
     p.line([(x + 6, 390), (x + 6, 798), (x - 20, 798)], G, 6)
     if t >= 8.93:
         q = go(t, 8.93, 9.76)
-        p.text(1482, 674, "比 BitX 再省", 37, SUB, "h", "c")
-        p.text(1482, 764 + (1 - q) * 25, f"+{ev.GAIN:.2%}", 92, G, "b", "c")
+        p.text(1482, 674, "比 BitX 少传", 37, SUB, "h", "c")
+        p.text(1482, 764 + (1 - q) * 25, f"{ev.GAIN:.2%}", 92, G, "b", "c")
     if t > 9.46:
         p.check(416, 863, G, 21)
-        p.text(470, 862, "SHA-256 校验通过，100% 逐字节一致", 37, G, "h")
+        p.text(470, 862, "还原后逐字节一致", 37, G, "h")
 
 
 def document(p, x, y, mode="code", c=INK, scale=1):
@@ -496,10 +495,10 @@ def document(p, x, y, mode="code", c=INK, scale=1):
 
 
 def draw_test(p, t):
-    head(p, 2, "先封代码，再从未来发布的版本里抽题", "盲测规则", "提交算法的开发者叫矿工，代码提交后就锁定")
+    head(p, 2, "先锁定代码，等新版发布再盲测", "盲测规则", "矿工交完代码再抽题")
     document(p, 359, 539)
     lock(p, 453, 606, 1.92, G, 18 * (1 - go(t, 0.35, 0.83)))
-    p.text(388, 777, "先封代码", 51, INK, "h", "c")
+    p.text(388, 777, "锁定代码", 51, INK, "h", "c")
     k = smooth(t, 0.53, 1.65)
     p.ruler(605, 560, 665, 55, RULE)
     arrow(p, 605, 517, 605 + 665 * k, G, 7)
@@ -512,7 +511,7 @@ def draw_test(p, t):
             "draw" if not j else "list",
             G if not j else RULE,
         )
-    p.text(1520, 777, "未来抽题", 51, G, "h", "c")
+    p.text(1520, 777, "抽题盲测", 51, G, "h", "c")
 
 
 def tamper(p, t):
@@ -521,13 +520,13 @@ def tamper(p, t):
         p,
         2,
         "文件一样长，内容也一样吗？",
-        "SmolLM2 切片    /    BF16",
-        "先查长度，再比对文件的数字指纹" if t < 1.7 else "哪怕只改 1 bit，指纹也不同，得分归零",
+        "SmolLM2 切片",
+        "先查长度，再比文件指纹" if t < 1.7 else "只改一位，得分归零",
     )
-    p.text(86, 392, "解压长度", 42, SUB, "h")
+    p.text(86, 392, "还原大小", 42, SUB, "h")
     p.text(86, 500, "524,687 B", 74, INK, "b")
     p.check(559, 500, G, 26)
-    p.text(86, 603, "与原件相同", 36, G, "h")
+    p.text(86, 603, "长度相同", 36, G, "h")
     p.rule(656, 333, 656, 674, RULE)
     # Real byte 188 -> 189. Show neighbouring bits outside the lens.
     bits = f"{188:08b}"
@@ -546,47 +545,47 @@ def tamper(p, t):
     if changed:
         p.circle(x, y, 158 + 15 * (1 - go(t, 1.48, 2.1)), None, R, 6)
         p.text(1677, 442, "0 → 1", 60, R, "b", "c")
-        p.text(1677, 547, "篡改 1 bit", 41, R, "h", "c")
+        p.text(1677, 547, "篡改一位", 41, R, "h", "c")
     p.box(82, 717, 1838, 873, BLACK)
-    p.text(124, 770, "SHA-256", 34, WHITE, "b")
-    p.text(124, 829, "指纹前缀", 29, P)
+    p.text(124, 770, "文件指纹", 34, WHITE, "h")
+    p.text(124, 829, "节选", 29, P)
     p.rule(329, 744, 329, 847, QUIET)
     for j, key in enumerate(("expected_sha256", "restored_sha256")):
         y = 765 + 63 * j
         p.text(387, y, ("原件", "还原")[j], 32, P)
-        n = int(16 * smooth(t, 0.31 + j * 1.51, 0.82 + j * 1.51))
-        p.text(515, y, ev.TAMPER[key][:n] + ("…" if n == 16 else ""), 44, WHITE, "b")
+        n = int(8 * smooth(t, 0.31 + j * 1.51, 0.82 + j * 1.51))
+        p.text(515, y, ev.TAMPER[key][:n] + ("…" if n == 8 else ""), 44, WHITE, "b")
     if t > 2.48:
         k = go(t, 2.48, 2.96)
         p.box(1221, 717, 1838, 717 + 156 * k, R)
         if k > 0.82:
             p.text(1266, 795, "拒收", 54, WHITE, "h")
-            p.text(1796, 795, "0.00%", 91, WHITE, "b", "r")
+            p.text(1796, 795, "0%", 91, WHITE, "b", "r")
 
 
 def payouts(p, t):
-    k = smooth(t, 9.45, 11.91)
-    size = round(mix(ev.RECORD, ev.NEW, k))
+    size = round(mix(ev.RECORD, ev.NEW, smooth(t, 9.45, 11.91)))
+    improved = size < ev.RECORD
     delta = 1 - size / ev.RECORD
     share = 1 - (1 - delta) ** 64
     head(
         p,
         2,
-        "连续两轮破纪录，才能分到奖励",
-        "M3    /    单科建议份额算例",
-        "照搬旧方案，新增份额为零" if t < 9.45 else "两轮都少传 850 字节，新人可分到 45.52%",
+        "挑战者要连续两轮破纪录",
+        "单项分配示例",
+        "两轮各少传 850 字节" if improved else "照搬旧方案，没有新增奖励",
     )
     p.text(90, 356, "原纪录", 39, SUB, "h")
     p.text(720, 356, "90,000 B", 48, INK, "b", "r")
     p.rule(90, 423, 720, 423, RULE)
-    p.text(90, 501, "挑战者" if k else "照抄", 41, G if k else R, "h")
-    p.text(720, 501, f"{size:,} B", 51, G if k else R, "b", "r")
-    p.text(90, 643, "建议分给挑战者", 40, INK, "h")
-    p.text(90, 772, f"{share:.2%}" if k else "0%", 127, G if k else R, "b")
+    p.text(90, 501, "挑战者" if improved else "照搬旧方案", 41, G if improved else R, "h")
+    p.text(720, 501, f"{size:,} B", 51, G if improved else R, "b", "r")
+    p.text(90, 643, "单项建议份额", 40, INK, "h")
+    p.text(90, 772, f"{share:.2%}" if improved else "0%", 127, G if improved else R, "b")
     p.box(90, 866, 720, 880, HAIR)
     p.box(90, 866, 90 + 630 * share, 880, G)
     p.rule(804, 319, 804, 866, HAIR)
-    p.text(887, 337, "挑战者的单科份额", 35, SUB, "h")
+    p.text(887, 337, "挑战者建议份额", 35, SUB, "h")
 
     def point(u):
         return 1032 + 755 * u, 790 - 410 * (1 - (1 - 0.03 * u) ** 64)
@@ -597,21 +596,21 @@ def payouts(p, t):
         p.text(1003, y, f"{j * 20}%", 31, SUB, "m", "r")
     for j in range(4):
         p.text(1032 + 755 * j / 3, 835, f"{j}%", 31, SUB, "m", "c")
-    p.text(1410, 890, "比原纪录多省的比例", 32, SUB, "h", "c")
+    p.text(1410, 890, "补丁缩小比例", 32, SUB, "h", "c")
     p.line([(1032, 378), (1032, 790), (1787, 790)], SUB, 3)
     pts = [point(j / 240) for j in range(1 + round(240 * go(t, 7.12, 8.63)))]
     if len(pts) > 1:
         p.line(pts, RULE, 6)
     x, y = point(delta / 0.03)
-    if k:
+    if improved:
         p.dashed(x, y, x, 790, G, 3)
         p.dashed(1032, y, x, y, G, 3)
         p.line([point(delta / 0.03 * j / 90) for j in range(91)], G, 9)
         if t > 11.14:
-            p.text(1370, 653, f"再省 {delta:.2%}", 47, G, "b")
+            p.text(1370, 653, f"缩小 {delta:.2%}", 47, G, "b")
     else:
         p.text(1193, 738, "没有进步", 43, R, "h")
-    p.dot(x, y, G if k else R, 15)
+    p.dot(x, y, G if improved else R, 15)
 
 
 def coin(p, x, y, r=52):
@@ -634,7 +633,7 @@ def support(p, t):
         a = clip((t - 1.36 - j * 0.41) / 0.98)
         if 0 < a < 1:
             coin(p, 445 + 215 * a, 527 - 79 * sin(pi * a), 40)
-    p.text(314, 343, "行业支持者质押", 41, INK, "h", "c")
+    p.text(314, 343, "支持模型压缩", 41, INK, "h", "c")
     p.text(314, 714, f"{ev.STAKE:,} TAO", 53, O, "b", "c")
 
 
@@ -693,32 +692,28 @@ def grid(p, x, y, k):
 
 def limits(p):
     lock(p, 403, 840, 0.95, INK)
-    p.text(467, 841, "通用基础 ≥ 70%", 43, INK, "h")
+    p.text(467, 841, "基础探索 ≥ 70%", 43, INK, "h")
     p.rule(938, 803, 938, 875, RULE, 2)
-    p.text(1058, 841, "行业专项合计 ≤ 30%", 43, O, "h")
+    p.text(1058, 841, "行业专项 ≤ 30%", 43, O, "h")
 
 
 def steering(p, t):
     head(
         p,
         3,
-        "质押 TAO 支持模型压缩，模型题就会增加",
-        "自适应出题    /    模拟",
-        (
-            "支持者锁定网络代币 TAO，选定研究方向"
-            if t < 2.55
-            else "绿色代表模型题，每轮最多增加 5 个百分点"
-            if t < 5.26
-            else "模型题越多，矿工越有动力改进模型压缩"
-        ),
+        "TAO 如何影响下一轮出题？",
+        "TAO 质押模拟",
+        ("质押 TAO，选定方向" if t < 2.55 else "每轮最多上调 5 个百分点" if t < 5.26 else "模型原占一成，专项再加一成"),
     )
     k = 1 + 0.5 * smooth(t, 2.42, 3.82) + 0.5 * smooth(t, 5.04, 6.47)
     support(p, t)
     dial(p, 912, 607, k)
-    p.text(1561, 334, ("当前题目", "下一轮", "再下一轮")[int(t >= 2.42) + int(t >= 5.04)], 41, INK, "h", "c")
+    if t >= 6.47:
+        p.text(912, 766, "基础 10% + 专项 10%", 38, G, "h", "c")
+    p.text(1561, 334, ("本轮", "下一轮", "两轮后")[int(t >= 2.42) + int(t >= 5.04)], 41, INK, "h", "c")
     grid(p, 1402, 413, k)
     p.box(1400, 698, 1431, 729, G)
-    p.text(1455, 714, "模型更新题", 38, G, "h")
+    p.text(1455, 714, "模型题预算", 38, G, "h")
     limits(p)
 
 
@@ -732,9 +727,9 @@ def wallets(p, t):
     head(
         p,
         3,
-        "拆成 100 个钱包，能多拿出题份额吗？",
-        "同一方向    /    模拟",
-        "系统先按方向合计质押，拆分钱包不会增加份额",
+        "拆成 100 个钱包，份额会变吗？",
+        "TAO 质押模拟",
+        "同一方向，先合计质押",
     )
     p.text(334, 356, "1 个钱包", 46, INK, "h", "c")
     p.text(915, 356, "100 个钱包", 46, INK, "h", "c")
@@ -750,37 +745,30 @@ def wallets(p, t):
             p.rule(x + 2, y, x + 10, y, P, 3)
     p.text(915, 793, "100 × 100 TAO", 46, O, "b", "c")
     p.rule(1220, 327, 1220, 845, RULE, 2)
-    p.text(1540, 425, "模型题占比偏差", 42, INK, "h", "c")
+    p.text(1540, 425, "模型预算占比", 42, INK, "h", "c")
     if t > 10.06:
-        p.text(1540, 569 + 30 * (1 - go(t, 10.06, 10.75)), f"{ev.DRIFT:.4%}", 91, G, "b", "c")
-        p.text(1540, 719, "两者均为 20%", 45, G, "h", "c")
+        p.text(1540, 569 + 30 * (1 - go(t, 10.06, 10.75)), f"{ev.allocation(100):.0%}", 91, G, "b", "c")
+        p.text(1540, 719, "拆分前后相同", 45, G, "h", "c")
 
 
-LOCAL = f"Subtensor Localnet v{ev.SINGLE['chain']['spec_version']}    /    NetUID {ev.SINGLE['chain']['netuid']}"
-
-
-def tx(p, run, t):
-    p.text(82, 342, f"{run['extrinsics_count']} 笔交易全部成功", 39, G, "h")
-    for i, row in enumerate(run["extrinsics"]):
-        x = 550 + i * 32
-        p.box(x, 326, x + 21, 359, G if row["success"] and i < 30 * go(t, 0, 1.7) else HAIR)
-    p.text(1836, 342, f"区块 #{run['chain']['post_yuma_block']}", 34, SUB, "m", "r")
+LOCAL = "本地链实测"
+MINERS = {2: "矿工甲", 3: "矿工乙", 4: "篡改者"}
 
 
 def yuma(p, t):
     head(
         p,
         4,
-        "第一次实测，只比模型更新",
+        "第一次实测，只比模型切片",
         LOCAL,
-        "UID 是链上编号，Yuma 按验证结果分配奖励" if t < 3.12 else "ULP 获得 96.4% 的激励，篡改者和所有者都为零",
+        "Yuma 按验证结果分配奖励" if t < 3.12 else f"乙获 {ev.INCENTIVES[3]:.1f}%，篡改者得零",
     )
-    tx(p, ev.SINGLE, t)
-    p.text(82, 465, "BF16 单项", 38, SUB, "h")
-    p.text(1834, 465, "Yuma 激励份额", 38, SUB, "h", "r")
-    for j, (uid, name, c) in enumerate([(3, "ULP", G), (2, "BitX", SUB), (4, "篡改 1 bit", R), (0, "Owner", SUB)]):
-        y = 552 + j * 95
-        p.text(82, y, f"UID {uid}", 38, SUB, "m")
+    p.text(82, 355, "模型切片", 38, SUB, "h")
+    p.text(1834, 355, "激励份额", 38, SUB, "h", "r")
+    p.rule(82, 409, 1838, 409, RULE)
+    for j, (uid, name, c) in enumerate([(3, "ULP", G), (2, "BitX", SUB), (4, "只改一位", R)]):
+        y = 503 + j * 147
+        p.text(82, y, MINERS[uid], 47, c, "h")
         p.text(294, y, name, 41, c, "h")
         k = go(t, 0.68 + 0.32 * j, 2.7 + 0.32 * j)
         val = ev.INCENTIVES[uid]
@@ -788,10 +776,7 @@ def yuma(p, t):
         if val:
             p.box(550, y - 19, 550 + k * 962 * val / 100, y + 19, c)
         elif k > 0.3:
-            if uid == 4:
-                p.cross(568, y, R, 14)
-            else:
-                p.rule(550, y - 20, 550, y + 20, SUB, 4)
+            p.cross(568, y, R, 14)
         if k > 0.1:
             p.text(1834, y, f"{val:.1f}%" if val else "0%", 64, c, "b", "r")
 
@@ -800,23 +785,23 @@ def dual(p, t):
     head(
         p,
         4,
-        "第二次实测，软件和模型分开比",
+        "第二次实测，软件包和模型分开比",
         LOCAL,
-        "两项各自评分，再把同一矿工的奖励加起来" if t < 9.4 else "矿工收到的奖励代币 Alpha 与预期相符",
+        "每位矿工的两项奖励相加，再算占比" if t < 9.4 else f"甲的两项奖励合计占 {ev.RECON['2']['observed_pct']:.2f}%",
     )
-    tx(p, ev.DUAL, t - 5.7)
-    for x, label in [(82, "比赛项目"), (774, "预算占比"), (1150, "单项第一"), (1836, "矿工实收 Alpha 占比")]:
-        p.text(x, 457, label, 35, SUB, "h", "r" if x == 1836 else "l")
-    for j, (label, uid, c) in enumerate([("软件包 .whl", 2, INK), ("模型 BF16", 3, G)]):
-        y = 566 + j * 141
-        p.text(82, y, f"Mech {j}", 36, SUB, "m")
-        p.text(304, y, label, 47, c, "h")
+    for x, label in [(82, "测试项目"), (725, "预算占比"), (1100, "单项第一"), (1836, "矿工实收占比")]:
+        p.text(x, 350, label, 40, SUB, "h", "r" if x == 1836 else "l")
+    p.rule(82, 411, 1838, 411, RULE)
+    for j, (category, label, uid, c) in enumerate([("基础", "软件包", 2, INK), ("专项", "模型切片", 3, G)]):
+        y = 504 + j * 167
+        p.text(82, y, category, 41, SUB, "h")
+        p.text(250, y, label, 54, c, "h")
         pct = ev.SPLIT[("mech0_base_pct", "mech1_steered_pct")[j]]
-        p.text(792, y, f"{pct:.0f}%", 56, c, "b")
+        p.text(805, y, f"{pct:.0f}%", 56, c, "b", "c")
         k = go(t, 6.52 + 0.68 * j, 7.52 + 0.68 * j)
-        arrow(p, 949, y, 949 + 157 * k, c)
+        arrow(p, 932, y, 932 + 126 * k, c)
         if k > 0.49:
-            p.text(1150, y, f"UID {uid}", 51, c, "b")
+            p.text(1100, y, MINERS[uid], 51, c, "h")
         if t > 8.3 + j * 0.25:
             p.text(
                 1836,
@@ -827,11 +812,13 @@ def dual(p, t):
                 "b",
                 "r",
             )
-    p.rule(82, 785, 1838, 785, RULE)
-    p.text(82, 853, "UID 2 在模型项也有得分", 37, SUB, "h")
+    p.rule(82, 767, 1838, 767, RULE)
+    if t > 8.55:
+        p.text(82, 847, "甲还分到部分模型奖励", 41, SUB, "h")
+        p.text(960, 847, "篡改者得 0%", 41, R, "h", "c")
     if t > 9.52:
-        p.check(1120, 851, G, 23)
-        p.text(1836, 851, f"对账误差 {ev.ERROR:.4f}%（四舍五入）", 41, G, "h", "r")
+        p.check(1498, 847, G, 23)
+        p.text(1836, 847, "实收与预期相符", 41, G, "h", "r")
 
 
 SCENES = (
@@ -847,12 +834,12 @@ def print_still(i):
     p = Paper()
     p.poster = True
     if i == 0:
-        p.text(82, 111, "跨行业压缩测试", 65, INK, "h")
+        p.text(82, 111, "三类更新场景", 65, INK, "h")
         p.text(1838, 111, "接收端已有旧版", 45, G, "h", "r")
         p.ruler(82, 200, 1756, 130)
         industries(p, 5)
         p.rule(82, 929, 1838, 929, RULE, 2)
-        p.text(960, 1002, "通用方法要能根据文件结构选择压缩策略", 48, INK, "h", "c")
+        p.text(960, 1002, "先看能否原样还原，再比补丁大小", 48, INK, "h", "c")
     elif i == 1:
         payouts(p, 13.8)
     elif i == 2:

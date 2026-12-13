@@ -7,14 +7,20 @@
 > **2026-12-13 Shenzhen Proof of Intelligence AI Ideathon @muShenZhen · Track 1: Build a Subnet**  
 > **团队**：Diffgolf（成员：Beautifulremi）
 
-**Diffgolf** 是运行在 Bittensor 上的**跨行业通用无损增量压缩算法发现子网**：无论是**车载 OTA 与物联网终端**（省蜂窝流量）、**开源模型托管平台**（省出网带宽与 PB 存储），还是 **OpenAI 级闭源前沿大模型实验室**（基模与 SFT/RL 后训练检查点间无痕差分），都能在 Diffgolf 共享持续进化的**通用压缩元方法**——并通过**有上限 TAO 质押**合法提高下一轮盲测中本行业的考题占比（专项封顶 30%，通用底座永久锁死 70%），把全球开发者与 AI Agent 导向对应领域深度优化。
+**Diffgolf** 是运行在 Bittensor 上的**自适应市场通用无损增量压缩子网**：让**车载 OTA 与物联网终端**（节省蜂窝流量）、**开源模型托管平台**（节省出网带宽与 PB 存储）与**前沿大模型后训练团队**（基模与微调检查点间无损差分）共享一套持续进化的通用压缩底座，并允许行业方通过**有上限 TAO 质押**在 30% 专项上限内提高下届盲测中本领域的考题占比（70% 通用基础探索永久锁定），引导全球开发者与 AI 智能体定向攻关。
+
+> **在线体验与核心交付物**  
+> - **交互式原型（MVP）**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/>  
+> - **9 页完整白皮书（PDF）**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/proposal.pdf>  
+> - **9 页路演演示稿（Deck）**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/deck.pdf>  
+> - **66 秒产品与链上演示视频**：<https://beautifulremi.dpdns.org/diffgolf-shenzhen/demo.mp4>
 
 | 维度 | 核心交付与实测结果 |
 |---|---|
-| **真实压缩实测** | `SmolLM2-135M`（269.1 MB BF16）较工业基线 BitX 再省 **`+8.10%`（−12.39 MB）**，单核解码 `289.5 MB/s`，解码器仅占 `0.15%` |
-| **防作弊与方向控制** | 1-bit 篡改即刻归 `0.00%`；破纪录拿 `45.52%`、抄袭 `0%`；70% 通用挂锁 + ≤30% TAO 出题倾斜，拆 100 钱包误差 `0.000000` |
-| **实链双机制验证** | 官方 `Subtensor Localnet`（`v502`, `NetUID 2`）两轮 30 笔交易 Yuma 结算：① BF16 同轨 `ULP 96.4% / BitX 3.6%`；② `.whl 90% + BF16 10%` 异轨精确对账 **`90.36% / 9.64%`**（误差 `0.0000%`），篡改与 Owner 均 `0 α` |
-| **一键离线复现** | 统一暖白归档纸 MVP（`./run_demo.sh`）、**98 项离线回归测试**、**11 页全彩图解白皮书 PDF**（3 幅瑞士插画 + 4 幅矢量图）、4 段 1080p 动画 + 动画化 9 页 Deck + 66 秒旗舰视频 |
+| **真实压缩实测** | `SmolLM2-135M`（269.1 MB BF16）上，公开有序浮点差分较工业基线 BitX 少传 **8.10%（12.4 MB）**，单核解码约 `290 MB/s`，自带独立解码器仅占约 `0.15%` |
+| **防作弊与方向控制** | 篡改 1 bit 得分即刻归 `0%`；破纪录获单科 `45.52%` 建议份额、照抄旧代码新增 `0%`；`70%` 通用底座锁定 + `≤30%` TAO 专项调节，拆 100 钱包结果严格不变 |
+| **官方本地链实测** | 在官方 Bittensor 本地链跑通两组共 `60` 笔链上交易：① 模型单赛道结算 `ULP 96.4% / BitX 3.6%`；② 双通道并行（软件包 `90%` + 模型 `10%`）矿工实收汇总 **`90.36% / 9.64%`**（实收与预期相符），篡改者两次实收均为 `0` |
+| **一键离线复现** | 交互式 Web 原型（`./run_demo.sh`）、**98 项离线回归测试**、**9 页图解白皮书 PDF**（3 幅插画 + 4 幅矢量图）、4 段 1080p 动画 + 9 页路演 Deck + 66 秒演示视频 |
 
 ---
 
@@ -69,7 +75,7 @@ print("All 8 fixture SHA-256 hashes verified OK!")'
 
 1. **赛前 N2 冻结基线（2026-12-13 赛前完成）**：1,641 对 `wheel`/`deb` 真实软件更新实测、`S7 + M12 + M3` 激励规范、51 项既有研究测试、公开工具 80.39% 基线与反例分析（原件冻结于外部研究归档，未改动）。
 2. **赛前强化调研（2026-12-13 上午）**：主网块 `9,711,091` 只读 RPC 审计、`SmolLM2-135M` 与 `pythia` 全文件 Apache-2.0 无损实测、激励红队 E3/E4 消融分析。
-3. **本次深圳现场新增交付（2026-12-13 13:07 起）**：本独立开源工程仓库全部代码与文档——包括 [core/](core/) 核心引擎、[subnet/](subnet/) Bittensor v11 脚手架与 Localnet 30 笔实链验证、[demo/](demo/) 离线交互 Web MVP、[data/](data/) 合法微样例与归属声明、[tests/](tests/) 25 项回归测试、[docs/Diffgolf_Proposal_Shenzhen.pdf](docs/Diffgolf_Proposal_Shenzhen.pdf) 7 页学术白皮书、[docs/PROPOSAL.md](docs/PROPOSAL.md)、[presentation/](presentation/) 6 页主讲 + 3 页备用中文 Deck 与 [docs/PITCH_AND_QA.md](docs/PITCH_AND_QA.md) 路演答辩套件。
+3. **本次深圳现场新增交付（2026-12-13）**：本独立开源工程仓库全部代码与交付物，包括 [core/](core/) 核心引擎、[subnet/](subnet/) Bittensor 本地链与测试网脚手架、[demo/](demo/) 交互式 Web MVP、[data/](data/) 合法微样例与归属声明、[tests/](tests/) 98 项离线回归测试、[docs/Diffgolf_Proposal_Shenzhen.pdf](docs/Diffgolf_Proposal_Shenzhen.pdf) 9 页图解白皮书、[docs/PROPOSAL.md](docs/PROPOSAL.md)、[presentation/](presentation/) 9 页路演 Deck 与 [media/](media/) 66 秒演示视频。
 
 ---
 
@@ -97,14 +103,14 @@ print("All 8 fixture SHA-256 hashes verified OK!")'
 │   ├── manifest.json           # 8 个文件的 SHA-256 清单
 │   ├── NOTICE.md               # Apache-2.0 权重切片与 MIT .whl 合法归属与修改声明
 │   └── LICENSE-APACHE-2.0.txt  # Apache License 2.0 完整正文
-├── tests/                      # 25 项工程、故障注入、数学边界与 Localnet 证据回归测试
+├── tests/                      # 98 项工程、故障注入、数学边界与 Localnet 证据回归测试
 │   ├── test_core.py            # 编解码往返、1-bit 拒收、45.52% 算例、UID 复用防护、拆钱包 0 误差
 │   ├── test_api.py             # FastAPI 全端点、故障注入清零与 k=9 拆钱包回归测试
-│   └── test_localnet_evidence.py  # Localnet 30 笔链上交易与 Yuma 共识结算证据不变量测试
+│   └── test_localnet_evidence.py  # Localnet 两组 30 笔链上交易与 Yuma 共识结算证据不变量测试
 ├── docs/                       # 出版级白皮书、统一事实表、演讲与 Q&A 套件
 │   ├── whitepaper.typ          # Typst 白皮书源码（Precision Paper & Caliper 统一设计系统）
 │   ├── build_whitepaper_figures.py  # 出版级矢量 SVG + PNG 配图生成脚本
-│   ├── Diffgolf_Proposal_Shenzhen.pdf  # 7 页中文白皮书 PDF（矢量公式 + 3 张 SVG 配图 + 10 参考文献）
+│   ├── Diffgolf_Proposal_Shenzhen.pdf  # 9 页中文图解白皮书 PDF（3 幅插画 + 4 幅矢量图 + 10 参考文献）
 │   ├── PROPOSAL.md             # 官方六模块中文提案 + 第 7 节研究边界（Markdown 版）
 │   ├── FACTS.md                # 全项目唯一数值与证据等级基准
 │   └── PITCH_AND_QA.md         # 3 分钟人话口播稿、90s/30s 版、操作卡与 14 题 Q&A
@@ -119,8 +125,8 @@ print("All 8 fixture SHA-256 hashes verified OK!")'
 ## 验证范围与边界（Scope & Reproducibility）
 
 ### 已实测验证（✓）
-- **真实字节编解码与验真**：Apache-2.0 `SmolLM2-135M` 与 `pythia` 全文件与离线切片逐字节无损还原、1-bit 篡改硬门清零、双独立验证者复算及 25 项自动化回归测试全部通过。
-- **官方 Subtensor Localnet 实链结算**：在同版运行时（`spec_version=502`）完成 `NetUID 2` 30 笔真实链上交易、双机制切分与真实 Yuma 出块分配，完整证据留存于 [docs/localnet_e2e_evidence.json](docs/localnet_e2e_evidence.json)，并实连公开测试网读取最终块 `8,649,763`。
+- **真实字节编解码与验真**：Apache-2.0 `SmolLM2-135M` 与 `pythia` 全文件与离线切片逐字节无损还原、1-bit 篡改硬门清零、双独立验证者复算及 98 项自动化回归测试全部通过。
+- **官方 Subtensor Localnet 实链结算**：在官方本地测试链完成两组共 60 笔真实链上交易、双机制切分与真实 Yuma 出块分配，完整证据留存于 [docs/localnet_e2e_evidence.json](docs/localnet_e2e_evidence.json) 与 [docs/localnet_dual_mech_evidence.json](docs/localnet_dual_mech_evidence.json)，并只读实连公开测试网验证区块锚定。
 - **协议数学与先例透明**：`S7 + M12 + M3` 精确分数计算、70/30 饱和曲线与拆钱包精确零偏差均经测试锁定；`ULPack` 与历史公开软件工具均明确归属并纳入公共基线 $A$。
 
 ### 当前阶段未包含（—）

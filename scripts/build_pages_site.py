@@ -66,9 +66,9 @@ STATIC_SHIM = r"""
         const theta = 0.005619;
         const gate = (s <= 0 ? 0 : (s / (1 + Math.pow(theta / s, 3))) / (0.01 / (1 + Math.pow(theta / 0.01, 3)))) * 100;
         const rows = [
-          { uid: 0, name: "Owner Withheld (O)", suggested_weight_pct: gO, u16_weight: Math.round(gO / 100 * 65535), u16_normalized_pct: gO },
-          { uid: 3, name: "Incumbent Champion", suggested_weight_pct: gInc, u16_weight: Math.round(gInc / 100 * 65535), u16_normalized_pct: gInc },
-          { uid: 4, name: "New Challenger", suggested_weight_pct: gChal, u16_weight: Math.round(gChal / 100 * 65535), u16_normalized_pct: gChal },
+          { uid: 0, name: "空缺留存槽（未分配）", suggested_weight_pct: gO, u16_weight: Math.round(gO / 100 * 65535), u16_normalized_pct: gO },
+          { uid: 3, name: "老冠军矿工", suggested_weight_pct: gInc, u16_weight: Math.round(gInc / 100 * 65535), u16_normalized_pct: gInc },
+          { uid: 4, name: "新挑战矿工", suggested_weight_pct: gChal, u16_weight: Math.round(gChal / 100 * 65535), u16_normalized_pct: gChal },
         ];
         return {
           title: "自定义参数实时演练",
@@ -131,7 +131,7 @@ STATIC_SHIM = r"""
             dual_mechanism_split: {
               mech0_base_pct: mech0, mech1_steered_pct: mech1,
               mech0_u16: m0u16, mech1_u16: m1u16, u16_sum_check: m0u16 + m1u16,
-              execution_note: "7,200 块限频切换 · 空缺自动回拨机制 0 避开 Owner 罚没",
+              execution_note: "按日平滑切分双通道 · 空缺时专项额度自动回流基础盘",
             },
           },
           split_wallet_stress_test: {
