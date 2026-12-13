@@ -62,14 +62,22 @@ STATIC_SHIM = r"""
         const gInc = 0.5 * (whlInc + debInc);
         const gChal = 0.5 * (whlChal + debChal);
         const gO = Math.max(0, 100 - gInc - gChal);
-        const s = 0.01 * (1 - gO / 100);
-        const theta = 0.005619;
+        const s = 0.01 * (1 - gO / 100) / (1 - 0.01 * gO / 100);
+        const theta = 0.005618583;
         const gate = (s <= 0 ? 0 : (s / (1 + Math.pow(theta / s, 3))) / (0.01 / (1 + Math.pow(theta / 0.01, 3)))) * 100;
         const rows = [
-          { uid: 0, name: "空缺留存槽（未分配）", suggested_weight_pct: gO, u16_weight: Math.round(gO / 100 * 65535), u16_normalized_pct: gO },
-          { uid: 3, name: "老冠军矿工", suggested_weight_pct: gInc, u16_weight: Math.round(gInc / 100 * 65535), u16_normalized_pct: gInc },
-          { uid: 4, name: "新挑战矿工", suggested_weight_pct: gChal, u16_weight: Math.round(gChal / 100 * 65535), u16_normalized_pct: gChal },
+          { uid: 0, name: "空缺留存槽（未分配）", suggested_weight_pct: gO },
+          { uid: 3, name: "老冠军矿工", suggested_weight_pct: gInc },
+          { uid: 4, name: "新挑战矿工", suggested_weight_pct: gChal },
         ];
+        const maxWeight = Math.max(gO, gInc, gChal);
+        for (const row of rows) {
+          const weight = row.suggested_weight_pct / maxWeight * 65535;
+          const floor = Math.floor(weight);
+          row.u16_weight = Math.abs(weight - floor - 0.5) < 1e-9 ? floor + floor % 2 : Math.round(weight);
+        }
+        const sum = rows.reduce((total, row) => total + row.u16_weight, 0);
+        for (const row of rows) row.u16_normalized_pct = 100 * row.u16_weight / sum;
         return {
           title: "自定义参数实时演练",
           tracks: { wheel: { track_shares_pct: { "3": whlInc, "4": whlChal }, steps: [{ relative_improvement_d: 0 }, { relative_improvement_d: relD }] } },
@@ -77,12 +85,11 @@ STATIC_SHIM = r"""
         };
       }
 
-      function simDemand(body) {
+      function allocateDemand(body, aiWallets) {
         const mode = body.mode || "shenzhen_steered";
-        const sAi = Math.max(0, Number(body.ai_support_tao ?? 10000));
+        const sAi = aiWallets.reduce((sum, value) => sum + value, 0);
         const sDeb = Math.max(0, Number(body.deb_support_tao ?? 0));
         const sWhl = Math.max(0, Number(body.wheel_support_tao ?? 0));
-        const splitN = Math.max(1, Number(body.split_wallet_count ?? 1));
         const avail = Number(body.ai_available_families ?? 24);
         const stepLim = Boolean(body.apply_step_limit ?? false);
 
@@ -93,53 +100,76 @@ STATIC_SHIM = r"""
             ai_weights: { label: "AI 模型权重 (safetensors)", base_floor_pct: 0, final_steer_pct: 0, total_budget_pct: 0, extra_research_slots: 0, panel_status: "inactive_in_n2" },
             general_transfer: { label: "跨领域通用迁移", base_floor_pct: 0, final_steer_pct: 0, total_budget_pct: 0, extra_research_slots: 0, panel_status: "inactive_in_n2" },
           };
-          return {
-            allocation: { sum_check_pct: 100, base_floor_total_pct: 100, active_steered_total_pct: 0, domains, dual_mechanism_split: null },
-            split_wallet_stress_test: { split_wallet_count: splitN, single_ai_budget_pct: 0, split_ai_budget_pct: 0, max_abs_diff_pct: 0, max_slot_diff: 0 },
-          };
+          return { sum_check_pct: 100, base_floor_total_pct: 100, active_steered_total_pct: 0, domains, dual_mechanism_split: null };
         }
 
-        const K = 10000;
-        const sat = (s) => 20 * (s / (K + s));
-        let rAi = avail >= 24 ? sat(sAi) : 0;
-        let rDeb = sat(sDeb);
-        let rWhl = sat(sWhl);
+        const sat = (s) => 20 * s / (10000 + s);
+        const rAi = sat(sAi), rDeb = sat(sDeb), rWhl = sat(sWhl);
         const rSum = rAi + rDeb + rWhl;
         const scale = rSum > 30 ? 30 / rSum : 1;
         let aAi = rAi * scale, aDeb = rDeb * scale, aWhl = rWhl * scale;
         if (stepLim) { aAi = Math.min(aAi, 5); aDeb = Math.min(aDeb, 5); aWhl = Math.min(aWhl, 5); }
         const steerSum = aAi + aDeb + aWhl;
         const unused = Math.max(0, 30 - steerSum);
-        const pDeb = 25 + aDeb, pWhl = 25 + aWhl, pAi = (avail >= 24 ? 10 : 0) + aAi;
-        const pGen = 10 + (avail >= 24 ? 0 : 10) + unused;
-        const mech1 = Math.min(30, steerSum);
+        const pDeb = 25 + aDeb, pWhl = 25 + aWhl, pAi = 10 + aAi;
+        const pGen = 10 + unused;
+        const mech1 = aDeb + aWhl + (avail >= 24 ? aAi : 0);
         const mech0 = 100 - mech1;
         const m1u16 = Math.min(19660, Math.round((mech1 / 100) * 65535));
         const m0u16 = 65535 - m1u16;
         const domains = {
-          pkg_deb: { label: "Linux 系统包 (deb)", base_floor_pct: 25, final_steer_pct: aDeb, total_budget_pct: pDeb, extra_research_slots: Math.round(aDeb / 2.5), panel_status: "active_24_family_panel" },
-          pkg_wheel: { label: "Python 安装包 (wheel)", base_floor_pct: 25, final_steer_pct: aWhl, total_budget_pct: pWhl, extra_research_slots: Math.round(aWhl / 2.5), panel_status: "active_24_family_panel" },
-          ai_weights: { label: "AI 模型权重 (safetensors)", base_floor_pct: avail >= 24 ? 10 : 0, final_steer_pct: aAi, total_budget_pct: pAi, extra_research_slots: avail >= 24 ? Math.round(aAi / 2.5) : 0, panel_status: avail >= 24 ? "active_24_family_panel" : "deferred_scarcity" },
+          pkg_deb: { label: "Linux 系统包 (deb)", base_floor_pct: 25, final_steer_pct: aDeb, total_budget_pct: pDeb, extra_research_slots: 0, panel_status: "active_24_family_panel" },
+          pkg_wheel: { label: "Python 安装包 (wheel)", base_floor_pct: 25, final_steer_pct: aWhl, total_budget_pct: pWhl, extra_research_slots: 0, panel_status: "active_24_family_panel" },
+          ai_weights: { label: "AI 模型权重 (safetensors)", base_floor_pct: 10, final_steer_pct: aAi, total_budget_pct: pAi, extra_research_slots: 0, panel_status: avail >= 24 ? "active_24_family_panel" : "deferred_scarce_no_duplication" },
           general_transfer: { label: "跨领域通用迁移", base_floor_pct: 10, final_steer_pct: 0, total_budget_pct: pGen, extra_research_slots: 0, panel_status: "active_24_family_panel" },
         };
+        // Hamilton rounding over active domains only. Keep the plan visible if a panel is deferred.
+        const keys = Object.keys(domains).filter(k => domains[k].panel_status === "active_24_family_panel");
+        const total = keys.reduce((sum, k) => sum + domains[k].total_budget_pct, 0);
+        const remainder = {};
+        let remaining = 12;
+        for (const k of keys) {
+          const ideal = 12 * domains[k].total_budget_pct / total;
+          const slots = Math.floor(ideal + 1e-12);
+          domains[k].extra_research_slots = slots;
+          remaining -= slots;
+          remainder[k] = ideal - slots;
+        }
+        keys.sort((a, b) => {
+          const diff = remainder[b] - remainder[a];
+          return Math.abs(diff) < 1e-12 ? a.localeCompare(b) : diff;
+        });
+        for (const k of keys.slice(0, remaining)) domains[k].extra_research_slots++;
         return {
-          allocation: {
-            sum_check_pct: pDeb + pWhl + pAi + pGen,
-            base_floor_total_pct: 100 - steerSum,
-            active_steered_total_pct: steerSum,
-            domains,
-            dual_mechanism_split: {
-              mech0_base_pct: mech0, mech1_steered_pct: mech1,
-              mech0_u16: m0u16, mech1_u16: m1u16, u16_sum_check: m0u16 + m1u16,
-              execution_note: "按日平滑切分双通道 · 空缺时专项额度自动回流基础盘",
-            },
+          sum_check_pct: pDeb + pWhl + pAi + pGen,
+          base_floor_total_pct: 100 - steerSum,
+          active_steered_total_pct: mech1,
+          domains,
+          dual_mechanism_split: {
+            mech0_base_pct: mech0, mech1_steered_pct: mech1,
+            mech0_u16: m0u16, mech1_u16: m1u16, u16_sum_check: m0u16 + m1u16,
           },
+        };
+      }
+
+      function simDemand(body) {
+        const amount = Math.max(0, Number(body.ai_support_tao ?? 10000));
+        const count = Math.max(1, Number(body.split_wallet_count ?? 1));
+        // The UI uses whole TAO. Distribute the remainder without losing any stake.
+        const wallets = Array.from({length: count}, (_, i) =>
+          Math.floor(amount / count) + Number(i < amount % count));
+        const allocation = allocateDemand(body, [amount]);
+        const single = allocation.domains, split = allocateDemand(body, wallets).domains;
+        const difference = field => Math.max(...Object.keys(single).map(k =>
+          Math.abs(single[k][field] - split[k][field])));
+        return {
+          allocation,
           split_wallet_stress_test: {
-            split_wallet_count: splitN,
-            single_ai_budget_pct: pAi,
-            split_ai_budget_pct: pAi,
-            max_abs_diff_pct: 0.0,
-            max_slot_diff: 0,
+            single_wallet_count: 1, split_wallet_count: count,
+            single_ai_budget_pct: single.ai_weights.total_budget_pct,
+            split_ai_budget_pct: split.ai_weights.total_budget_pct,
+            max_abs_diff_pct: difference("total_budget_pct"),
+            max_slot_diff: difference("extra_research_slots"),
           },
         };
       }
@@ -211,7 +241,7 @@ def main() -> None:
     # The interactive graphic and motion styles are shared with the offline FastAPI demo.
     assets = out_dir / "static"
     assets.mkdir(exist_ok=True)
-    for name in ("studio.css", "studio.js"):
+    for name in ("studio.css", "studio.js", "arena.css", "arena.js"):
         shutil.copy2(ROOT / "demo/static" / name, assets / name)
     illustrations = out_dir / "illustrations"
     illustrations.mkdir(exist_ok=True)

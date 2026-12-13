@@ -81,20 +81,31 @@ const caption = document.querySelector("#workbench .sec-aside");
 const questions = {
   challenge: [experimentTitle.textContent, caption.textContent],
   incentives: [
-    "打破纪录后，奖励怎么分？",
-    "试着改变挑战者在两轮盲测中的表现。只赢一轮，和两轮都超过原纪录，结果会有什么不同？",
+    "新人破了纪录，原冠军还有奖励吗？",
+    "假设 Linux 和 Python 两场比赛各占一半奖励。新人在 Python 赛道挑战原冠军，每轮都换一批新文件。两轮都胜出，才算打破纪录。",
   ],
   demand: [
-    "行业需求会怎样改变考题？",
-    "调高模型行业的质押量，观察下轮考题如何分配。再试试把同一笔质押拆到多个钱包里，看看结果会不会变。",
+    "下一轮，谁来决定考什么？",
+    "刚才分的是参赛者的奖励。这次分的是下一轮的研究机会。让企业用质押表达需求，看看哪些题目会增加，哪些仍有保障。",
   ],
   search: [
-    "一种方法能用在所有文件上吗？",
-    "先用一份模型样本挑出压缩方案，再让它处理没见过的模型和软件包。观察它在哪些文件上还能省下流量。",
+    "如果你是矿工，怎样找出更好的补丁？",
+    "轮到你提交方案了。把不同的处理方法和压缩工具搭配起来试一遍。点开任一组，看看为什么体积最小的补丁也可能落选。",
   ],
 };
+const next = byId("nextStage");
+const prompts = [
+  "下一步，奖励怎么分？",
+  "下一步，谁来出题？",
+  "下一步，怎样挑方案？",
+  "看我们验证了什么",
+];
 function selectTab(active) {
   [experimentTitle.textContent, caption.textContent] = questions[active.dataset.tab];
+  const index = tabs.indexOf(active);
+  byId("stageCount").textContent = "第 " + (index + 1) + " 步 / 共 " + tabs.length + " 步";
+  next.textContent = prompts[index];
+  next.href = tabs[index + 1] ? "#workbench" : "#evidence";
   for (const tab of tabs) {
     const selected = tab === active;
     tab.classList.toggle("active", selected);
@@ -126,6 +137,14 @@ tabs.forEach((tab, i) => {
     tabs[target].focus();
     selectTab(tabs[target]);
   });
+});
+next.addEventListener("click", (event) => {
+  const upcoming = tabs[tabs.indexOf(tabBar.querySelector(".active")) + 1];
+  if (!upcoming || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  selectTab(upcoming);
+  upcoming.focus({ preventScroll: true });
+  byId("workbench").scrollIntoView({ block: "start" });
 });
 selectTab(tabs[0]);
 const sizes = new ResizeObserver(alignIndicator);
@@ -190,8 +209,8 @@ byId("flow").innerHTML = `
   </g>
   <g id="outputStack"></g>`;
 window.updateTransfer = function updateTransfer(raw, best) {
-  byId("beforeBytes").textContent = raw.toLocaleString("en-US") + " B";
-  byId("afterBytes").textContent = best.toLocaleString("en-US") + " B";
+  byId("beforeBytes").textContent = (raw / 1000).toFixed(1) + " KB";
+  byId("afterBytes").textContent = (best / 1000).toFixed(1) + " KB";
   byId("byteGain").textContent = ((1 - best / raw) * 100).toFixed(2) + "%";
   byId("outputStack").innerHTML = stack(750, Math.max(1, Math.round((best / raw) * 9)), true);
   animateOnce(
@@ -334,6 +353,9 @@ function assemble(target) {
   } else if (target.matches(".mac-titlebar")) {
     part(".mac-lights", 60, false);
     group(".tab-btn", 180);
+  } else if (target.matches(".player")) {
+    part("h3", 0, false);
+    part(".picks,.btn-primary", 120);
   } else if (target.matches(".transfer")) {
     part("#flow", 150);
     group("figcaption > div", 520);
@@ -375,7 +397,7 @@ const observer = new IntersectionObserver(
 );
 document
   .querySelectorAll(
-    ".plate,.chapter-copy,.patch-lab,.relay li,.findings article,.mac-titlebar,.transfer,#tab-challenge .toolbar,#challengeKpis,#tab-challenge .sheet,.sec-head,.perf-card,.b-card,.dl-slot",
+    ".plate,.chapter-copy,.patch-lab,.relay li,.findings article,#workbench .player,.mac-titlebar,.transfer,#tab-challenge .toolbar,#challengeKpis,#tab-challenge .sheet,.sec-head,.perf-card,.b-card,.dl-slot",
   )
   .forEach((el) => {
     el.classList.add("awaiting");

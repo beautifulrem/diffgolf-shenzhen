@@ -22,6 +22,12 @@ def test_health_and_index_served_offline() -> None:
     h = client.get("/")
     assert h.status_code == 200
     assert "Diffgolf" in h.text
+    for name in ("studio.css", "studio.js", "arena.css", "arena.js"):
+        assert f'="./static/{name}' in h.text
+        assert client.get(f"/static/{name}").status_code == 200
+    for step in ("challenge", "incentives", "demand", "search"):
+        assert f'data-tab="{step}"' in h.text
+        assert f'id="tab-{step}"' in h.text
     for name in srv.ILLUSTRATIONS:
         url = f"/illustrations/{name}.jpg"
         assert f'src=".{url}"' in h.text
