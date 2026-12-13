@@ -76,7 +76,25 @@ function alignIndicator() {
   indicator.style.width = tab.offsetWidth + "px";
   indicator.style.transform = "translateX(" + tab.offsetLeft + "px)";
 }
+const experimentTitle = byId("experiment-title");
+const caption = document.querySelector("#workbench .sec-aside");
+const questions = {
+  challenge: [experimentTitle.textContent, caption.textContent],
+  incentives: [
+    "打破纪录后，奖励怎么分？",
+    "试着改变挑战者在两轮盲测中的表现。只赢一轮，和两轮都超过原纪录，结果会有什么不同？",
+  ],
+  demand: [
+    "行业需求会怎样改变考题？",
+    "调高模型行业的质押量，观察下轮考题如何分配。再试试把同一笔质押拆到多个钱包里，看看结果会不会变。",
+  ],
+  search: [
+    "一种方法能用在所有文件上吗？",
+    "先用一份模型样本挑出压缩方案，再让它处理没见过的模型和软件包。观察它在哪些文件上还能省下流量。",
+  ],
+};
 function selectTab(active) {
+  [experimentTitle.textContent, caption.textContent] = questions[active.dataset.tab];
   for (const tab of tabs) {
     const selected = tab === active;
     tab.classList.toggle("active", selected);
@@ -308,7 +326,12 @@ function assemble(target) {
   const group = (selector, delay) =>
     target.querySelectorAll(selector).forEach((el, i) => drawPart(el, delay + i * 105));
   const stagger = target.getBoundingClientRect().left > innerWidth * 0.45 ? 140 : 0;
-  if (target.matches(".mac-titlebar")) {
+  if (target.matches(".chapter-copy,.relay li,.findings article")) {
+    part("h2,h3", stagger, false);
+    target.querySelectorAll("p").forEach((el, i) => drawPart(el, stagger + 190 + i * 160, i === 0));
+  } else if (target.matches(".patch-lab")) {
+    group(".patch-line", 90);
+  } else if (target.matches(".mac-titlebar")) {
     part(".mac-lights", 60, false);
     group(".tab-btn", 180);
   } else if (target.matches(".transfer")) {
@@ -352,12 +375,80 @@ const observer = new IntersectionObserver(
 );
 document
   .querySelectorAll(
-    ".mac-titlebar,.transfer,#tab-challenge .toolbar,#challengeKpis,#tab-challenge .sheet,.sec-head,.perf-card,.b-card,.dl-slot",
+    ".plate,.chapter-copy,.patch-lab,.relay li,.findings article,.mac-titlebar,.transfer,#tab-challenge .toolbar,#challengeKpis,#tab-challenge .sheet,.sec-head,.perf-card,.b-card,.dl-slot",
   )
   .forEach((el) => {
     el.classList.add("awaiting");
     observer.observe(el);
   });
+
+// Replace only the two changed characters. Compare the reconstructed text
+// against the intended notice independently of which button was pressed.
+const original = "明天上午八点出发";
+const expected = "明天下午三点出发";
+const changes = [...expected].flatMap((letter, i) => (letter === original[i] ? [] : [i]));
+function writeLetters(container, letters) {
+  const cells = letters.map((letter) => {
+    const cell = document.createElement("b");
+    cell.textContent = letter;
+    return cell;
+  });
+  container.replaceChildren(...cells);
+  return cells;
+}
+writeLetters(byId("oldText"), [...original]);
+function deliver(alter, animate) {
+  const patch = Array(original.length).fill("");
+  for (const i of changes) patch[i] = expected[i];
+  if (alter) patch[4] = "五";
+  const result = [...original].map((letter, i) => patch[i] || letter);
+  const edits = writeLetters(byId("patchText"), patch);
+  const received = writeLetters(byId("newText"), result);
+  for (const [order, i] of changes.entries()) {
+    for (const cell of [edits[i], received[i]]) {
+      cell.classList.add("changed");
+      cell.classList.toggle("incorrect", result[i] !== expected[i]);
+    }
+    if (animate) {
+      const timing = { duration: 560, delay: order * 140, easing: "cubic-bezier(.16,.75,.26,1)" };
+      animateOnce(
+        edits[i],
+        [{ transform: "scale(.72)" }, { transform: "scale(1.08)" }, { transform: "none" }],
+        timing,
+      );
+      animateOnce(
+        received[i],
+        [
+          { transform: "translateY(-100%)", opacity: 0 },
+          { transform: "none", opacity: 1 },
+        ],
+        timing,
+      );
+    }
+  }
+  const ok = result.join("") === expected;
+  byId("patchLab").toggleAttribute("data-wrong", !ok);
+  byId("patchStatus").textContent = ok
+    ? "核验通过。还原的通知与新版完全一致。"
+    : "拒收。新版写的是三点，收到的却是五点。";
+  byId("applyPatch").textContent = ok ? "再传一次" : "重传正确补丁";
+}
+deliver(false, false);
+byId("applyPatch").addEventListener("click", () => deliver(false, true));
+byId("alterPatch").addEventListener("click", () => deliver(true, true));
+document.querySelectorAll("a[data-open-tab]").forEach((link) =>
+  link.addEventListener("click", () => {
+    selectTab(byId("switch-" + link.dataset.openTab));
+  }),
+);
+function revealSection() {
+  if (["#features", "#performance"].includes(location.hash)) {
+    document.querySelector(".supplement").open = true;
+    byId(location.hash.slice(1)).scrollIntoView();
+  }
+}
+window.addEventListener("hashchange", revealSection);
+revealSection();
 
 const theme = byId("themeBtn");
 theme.addEventListener("click", () => {

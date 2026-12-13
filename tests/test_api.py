@@ -22,6 +22,13 @@ def test_health_and_index_served_offline() -> None:
     h = client.get("/")
     assert h.status_code == 200
     assert "Diffgolf" in h.text
+    for name in srv.ILLUSTRATIONS:
+        url = f"/illustrations/{name}.jpg"
+        assert f'src=".{url}"' in h.text
+        figure = client.get(url)
+        assert figure.status_code == 200
+        assert figure.headers["content-type"] == "image/jpeg"
+    assert client.get("/illustrations/missing.jpg").status_code == 404
     # Zero external CDN or remote font links in HTML!
     assert "https://cdn." not in h.text
     assert "fonts.googleapis.com" not in h.text

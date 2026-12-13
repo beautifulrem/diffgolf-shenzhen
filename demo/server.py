@@ -49,6 +49,7 @@ from core.strategy_search import run_controlled_strategy_search
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+ILLUSTRATIONS = ("silos_hero", "roles_ecosystem", "adaptive_steering")
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="Diffgolf Shenzhen Track 1 Demo", version="1.0.0")
@@ -106,6 +107,13 @@ def _load_pair(dataset: str) -> tuple[bytes, bytes, str, dict]:
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/illustrations/{name}.jpg")
+def illustration(name: str) -> FileResponse:
+    if name not in ILLUSTRATIONS:
+        raise HTTPException(status_code=404)
+    return FileResponse(ROOT_DIR / "docs" / "figures" / f"illus_{name}.jpg")
 
 
 @app.get("/proposal.pdf")

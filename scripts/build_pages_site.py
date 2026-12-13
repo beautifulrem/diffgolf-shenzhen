@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 
 from fastapi.testclient import TestClient
 
-from demo.server import app
+from demo.server import ILLUSTRATIONS, app
 
 STATIC_SHIM = r"""
   <script>
@@ -213,6 +213,10 @@ def main() -> None:
     assets.mkdir(exist_ok=True)
     for name in ("studio.css", "studio.js"):
         shutil.copy2(ROOT / "demo/static" / name, assets / name)
+    illustrations = out_dir / "illustrations"
+    illustrations.mkdir(exist_ok=True)
+    for name in ILLUSTRATIONS:
+        shutil.copy2(ROOT / "docs/figures" / f"illus_{name}.jpg", illustrations / f"{name}.jpg")
     html = html.replace(anchor, inject + "\n" + anchor, 1)
     (out_dir / "index.html").write_text(html, encoding="utf-8")
 

@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Diffgolf · 自适应市场的通用无损增量压缩子网</title>
+  <meta name="description" content="从一次车机更新说起，动手试试增量补丁，了解 Diffgolf 如何让开发者共同改进无损压缩方法，再用真实模型和软件包检验效果。">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Ccircle cx='64' cy='64' r='64' fill='%230B6B52'/%3E%3Cpath fill='%23FFFFFF' d='M22 31H73A33 33 0 0 1 73 97H35V78H71L81 69Q86 64 81 59L71 50H22ZM29 57H71V71H29Z'/%3E%3C/svg%3E" />
   <style>
     /* =====================================================================
@@ -806,7 +807,7 @@
     .foot-links a:hover { color: var(--ink); }
     .foot-sub { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-family: var(--font-mono); font-size: 11.5px; }
   </style>
-  <link rel="stylesheet" href="./static/studio.css">
+  <link rel="stylesheet" href="./static/studio.css?v=story1">
 </head>
 <body>
   <header class="bar">
@@ -817,10 +818,12 @@
         </svg>Diffgolf
       </a>
       <nav class="bar-nav" aria-label="页面导航">
-        <a class="optional" href="#workbench">交互演示</a>
-        <a class="optional" href="#performance">实测</a>
-        <a class="optional" href="#features">机制</a>
-        <a class="optional" href="#reproduce">复现</a>
+        <a class="optional" href="#introduction">引言</a>
+        <a class="optional" href="#network">评测</a>
+        <a class="optional" href="#market">市场</a>
+        <a class="optional" href="#workbench">体验原型</a>
+        <a class="mobile-demo" href="#workbench">体验</a>
+        <a class="optional" href="#evidence">进展</a>
         <i class="optional"></i>
         <a href="./proposal.pdf" target="_blank" rel="noopener">白皮书</a>
         <a href="./deck.pdf" target="_blank" rel="noopener">路演稿</a>
@@ -839,10 +842,10 @@
       <section class="hero">
         <div class="intro">
           <p class="eyebrow"><span></span> Diffgolf <b>/</b> Bittensor 子网原型</p>
-          <h1>只传差异，<em>完整还原<svg aria-hidden="true" viewBox="0 0 260 14" preserveAspectRatio="none"><path pathLength="1" d="M3 11Q109 -2 255 7"/></svg></em></h1>
-          <p class="hero-sub">模型权重和软件包更新时，哪些字节可以不用重传？<br>在同一份文件上比较压缩算法，逐字节验证还原结果。</p>
+          <h1 aria-label="自适应市场的通用无损增量压缩子网"><span>自适应市场的</span>通用<em>无损增量压缩<svg aria-hidden="true" viewBox="0 0 260 14" preserveAspectRatio="none"><path pathLength="1" d="M3 11Q109 -2 255 7"/></svg></em>子网</h1>
+          <p class="hero-sub">车机收到更新时，旧系统还在车里。<br>只传一份小补丁，能把新版完整还原吗？</p>
           <div class="hero-actions">
-            <a class="pill-btn pill-solid" href="#workbench">体验压缩<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v13m-5-5 5 5 5-5"/></svg></a>
+            <a class="pill-btn pill-solid" href="#delta">试试小补丁<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v13m-5-5 5 5 5-5"/></svg></a>
             <a class="pill-btn pill-ghost" href="./demo.mp4" id="watch" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.8a.8.8 0 0 1 1.2-.7l8 5.2a.8.8 0 0 1 0 1.4l-8 5.2a.8.8 0 0 1-1.2-.7Z"/></svg>观看演示 <span>1:06</span></a>
           </div>
           <div class="pilot pilot-0" aria-hidden="true"><div><svg width="25" height="27" viewBox="0 0 25 27"><path d="M2 2 22 14 13 16 9 25Z" fill="currentColor" stroke="white" stroke-width="2" stroke-linejoin="round"/></svg><span>Miner</span></div></div>
@@ -852,7 +855,88 @@
           <form method="dialog"><button aria-label="关闭视频">×</button></form>
           <video controls playsinline preload="none" aria-label="Diffgolf 66 秒演示"></video>
         </dialog>
-        <div class="mac-wrap" id="workbench">
+      </section>
+
+      <section class="chapter opening" id="introduction" aria-labelledby="opening-title">
+        <figure class="plate">
+          <img src="./illustrations/silos_hero.jpg" width="1344" height="756" fetchpriority="high" alt="车机、模型服务器和训练存档的文件汇到同一把卡尺，压成小补丁">
+          <svg class="routes" viewBox="0 0 570 320" aria-hidden="true">
+            <path d="M175 70H203Q219 70 219 87V128Q219 145 237 145H252"/>
+            <path d="M175 160H255"/>
+            <path d="M175 249H203Q220 249 220 232V190Q220 174 237 174H253"/>
+            <path d="M461 160H541"/>
+          </svg>
+        </figure>
+        <div class="chapter-copy">
+          <div class="sec-kicker">引言</div>
+          <h2 id="opening-title">同一份文件，改了又改</h2>
+          <p>车厂修复了一个小问题，却要把更新发给整支车队。每辆车都走移动网络，小一点的补丁，能为整个车队省下不少流量费。</p>
+          <p>机房里也有同样的故事。开源平台要把微调过的模型发往世界各地，训练团队则要保存一个个版本，方便随时回到上一步。</p>
+          <p class="takeaway">旧版就在手边。怎样用好它？</p>
+        </div>
+      </section>
+
+      <div class="hband"></div>
+      <section class="chapter" id="delta" aria-labelledby="delta-title">
+        <div class="chapter-copy">
+          <div class="sec-kicker">01 / 增量与无损</div>
+          <h2 id="delta-title">先从一条行程通知说起</h2>
+          <p>原定明天上午八点出发，现在改到下午三点。车机已经保存了原文，告诉它哪两个字换成什么，它就能拼出新通知。</p>
+          <p>这份修改说明就是<strong>增量补丁</strong>。接收端用旧版和补丁重建新版，每个字节都要和发布者的文件一致，这就是<strong>无损</strong>。</p>
+        </div>
+        <div class="patch-lab" id="patchLab">
+          <div class="patch-line"><span>车里的旧通知</span><div class="letters" id="oldText"></div></div>
+          <div class="patch-line edits"><span>收到的补丁</span><div class="letters" id="patchText"></div></div>
+          <div class="patch-line restored"><span>还原后的通知</span><div class="letters" id="newText"></div></div>
+          <p role="status" id="patchStatus"></p>
+          <div class="patch-actions">
+            <button type="button" id="applyPatch">再传一次</button>
+            <button type="button" id="alterPatch">试着改错一个字</button>
+          </div>
+          <small>文字示意仅展示替换位置。实际补丁还要记录位置，短消息未必能省流量。</small>
+        </div>
+      </section>
+
+      <div class="hband"></div>
+      <section class="chapter" id="network" aria-labelledby="network-title">
+        <figure class="plate">
+          <img src="./illustrations/roles_ecosystem.jpg" width="1344" height="756" loading="lazy" alt="开发者和 AI 提交程序，验证者独立检查，评测结果决定奖励">
+        </figure>
+        <div class="chapter-copy">
+          <div class="sec-kicker">02 / 通用方法</div>
+          <h2 id="network-title">谁能把补丁做得更小？</h2>
+          <p>车厂有自己的固件工具，模型平台也有自己的压缩程序。两边都要先对齐新旧文件，再把变化写得更短。可一个团队想出的办法，另一个行业很少有机会试用。</p>
+          <p>如果把这些程序放到同一场公开比赛里呢？Diffgolf 在 Bittensor 网络上为这场比赛设计了一个子网。开发者可以借用彼此的开源方法，在不同类型的新文件上检验效果。</p>
+        </div>
+      </section>
+      <ol class="relay" aria-label="一轮公开评测的过程">
+        <li><span>提交</span><h3>先交程序，再出题</h3><p>开发者和 AI 智能体作为矿工，提交开源程序。代码锁定后，验证者才从新发布的真实文件里抽题。</p></li>
+        <li><span>验真</span><h3>还原正确，解码够快</h3><p>验证者各自用旧版和补丁还原文件。哪怕只错一个比特，也拿不到奖励。通过速度门槛后，再比谁传得更少。</p></li>
+        <li><span>接力</span><h3>让新纪录成为起点</h3><p>新方法要在连续两轮新题上都超过原来的纪录，才能分享奖励。下一位参赛者可以从公开的好方法继续改进。</p></li>
+      </ol>
+
+      <div class="hband"></div>
+      <section class="chapter" id="market" aria-labelledby="market-title">
+        <div class="chapter-copy">
+          <div class="sec-kicker">03 / 市场如何引导研究</div>
+          <h2 id="market-title">下一轮，多考什么？</h2>
+          <p>假如一家模型平台每天都在为新版分发支付带宽费，它可以质押 Bittensor 的代币 TAO，让下一轮多考一些模型更新题。谁能获奖，仍由盲测结果决定。</p>
+          <p>为了给其他行业留出空间，至少七成测试预算始终用于通用探索。所有行业合起来，最多能引导剩下的三成。</p>
+          <a class="inline-link" href="#workbench" data-open-tab="demand">试着调节行业需求 <span aria-hidden="true">↗</span></a>
+        </div>
+        <figure class="plate">
+          <img src="./illustrations/adaptive_steering.jpg" width="1344" height="756" loading="lazy" alt="行业需求调节齿轮的一部分，锁定的部分保留给通用探索">
+        </figure>
+      </section>
+
+      <div class="hband"></div>
+      <section class="experiment" id="workbench" aria-labelledby="experiment-title">
+        <div class="sec-kicker">04 / 交互原型</div>
+        <div class="sec-head">
+          <h2 id="experiment-title">换成真实文件，能少传多少？</h2>
+          <p class="sec-aside">先看一次模型更新，再把样本换成软件安装包。观察补丁大小和还原结果，看看同一种方法能否在两类文件上都胜出。</p>
+        </div>
+        <div class="mac-wrap">
           <div class="mac-window">
             <div class="mac-titlebar">
               <div class="mac-lights" aria-hidden="true">
@@ -911,7 +995,9 @@
                   <span id="challengeStatus" class="status-note">就绪</span>
                 </div>
 
-                <div class="kpi-band" id="challengeKpis"></div>
+                <details class="breakdown">
+                  <summary>比较各个方案，查看两位验证者的核验结果</summary>
+                  <div class="kpi-band" id="challengeKpis"></div>
 
                 <div class="grid-main">
                   <div class="sheet">
@@ -969,6 +1055,7 @@
                     </div>
                   </div>
                 </div>
+                </details>
               </section>
 
               <!-- TAB 2: M3 BREAKTHROUGH REWARDS -->
@@ -1185,6 +1272,21 @@
       <!-- Architectural Hatched Divider -->
       <div class="hband"></div>
 
+      <section class="chapter evidence" id="evidence" aria-labelledby="evidence-title">
+        <div class="chapter-copy">
+          <div class="sec-kicker">05 / 从原型走向真实应用</div>
+          <h2 id="evidence-title">回到最初的那辆车</h2>
+          <p>模型文件上的好成绩，能不能变成车主省下的流量？车机还要能在有限的算力下及时解码，装上的系统也得和车厂发布的完全一致。</p>
+          <p>Diffgolf 计划先开放新文件盲测，再和车联网或模型平台做试点，算清省下的带宽和存储费，能否覆盖额外的计算开销。</p>
+          <a class="inline-link" href="./proposal.pdf" target="_blank" rel="noopener">阅读完整提案 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="findings">
+          <article><h3>已经验证了什么？</h3><p>在一次完整的 SmolLM2 模型更新中，公开的有序浮点差分方法比常用的异或差分少传了约 <strong>12.4 MB</strong>，还原文件逐字节一致。这个结果是比赛的起点。</p><p>我们也在 Bittensor 本地测试链上跑通了奖励结算。篡改文件的提交没有拿到奖励。</p></article>
+          <article><h3>还有什么待验证？</h3><p>能否持续打破纪录、把改进带到其他行业，以及客户是否愿意付费，仍需公测和试点验证。子网尚未在主网上线。</p></article>
+        </div>
+      </section>
+      <details class="supplement">
+        <summary>查看完整实验结果与评测机制</summary>
       <!-- ==================== PERFORMANCE SECTION (winc.si 01-04 + Loop Charts) ==================== -->
       <section class="sec" id="performance">
         <div class="sec-kicker">01 / 实测结果</div>
@@ -1360,6 +1462,8 @@
       <!-- Architectural Hatched Divider -->
       <div class="hband"></div>
 
+      </details>
+
       <!-- ==================== INVERTED DARK REPRO PANEL (winc.si .dl-panel) ==================== -->
       <section class="sec" id="reproduce" style="padding-bottom:10px;">
         <div class="dl-panel">
@@ -1377,7 +1481,9 @@
             <a href="https://github.com/beautifulrem/diffgolf-shenzhen" target="_blank" rel="noopener">在 GitHub 查看源码</a>
           </div>
 
-          <div class="dl-grid">
+          <details class="commands">
+            <summary>查看本地运行命令</summary>
+            <div class="dl-grid">
             <div class="dl-slot">
               <span class="dl-slot-k">01 / 自动化测试</span>
               <h4>98 项核心与协议回归</h4>
@@ -1407,7 +1513,8 @@
               </div>
               <p class="dl-slot-note">覆盖单赛道破纪录分红（96.4% / 3.6%）与双通道并行结算（90.36% / 9.64%，实收与预期相符），篡改者实收严格为 0。</p>
             </div>
-          </div>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -1422,10 +1529,10 @@
             <span>自适应市场的通用无损增量压缩子网</span>
           </div>
           <div class="foot-links">
-            <a href="#workbench">交互演示</a>
-            <a href="#performance">实测指标</a>
-            <a href="#features">评测机制</a>
-            <a href="#reproduce">复现命令</a>
+            <a href="#introduction">引言</a>
+            <a href="#network">评测机制</a>
+            <a href="#workbench">体验原型</a>
+            <a href="#evidence">项目进展</a>
           </div>
         </div>
         <div class="foot-sub">
@@ -1436,7 +1543,7 @@
     </div>
   </main>
 
-  <script src="./static/studio.js"></script>
+  <script src="./static/studio.js?v=story1"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const fmt = (n) => Number(n).toLocaleString("en-US");
